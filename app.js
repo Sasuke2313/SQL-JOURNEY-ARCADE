@@ -1019,12 +1019,12 @@ function pintarCalendario(){
   if(!box) return;
   var h = {};
   try{ h = JSON.parse(localStorage.getItem('diariaHistorial_sqljourney') || '{}'); }catch(e){}
-  var hoy = new Date(), anio = hoy.getFullYear(), mes = hoy.getMonth();
-  var dias = new Date(anio, mes+1, 0).getDate();
+  var hoy = new Date(), ano = hoy.getFullYear(), mes = hoy.getMonth();
+  var dias = new Date(ano, mes+1, 0).getDate();
   var nombres = ['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'];
-  var html = '📅 CALENDARIO DIARIA - ' + nombres[mes] + ' ' + anio + '<div class="calGrid">';
+  var html = '📅 CALENDARIO DIARIA - ' + nombres[mes] + ' ' + ano + '<div class="calGrid">';
   for(var dia = 1; dia <= dias; dia++){
-    var clave = anio + '-' + (mes+1) + '-' + dia;
+    var clave = ano + '-' + (mes+1) + '-' + dia;
     var marca = '·', clase = '';
     if(h[clave] !== undefined){ marca = h[clave] >= 5 ? '✅' : '❌'; clase = h[clave] >= 5 ? ' calOk' : ' calMal'; }
     else if(dia < hoy.getDate()){ marca = '✖'; clase = ' calFalta'; }
@@ -1544,10 +1544,10 @@ fechas: [
   {q:"Muestra * de players donde <b>created_at < '2024-01-01'</b>. Tipea:",r:"SELECT * FROM players WHERE created_at < '2024-01-01'",h:"Comillas"},
   {q:"Muestra * de matches donde <b>fecha > '2024-06-01'</b>. Tipea:",r:"SELECT * FROM matches WHERE fecha > '2024-06-01'",h:"Comillas"},
   {q:"Muestra * de matches donde <b>fecha < '2024-06-01'</b>. Tipea:",r:"SELECT * FROM matches WHERE fecha < '2024-06-01'",h:"Comillas"},
-  {q:"Muestra <b>strftime('%Y', created_at) AS anio</b> de players. Tipea:",r:"SELECT strftime('%Y', created_at) AS anio FROM players",h:"%Y"},
+  {q:"Muestra <b>strftime('%Y', created_at) AS ano</b> de players. Tipea:",r:"SELECT strftime('%Y', created_at) AS ano FROM players",h:"%Y"},
   {q:"Muestra <b>strftime('%m', created_at) AS mes</b> de players. Tipea:",r:"SELECT strftime('%m', created_at) AS mes FROM players",h:"%m"},
   {q:"Muestra <b>strftime('%d', created_at) AS dia</b> de players. Tipea:",r:"SELECT strftime('%d', created_at) AS dia FROM players",h:"%d"},
-  {q:"Muestra <b>nickname, strftime('%Y', created_at) AS anio</b> de players. Tipea:",r:"SELECT nickname, strftime('%Y', created_at) AS anio FROM players",h:"nickname + %Y"},
+  {q:"Muestra <b>nickname, strftime('%Y', created_at) AS ano</b> de players. Tipea:",r:"SELECT nickname, strftime('%Y', created_at) AS ano FROM players",h:"nickname + %Y"},
   {q:"Muestra <b>player_id, strftime('%m', fecha) AS mes</b> de matches. Tipea:",r:"SELECT player_id, strftime('%m', fecha) AS mes FROM matches",h:"player_id + %m"},
   {q:"Muestra * de matches donde <b>strftime('%m', fecha) = '01'</b>. Tipea:",r:"SELECT * FROM matches WHERE strftime('%m', fecha) = '01'",h:"'01'"},
   {q:"Muestra * de matches donde <b>strftime('%m', fecha) = '06'</b>. Tipea:",r:"SELECT * FROM matches WHERE strftime('%m', fecha) = '06'",h:"'06'"},
@@ -1575,7 +1575,7 @@ fechas: [
   {q:"Muestra * de players donde <b>created_at <= CURRENT_DATE</b>. Tipea:",r:"SELECT * FROM players WHERE created_at <= CURRENT_DATE",h:"CURRENT_DATE"},
   {q:"Muestra <b>nickname, date(created_at) AS dia_registro</b> de players. Tipea:",r:"SELECT nickname, date(created_at) AS dia_registro FROM players",h:"date()"},
   {q:"Muestra <b>player_id, date(fecha) AS dia_partida</b> de matches. Tipea:",r:"SELECT player_id, date(fecha) AS dia_partida FROM matches",h:"date()"},
-  {q:"Muestra <b>nickname, strftime('%Y-%m', created_at) AS anio_mes</b> de players. Tipea:",r:"SELECT nickname, strftime('%Y-%m', created_at) AS anio_mes FROM players",h:"%Y-%m"},
+  {q:"Muestra <b>nickname, strftime('%Y-%m', created_at) AS ano_mes</b> de players. Tipea:",r:"SELECT nickname, strftime('%Y-%m', created_at) AS ano_mes FROM players",h:"%Y-%m"},
   {q:"BOSS: Muestra <b>nickname, CAST(julianday('now') - julianday(created_at) AS INTEGER) AS dias</b> de players donde <b>strftime('%Y', created_at) = '2024'</b>. Tipea:",r:"SELECT nickname, CAST(julianday('now') - julianday(created_at) AS INTEGER) AS dias FROM players WHERE strftime('%Y', created_at) = '2024'",h:"BOSS fechas"}
 ],
 orderby: [
@@ -1717,9 +1717,9 @@ groupby: [
   {q:"Muestra <b>player_id, COUNT(*) AS partidas</b> de matches GROUP BY <b>player_id</b> ORDER BY <b>partidas DESC</b> LIMIT <b>5</b>. Tipea:",r:"SELECT player_id, COUNT(*) AS partidas FROM matches GROUP BY player_id ORDER BY partidas DESC LIMIT 5",h:"Top 5 activos"},
   {q:"Muestra <b>player_id, SUM(score) AS total</b> de matches GROUP BY <b>player_id</b> ORDER BY <b>total DESC</b> LIMIT <b>3</b>. Tipea:",r:"SELECT player_id, SUM(score) AS total FROM matches GROUP BY player_id ORDER BY total DESC LIMIT 3",h:"Top 3 puntos"},
   {q:"Muestra <b>guild_id, AVG(level) AS promedio</b> de players GROUP BY <b>guild_id</b> ORDER BY <b>promedio DESC</b> LIMIT <b>5</b>. Tipea:",r:"SELECT guild_id, AVG(level) AS promedio FROM players GROUP BY guild_id ORDER BY promedio DESC LIMIT 5",h:"Top gremios"},
-  {q:"Muestra <b>strftime('%Y', fecha) AS anio, COUNT(*) AS total</b> de matches GROUP BY <b>anio</b>. Tipea:",r:"SELECT strftime('%Y', fecha) AS anio, COUNT(*) AS total FROM matches GROUP BY anio",h:"GROUP año"},
+  {q:"Muestra <b>strftime('%Y', fecha) AS ano, COUNT(*) AS total</b> de matches GROUP BY <b>ano</b>. Tipea:",r:"SELECT strftime('%Y', fecha) AS ano, COUNT(*) AS total FROM matches GROUP BY ano",h:"GROUP año"},
   {q:"Muestra <b>strftime('%m', fecha) AS mes, COUNT(*) AS total</b> de matches GROUP BY <b>mes</b>. Tipea:",r:"SELECT strftime('%m', fecha) AS mes, COUNT(*) AS total FROM matches GROUP BY mes",h:"GROUP mes"},
-  {q:"Muestra <b>strftime('%Y', created_at) AS anio, COUNT(*) AS total</b> de players GROUP BY <b>anio</b>. Tipea:",r:"SELECT strftime('%Y', created_at) AS anio, COUNT(*) AS total FROM players GROUP BY anio",h:"GROUP año"},
+  {q:"Muestra <b>strftime('%Y', created_at) AS ano, COUNT(*) AS total</b> de players GROUP BY <b>ano</b>. Tipea:",r:"SELECT strftime('%Y', created_at) AS ano, COUNT(*) AS total FROM players GROUP BY ano",h:"GROUP año"},
   {q:"Muestra <b>strftime('%m', fecha) AS mes, SUM(score) AS total</b> de matches GROUP BY <b>mes</b>. Tipea:",r:"SELECT strftime('%m', fecha) AS mes, SUM(score) AS total FROM matches GROUP BY mes",h:"SUM por mes"},
   {q:"Muestra <b>player_id, COUNT(*) AS partidas, SUM(score) AS total</b> de matches GROUP BY <b>player_id</b>. Tipea:",r:"SELECT player_id, COUNT(*) AS partidas, SUM(score) AS total FROM matches GROUP BY player_id",h:"Dos funciones"},
   {q:"Muestra <b>guild_id, COUNT(*) AS total, AVG(level) AS promedio</b> de players GROUP BY <b>guild_id</b>. Tipea:",r:"SELECT guild_id, COUNT(*) AS total, AVG(level) AS promedio FROM players GROUP BY guild_id",h:"Dos funciones"},
@@ -1728,7 +1728,7 @@ groupby: [
   {q:"Muestra <b>player_id, COUNT(*) AS partidas</b> de matches donde <b>strftime('%Y', fecha) = '2024'</b> GROUP BY <b>player_id</b>. Tipea:",r:"SELECT player_id, COUNT(*) AS partidas FROM matches WHERE strftime('%Y', fecha) = '2024' GROUP BY player_id",h:"Año + GROUP"},
   {q:"Muestra <b>guild_id, COUNT(*) AS total</b> de players donde <b>guild_id IS NOT NULL</b> GROUP BY <b>guild_id</b>. Tipea:",r:"SELECT guild_id, COUNT(*) AS total FROM players WHERE guild_id IS NOT NULL GROUP BY guild_id",h:"Sin NULL + GROUP"},
   {q:"Muestra <b>guild_id, level, COUNT(*) AS total</b> de players GROUP BY <b>guild_id, level</b>. Tipea:",r:"SELECT guild_id, level, COUNT(*) AS total FROM players GROUP BY guild_id, level",h:"Doble GROUP"},
-  {q:"Muestra <b>player_id, strftime('%Y', fecha) AS anio, COUNT(*) AS partidas</b> de matches GROUP BY <b>player_id, anio</b>. Tipea:",r:"SELECT player_id, strftime('%Y', fecha) AS anio, COUNT(*) AS partidas FROM matches GROUP BY player_id, anio",h:"Doble GROUP"},
+  {q:"Muestra <b>player_id, strftime('%Y', fecha) AS ano, COUNT(*) AS partidas</b> de matches GROUP BY <b>player_id, ano</b>. Tipea:",r:"SELECT player_id, strftime('%Y', fecha) AS ano, COUNT(*) AS partidas FROM matches GROUP BY player_id, ano",h:"Doble GROUP"},
   {q:"Muestra <b>mentor_id, AVG(level) AS promedio</b> de assassins GROUP BY <b>mentor_id</b> ORDER BY <b>promedio DESC</b>. Tipea:",r:"SELECT mentor_id, AVG(level) AS promedio FROM assassins GROUP BY mentor_id ORDER BY promedio DESC",h:"Mentor promedio"},
   {q:"Muestra <b>guild_id, SUM(power) AS total</b> de warriors GROUP BY <b>guild_id</b> ORDER BY <b>total DESC</b> LIMIT <b>3</b>. Tipea:",r:"SELECT guild_id, SUM(power) AS total FROM warriors GROUP BY guild_id ORDER BY total DESC LIMIT 3",h:"Top gremios power"},
   {q:"Muestra <b>player_id, MAX(score) AS mejor, MIN(score) AS peor</b> de matches GROUP BY <b>player_id</b>. Tipea:",r:"SELECT player_id, MAX(score) AS mejor, MIN(score) AS peor FROM matches GROUP BY player_id",h:"MAX MIN grupo"},
@@ -1736,14 +1736,15 @@ groupby: [
 ],
   having: [
   {q:"TEORÍA 1/10 - ¿Qué hace <b>HAVING</b>?",r:"Filtra los grupos ya hechos, después de GROUP BY",o:["Filtra los grupos ya hechos, después de GROUP BY","Filtra las filas antes de agruparlas","Ordena los grupos de mayor a menor","Cuenta cuántas filas hay en cada grupo"],h:"Filtra grupos, no filas"},
-  {q:"TEORÍA 3/10 - ¿Orden completo?",r:"SELECT - FROM - WHERE - GROUP BY - HAVING - ORDER BY - LIMIT",h:"Orden completo"},
-  {q:"TEORÍA 4/10 - ¿Para qué sirve HAVING COUNT(*) > 2?",r:"Solo grupos con más de 2",h:"Grupos grandes"},
-  {q:"TEORÍA 5/10 - ¿Se puede WHERE y HAVING juntos?",r:"Sí, WHERE primero, HAVING después de GROUP BY",h:"Los dos"},
-  {q:"TEORÍA 6/10 - ¿Cuál está CORRECTA?",r:"SELECT guild_id, COUNT(*) FROM warriors GROUP BY guild_id HAVING COUNT(*) > 2;",h:"HAVING después"},
-  {q:"TEORÍA 7/10 - ¿Cuál está INCORRECTA?",r:"SELECT guild_id, COUNT(*) FROM warriors WHERE COUNT(*) > 2 GROUP BY guild_id;",h:"COUNT no va en WHERE"},
-  {q:"TEORÍA 8/10 - ¿Cuál está CORRECTA con AVG?",r:"SELECT guild_id, AVG(power) FROM warriors GROUP BY guild_id HAVING AVG(power) > 60;",h:"HAVING + AVG"},
-  {q:"TEORÍA 9/10 - ¿Cuál está CORRECTA con WHERE + HAVING?",r:"SELECT guild_id, COUNT(*) FROM warriors WHERE power > 50 GROUP BY guild_id HAVING COUNT(*) > 1;",h:"WHERE + HAVING"},
-  {q:"TEORÍA 10/10 - ¿Cuál está INCORRECTA?",r:"SELECT guild_id, COUNT(*) FROM warriors HAVING COUNT(*) > 2;",h:"Falta GROUP BY"},
+  {q:"TEORÍA 2/10 - ¿WHERE o HAVING pa filtrar por COUNT(*)?",r:"HAVING, porque COUNT existe ya agrupado",o:["HAVING, porque COUNT existe ya agrupado","WHERE, porque filtra antes y es más rápido","Cualquiera de los dos jala igual","Ninguno, COUNT no se puede filtrar"],h:"COUNT va en HAVING"},
+  {q:"TEORÍA 3/10 - ¿Orden completo?",r:"SELECT - FROM - WHERE - GROUP BY - HAVING - ORDER BY - LIMIT",o:["SELECT - FROM - WHERE - GROUP BY - HAVING - ORDER BY - LIMIT","SELECT - FROM - HAVING - WHERE - GROUP BY - ORDER BY - LIMIT","SELECT - FROM - GROUP BY - WHERE - HAVING - LIMIT - ORDER BY","SELECT - FROM - WHERE - HAVING - GROUP BY - ORDER BY - LIMIT"],h:"Orden completo"},
+  {q:"TEORÍA 4/10 - ¿Para qué sirve HAVING COUNT(*) > 2?",r:"Solo grupos con más de 2",o:["Solo grupos con más de 2","Solo filas con más de 2 columnas","Solo los primeros 2 grupos","Borra los grupos de 2 o menos de la tabla"],h:"Grupos grandes"},
+  {q:"TEORÍA 5/10 - ¿Se puede WHERE y HAVING juntos?",r:"Sí, WHERE primero, HAVING después de GROUP BY",o:["Sí, WHERE primero, HAVING después de GROUP BY","No, es uno o el otro","Sí, pero HAVING va antes de WHERE","Solo si no usas GROUP BY"],h:"Los dos"},
+  {q:"TEORÍA 6/10 - ¿Cuál está CORRECTA?",r:"SELECT guild_id, COUNT(*) FROM warriors GROUP BY guild_id HAVING COUNT(*) > 2;",o:["SELECT guild_id, COUNT(*) FROM warriors GROUP BY guild_id HAVING COUNT(*) > 2;","SELECT guild_id, COUNT(*) FROM warriors HAVING COUNT(*) > 2 GROUP BY guild_id;","SELECT guild_id, COUNT(*) FROM warriors WHERE COUNT(*) > 2 GROUP BY guild_id;","SELECT guild_id, COUNT(*) HAVING COUNT(*) > 2 FROM warriors GROUP BY guild_id;"],h:"HAVING después"},
+  {q:"TEORÍA 7/10 - ¿Cuál está INCORRECTA?",r:"SELECT guild_id, COUNT(*) FROM warriors WHERE COUNT(*) > 2 GROUP BY guild_id;",o:["SELECT guild_id, COUNT(*) FROM warriors WHERE COUNT(*) > 2 GROUP BY guild_id;","SELECT guild_id, COUNT(*) FROM warriors GROUP BY guild_id HAVING COUNT(*) > 2;","SELECT guild_id, AVG(power) FROM warriors GROUP BY guild_id HAVING AVG(power) > 60;","SELECT guild_id, COUNT(*) FROM warriors WHERE power > 50 GROUP BY guild_id HAVING COUNT(*) > 1;"],h:"COUNT no va en WHERE"},
+  {q:"TEORÍA 8/10 - ¿Cuál está CORRECTA con AVG?",r:"SELECT guild_id, AVG(power) FROM warriors GROUP BY guild_id HAVING AVG(power) > 60;",o:["SELECT guild_id, AVG(power) FROM warriors GROUP BY guild_id HAVING AVG(power) > 60;","SELECT guild_id, AVG(power) FROM warriors WHERE AVG(power) > 60 GROUP BY guild_id;","SELECT guild_id, AVG(power) FROM warriors GROUP BY guild_id HAVING power > 60;","SELECT guild_id, AVG(power) FROM warriors HAVING AVG(power) > 60 GROUP BY guild_id;"],h:"HAVING + AVG"},
+  {q:"TEORÍA 9/10 - ¿Cuál está CORRECTA con WHERE + HAVING?",r:"SELECT guild_id, COUNT(*) FROM warriors WHERE power > 50 GROUP BY guild_id HAVING COUNT(*) > 1;",o:["SELECT guild_id, COUNT(*) FROM warriors WHERE power > 50 GROUP BY guild_id HAVING COUNT(*) > 1;","SELECT guild_id, COUNT(*) FROM warriors HAVING COUNT(*) > 1 WHERE power > 50 GROUP BY guild_id;","SELECT guild_id, COUNT(*) FROM warriors WHERE COUNT(*) > 1 GROUP BY guild_id HAVING power > 50;","SELECT guild_id, COUNT(*) FROM warriors GROUP BY guild_id WHERE power > 50 HAVING COUNT(*) > 1;"],h:"WHERE + HAVING"},
+  {q:"TEORÍA 10/10 - ¿Cuál está INCORRECTA?",r:"SELECT guild_id, COUNT(*) FROM warriors HAVING COUNT(*) > 2;",o:["SELECT guild_id, COUNT(*) FROM warriors HAVING COUNT(*) > 2;","SELECT guild_id, COUNT(*) FROM warriors GROUP BY guild_id HAVING COUNT(*) > 2;","SELECT guild_id, COUNT(*) FROM warriors GROUP BY guild_id HAVING COUNT(*) >= 2;","SELECT guild_id, SUM(power) FROM warriors GROUP BY guild_id HAVING SUM(power) > 100;"],h:"Falta GROUP BY"},
   {q:"Muestra <b>guild_id, COUNT(*)</b> de warriors GROUP BY <b>guild_id</b> HAVING <b>COUNT(*) > 2</b>. Tipea:",r:"SELECT guild_id, COUNT(*) FROM warriors GROUP BY guild_id HAVING COUNT(*) > 2",h:"HAVING"},
   {q:"Muestra <b>guild_id, COUNT(*)</b> de assassins GROUP BY <b>guild_id</b> HAVING <b>COUNT(*) > 2</b>. Tipea:",r:"SELECT guild_id, COUNT(*) FROM assassins GROUP BY guild_id HAVING COUNT(*) > 2",h:"HAVING assassins"},
   {q:"Muestra <b>guild_id, COUNT(*)</b> de players GROUP BY <b>guild_id</b> HAVING <b>COUNT(*) > 2</b>. Tipea:",r:"SELECT guild_id, COUNT(*) FROM players GROUP BY guild_id HAVING COUNT(*) > 2",h:"HAVING"},
@@ -1775,7 +1776,7 @@ groupby: [
   {q:"Muestra <b>guild_id, COUNT(*), AVG(power)</b> de warriors GROUP BY <b>guild_id</b> HAVING <b>COUNT(*) > 2</b>. Tipea:",r:"SELECT guild_id, COUNT(*), AVG(power) FROM warriors GROUP BY guild_id HAVING COUNT(*) > 2",h:"2 agregados"},
   {q:"Muestra <b>guild_id, COUNT(*)</b> de assassins GROUP BY <b>guild_id</b> HAVING <b>COUNT(*) = 1</b>. Tipea:",r:"SELECT guild_id, COUNT(*) FROM assassins GROUP BY guild_id HAVING COUNT(*) = 1",h:"HAVING ="},
   {q:"Muestra <b>level, COUNT(*)</b> de champions GROUP BY <b>level</b> HAVING <b>COUNT(*) >= 2</b>. Tipea:",r:"SELECT level, COUNT(*) FROM champions GROUP BY level HAVING COUNT(*) >= 2",h:"HAVING champions"},
-  {q:"Muestra <b>strftime('%Y', fecha) AS anio, COUNT(*) AS total</b> de matches GROUP BY <b>anio</b> HAVING <b>COUNT(*) > 5</b>. Tipea:",r:"SELECT strftime('%Y', fecha) AS anio, COUNT(*) AS total FROM matches GROUP BY anio HAVING COUNT(*) > 5",h:"Fecha + HAVING"},
+  {q:"Muestra <b>strftime('%Y', fecha) AS ano, COUNT(*) AS total</b> de matches GROUP BY <b>ano</b> HAVING <b>COUNT(*) > 5</b>. Tipea:",r:"SELECT strftime('%Y', fecha) AS ano, COUNT(*) AS total FROM matches GROUP BY ano HAVING COUNT(*) > 5",h:"Fecha + HAVING"},
   {q:"Muestra <b>guild_id, SUM(level)</b> de assassins GROUP BY <b>guild_id</b> HAVING <b>SUM(level) > 100</b>. Tipea:",r:"SELECT guild_id, SUM(level) FROM assassins GROUP BY guild_id HAVING SUM(level) > 100",h:"HAVING SUM"},
   {q:"Muestra <b>player_id, MAX(score)</b> de matches GROUP BY <b>player_id</b> HAVING <b>MAX(score) > 200</b>. Tipea:",r:"SELECT player_id, MAX(score) FROM matches GROUP BY player_id HAVING MAX(score) > 200",h:"HAVING MAX"},
   {q:"Muestra <b>guild_id, COUNT(*) AS total</b> de warriors GROUP BY <b>guild_id</b> HAVING <b>total > 1</b> ORDER BY <b>total DESC</b> LIMIT <b>3</b>. Tipea:",r:"SELECT guild_id, COUNT(*) AS total FROM warriors GROUP BY guild_id HAVING total > 1 ORDER BY total DESC LIMIT 3",h:"HAVING + ORDER + LIMIT"},
@@ -2755,12 +2756,12 @@ function pintarCalendario(){
   if(!box) return;
   var h = {};
   try{ h = JSON.parse(localStorage.getItem('diariaHistorial_sqljourney') || '{}'); }catch(e){}
-  var hoy = new Date(), anio = hoy.getFullYear(), mes = hoy.getMonth();
-  var dias = new Date(anio, mes+1, 0).getDate();
+  var hoy = new Date(), ano = hoy.getFullYear(), mes = hoy.getMonth();
+  var dias = new Date(ano, mes+1, 0).getDate();
   var nombres = ['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'];
-  var html = '<div style="margin-top:10px">📅 ' + nombres[mes] + ' ' + anio + '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:6px">';
+  var html = '<div style="margin-top:10px">📅 ' + nombres[mes] + ' ' + ano + '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:6px">';
   for(var dia = 1; dia <= dias; dia++){
-    var clave = anio + '-' + (mes+1) + '-' + dia;
+    var clave = ano + '-' + (mes+1) + '-' + dia;
     var marca = '·', color = '#333';
     if(h[clave] !== undefined){ marca = h[clave] >= 5 ? '✅' : '❌'; color = h[clave] >= 5 ? '#00ff9d' : '#ff3860'; }
     else if(dia < hoy.getDate()){ marca = '✖'; color = '#555'; }
