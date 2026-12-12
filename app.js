@@ -2582,22 +2582,28 @@ function gen(nn, id){
   var p = arr[idx];
   // TEORÍA = idx 0 al 9 = OPCIÓN MÚLTIPLE
   if(esTeoria || idx < 10){
-    // Arma 4 opciones: la correcta + 3 de otros ejercicios del mismo nivel
-    var opts = [p.r];
-    var usados = [idx];
-    while(opts.length < 4 && usados.length < arr.length){
-      var j = Math.floor(Math.random() * arr.length);
-      if(usados.indexOf(j) === -1 && opts.indexOf(arr[j].r) === -1){
-        opts.push(arr[j].r);
-        usados.push(j);
+    var opts;
+    if(p.o && p.o.length >= 4){
+      // Trae opciones propias: usar esas, nomás barajar
+      opts = p.o.slice(0, 4);
+    } else {
+      // Respaldo: la correcta + 3 de otros ejercicios del mismo nivel
+      opts = [p.r];
+      var usados = [idx];
+      while(opts.length < 4 && usados.length < arr.length){
+        var j = Math.floor(Math.random() * arr.length);
+        if(usados.indexOf(j) === -1 && opts.indexOf(arr[j].r) === -1){
+          opts.push(arr[j].r);
+          usados.push(j);
+        }
+        if(usados.length > 20) break;
       }
-      if(usados.length > 20) break;
     }
     // Revuelve para que la correcta no siempre sea la A
     opts.sort(function(){ return Math.random() - 0.5; });
     return { q: p.q, h: p.h || '', resp: p.r, modo: 'mc', opts: opts };
   }
- // PRÁCTICA = del 11 en adelante = TIPEAR
+  // PRÁCTICA = del 11 en adelante = TIPEAR
   return { q: p.q, h: p.h || '', resp: p.r, modo: 'type', opts: null };
 }
 // ===== Opciones de Respuesta ====
@@ -2653,8 +2659,6 @@ function renderOpciones(esExamen){
     if(!inp.value.trim()) return;
     checarActual(inp.value);
   };
-  box.appendChild(inp);
-}
   box.appendChild(inp);
   const btn = document.createElement('button');
   btn.className = 'btn';
