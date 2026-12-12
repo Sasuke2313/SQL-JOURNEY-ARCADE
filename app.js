@@ -1,9 +1,16 @@
+// Normaliza SQL para comparar respuestas
 function norm(s){
   if(!s) return '';
-  return String(s).toLowerCase().replace(/;/g,'').replace(/"/g,"'").replace(/\s+/g,' ').replace(/\s*([(),=<>!]+)\s*/g,'$1').trim();
+  return String(s)
+    .toLowerCase()
+    .replace(/"/g, "'")
+    .replace(/!=/g, '<>')
+    .replace(/==/g, '=')
+    .replace(/;+\s*$/, '')
+    .replace(/\s+/g, ' ')
+    .replace(/\s*([(),=<>!+\-*\/%\.]+)\s*/g, '$1')
+    .trim();
 }
-// Normaliza SQL para comparar
-function normalizarSQL(s){ return norm(s); }
 // Orden real de niveles, igual que los bancos
 var ORDEN_NIVELES=['intro','distinct','where','combo','paren','in','between','like','alias','math','round','fechas','orderby','agregados','groupby','having','texto','case','cast','joins','autojoin','union','subquery','cte','window','insert','update','delete','sucios','proyecto'];
 var progresoNivel={};
@@ -1004,35 +1011,7 @@ function checarDiaria(val){
   if(ok) sonidoGamer('bien'); else sonidoGamer('mal');
   el('msg').innerHTML += '<br><button class="btn" onclick="intentarSiguiente()" style="background:#00ff9d;color:#000;margin-top:8px">▶ SIGUIENTE</button>';
 }
-// Historial de diarias por fecha, para el calendario
-function registrarDiariaHoy(score){
-  var h = {};
-  try{ h = JSON.parse(localStorage.getItem('diariaHistorial_sqljourney') || '{}'); }catch(e){}
-  var d = new Date();
-  var clave = d.getFullYear() + '-' + (d.getMonth()+1) + '-' + d.getDate();
-  if(h[clave] === undefined || score > h[clave]) h[clave] = score;
-  try{ localStorage.setItem('diariaHistorial_sqljourney', JSON.stringify(h)); }catch(e){}
-}
-// Pinta el calendario del mes en ESTADO: palomita, tachita o dia sin jugar
-function pintarCalendario(){
-  var box = el('calendarioBox');
-  if(!box) return;
-  var h = {};
-  try{ h = JSON.parse(localStorage.getItem('diariaHistorial_sqljourney') || '{}'); }catch(e){}
-  var hoy = new Date(), ano = hoy.getFullYear(), mes = hoy.getMonth();
-  var dias = new Date(ano, mes+1, 0).getDate();
-  var nombres = ['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'];
-  var html = '📅 CALENDARIO DIARIA - ' + nombres[mes] + ' ' + ano + '<div class="calGrid">';
-  for(var dia = 1; dia <= dias; dia++){
-    var clave = ano + '-' + (mes+1) + '-' + dia;
-    var marca = '·', clase = '';
-    if(h[clave] !== undefined){ marca = h[clave] >= 5 ? '✅' : '❌'; clase = h[clave] >= 5 ? ' calOk' : ' calMal'; }
-    else if(dia < hoy.getDate()){ marca = '✖'; clase = ' calFalta'; }
-    if(dia === hoy.getDate()) clase += ' calHoy';
-    html += '<div class="calDia' + clase + '">' + dia + '<br>' + marca + '</div>';
-  }
-  box.innerHTML = html + '</div>';
-}
+
 // Termina y premia diaria
 function terminarDiaria(){
   diariaActiva = false;
@@ -2529,12 +2508,12 @@ function _tabla(nombre, cols, filas){
   });
   return h + '</table></div>';
 }
-// Mismos datos que la base real
-var _T_PLAYERS = _tabla('players', ['id','nickname','level','guild_id','referido_id','created_at'], [[1,'Nuevo',20,1,'NULL','2024-01-01'],[2,'Pro',15,'NULL',1,'2024-02-01'],[3,'Kai',8,3,1,'2024-03-01'],[4,'Luna',22,1,'NULL','2024-01-15'],[5,'Max','NULL','NULL','NULL','NULL'],[6,'Zoe',12,2,4,'2024-04-01'],[7,'NULL',5,1,'NULL','2024-05-01'],[8,'Ana',18,1,4,'2023-12-01']]);
-var _T_MATCHES = _tabla('matches', ['id','player_id','score','fecha'], [[1,1,100,'2024-01-15'],[2,1,200,'2024-02-15'],[3,3,80,'2024-03-15'],[4,4,200,'2024-01-20'],[5,6,90,'2024-04-20']]);
+// Mismos datos que la base real (ampliados: players 16, matches 20, warriors 12, assassins 8)
+var _T_PLAYERS = _tabla('players', ['id','nickname','level','guild','guild_id','referido_id','created_at'], [[1,'Nuevo',20,'Nova',1,'NULL','2024-01-01'],[2,'Pro',15,'NULL','NULL',1,'2024-02-01'],[3,'Kai',8,'Kai',3,1,'2024-03-01'],[4,'Luna',22,'Nova',1,1,'2024-01-15'],[5,'Max','NULL','NULL','NULL','NULL','NULL'],[6,'Zoe',12,'Rex',2,4,'2024-04-01'],[7,'NULL',5,'Nova',1,'NULL','2024-05-01'],[8,'Ana',18,'Nova',1,4,'2023-12-01'],[9,'Ivan',19,'Nova',1,1,'2024-06-01'],[10,'Mia',14,'Rex',2,4,'2024-06-15'],[11,'Leo',9,'Rex',2,6,'2024-07-01'],[12,'Sara',25,'Kai',3,'NULL','2024-07-15'],[13,'Omar',11,'Kai',3,3,'2024-08-01'],[14,'Nina',16,'Dragon',4,8,'2024-08-15'],[15,'Hugo',7,'Dragon',4,'NULL','2024-09-01'],[16,'Eva',21,'NULL','NULL',2,'2024-09-15']]);
+var _T_MATCHES = _tabla('matches', ['id','player_id','score','fecha'], [[1,1,100,'2024-01-15'],[2,1,200,'2024-02-15'],[3,3,80,'2024-03-15'],[4,4,200,'2024-01-20'],[5,6,90,'2024-04-20'],[6,1,150,'2024-03-01'],[7,1,120,'2024-04-01'],[8,4,180,'2024-02-20'],[9,4,160,'2024-03-20'],[10,6,110,'2024-05-20'],[11,6,130,'2024-06-20'],[12,3,95,'2024-04-15'],[13,3,105,'2024-05-15'],[14,8,140,'2024-01-10'],[15,8,170,'2024-02-10'],[16,9,60,'2024-06-10'],[17,10,75,'2024-06-25'],[18,2,85,'2024-03-10'],[19,12,190,'2024-07-20'],[20,12,175,'2024-08-20']]);
 var _T_GUILDS  = _tabla('guilds', ['id','name'], [[1,'Nova'],[2,'Rex'],[3,'Kai'],[4,'Dragon'],[5,'Vacio']]);
-var _T_WARRIORS = _tabla('warriors', ['id','nickname','level','power','guild_id'], [[1,'Tanque',10,80,1],[2,'Rex',15,80,2],[3,'Kai',8,40,3],[4,'Luna',22,110,1],[5,'Max',5,'NULL','NULL'],[6,'Boss',20,100,'NULL']]);
-var _T_ASSASSINS = _tabla('assassins', ['id','nickname','level','mentor_id','guild_id'], [[1,'Maestro',30,'NULL',1],[2,'Sombra',18,1,1],[3,'Novato',5,1,'NULL'],[4,'Ghost',15,1,2]]);
+var _T_WARRIORS = _tabla('warriors', ['id','nickname','level','power','guild_id'], [[1,'Tanque',10,80,1],[2,'Rex',15,80,2],[3,'Kai',8,40,3],[4,'Luna',22,110,1],[5,'Max',5,'NULL','NULL'],[6,'Boss',20,100,'NULL'],[7,'Aria',18,90,1],[8,'Bruno',12,70,2],[9,'Ciro',9,55,3],[10,'Duna',16,85,4],[11,'Enzo',14,65,4],[12,'Fara',20,95,2]]);
+var _T_ASSASSINS = _tabla('assassins', ['id','nickname','level','mentor_id','guild_id'], [[1,'Maestro',30,'NULL',1],[2,'Sombra',18,1,1],[3,'Novato',5,1,'NULL'],[4,'Ghost',15,1,2],[5,'Kira',12,1,1],[6,'Ryo',20,4,2],[7,'Yuna',9,4,'NULL'],[8,'Sable',17,1,3]]);
 var _T_GODS = _tabla('gods', ['id','nickname','level'], [[1,'Zeus',99],[2,'Hades',95],[3,'Nuevo',50]]);
 var _T_CHAMPIONS = _tabla('champions', ['id','nickname','level'], [[1,'Campeon',30],[2,'Leyenda',25],[3,'Nuevo',20],[4,'Luna',22]]);
 var _T_TODAS = _T_PLAYERS + _T_MATCHES + _T_GUILDS + _T_WARRIORS + _T_ASSASSINS + _T_GODS + _T_CHAMPIONS;
@@ -2741,8 +2720,8 @@ function registrarDiariaHoy(score){
   try{ h = JSON.parse(localStorage.getItem('diariaHistorial_sqljourney') || '{}'); }catch(e){}
   var d = new Date();
   var clave = d.getFullYear() + '-' + (d.getMonth()+1) + '-' + d.getDate();
-  if(!h[clave] || score > h[clave]) h[clave] = score;
-  localStorage.setItem('diariaHistorial_sqljourney', JSON.stringify(h));
+  if(h[clave] === undefined || score > h[clave]) h[clave] = score;
+  try{ localStorage.setItem('diariaHistorial_sqljourney', JSON.stringify(h)); }catch(e){}
 }
 // Pinta el calendario del mes
 function pintarCalendario(){
@@ -3091,14 +3070,16 @@ try{
     });
     for(var i=0;i<sel.options.length;i++){ var o=sel.options[i]; o.text=(nivelesHechos.includes(o.value)?'✅ ':'')+(NOMBRES[o.value]||o.text); }
   }
-  var _mostrarMisionBoxOrig = mostrarMisionBox;
-  // Muestra contador real de misiones
-  mostrarMisionBox = function(){
-    _mostrarMisionBoxOrig();
-    try{ var mb=el('misionBox'); if(mb) mb.innerHTML = mb.innerHTML.replace(/\/13/g, '/'+MISIONES.length); }catch(e){}
-  };
+   // Muestra contador real de misiones
+  if(!mostrarMisionBox._contador){
+    var _mostrarMisionBoxOrig = mostrarMisionBox;
+    mostrarMisionBox = function(){
+      _mostrarMisionBoxOrig();
+      try{ var mb=el('misionBox'); if(mb) mb.innerHTML = mb.innerHTML.replace(/\/13/g, '/'+MISIONES.length); }catch(e){}
+    };
+    mostrarMisionBox._contador = true;
+  }
 }catch(e){}
-
 // 5. Convierte SQL a Python
 function pythonDe(sql){
   if(!sql) return '';
@@ -3139,19 +3120,22 @@ function iniciarSQLReal(){
         dbReal.run("CREATE TABLE guilds (id INTEGER, name TEXT);");
         dbReal.run("INSERT INTO guilds VALUES (1,'Nova'),(2,'Rex'),(3,'Kai'),(4,'Dragon'),(5,'Vacio');");
         dbReal.run("CREATE TABLE players (id INTEGER, nickname TEXT, level INTEGER, guild TEXT, guild_id INTEGER, referido_id INTEGER, created_at TEXT);");
-        dbReal.run("INSERT INTO players VALUES (1,'Nuevo',20,'Nova',1,NULL,'2024-01-01'),(2,'Pro',15,NULL,NULL,1,'2024-02-01'),(3,'Kai',8,'Kai',3,1,'2024-03-01'),(4,'Luna',22,'Nova',1,1,'2024-01-15'),(5,'Max',NULL,NULL,NULL,NULL,NULL),(6,'Zoe',12,'Rex',2,4,'2024-04-01'),(7,NULL,5,'Nova',1,NULL,'2024-05-01'),(8,'Ana',18,'Nova',1,4,'2023-12-01');");
+        dbReal.run("INSERT INTO players VALUES (1,'Nuevo',20,'Nova',1,NULL,'2024-01-01'),(2,'Pro',15,NULL,NULL,1,'2024-02-01'),(3,'Kai',8,'Kai',3,1,'2024-03-01'),(4,'Luna',22,'Nova',1,1,'2024-01-15'),(5,'Max',NULL,NULL,NULL,NULL,NULL),(6,'Zoe',12,'Rex',2,4,'2024-04-01'),(7,NULL,5,'Nova',1,NULL,'2024-05-01'),(8,'Ana',18,'Nova',1,4,'2023-12-01'),(9,'Ivan',19,'Nova',1,1,'2024-06-01'),(10,'Mia',14,'Rex',2,4,'2024-06-15'),(11,'Leo',9,'Rex',2,6,'2024-07-01'),(12,'Sara',25,'Kai',3,NULL,'2024-07-15'),(13,'Omar',11,'Kai',3,3,'2024-08-01'),(14,'Nina',16,'Dragon',4,8,'2024-08-15'),(15,'Hugo',7,'Dragon',4,NULL,'2024-09-01'),(16,'Eva',21,NULL,NULL,2,'2024-09-15');");
         dbReal.run("CREATE TABLE matches (id INTEGER, player_id INTEGER, score INTEGER, fecha TEXT);");
-        dbReal.run("INSERT INTO matches VALUES (1,1,100,'2024-01-15'),(2,1,200,'2024-02-15'),(3,3,80,'2024-03-15'),(4,4,200,'2024-01-20'),(5,6,90,'2024-04-20');");
+        dbReal.run("INSERT INTO matches VALUES (1,1,100,'2024-01-15'),(2,1,200,'2024-02-15'),(3,3,80,'2024-03-15'),(4,4,200,'2024-01-20'),(5,6,90,'2024-04-20'),(6,1,150,'2024-03-01'),(7,1,120,'2024-04-01'),(8,4,180,'2024-02-20'),(9,4,160,'2024-03-20'),(10,6,110,'2024-05-20'),(11,6,130,'2024-06-20'),(12,3,95,'2024-04-15'),(13,3,105,'2024-05-15'),(14,8,140,'2024-01-10'),(15,8,170,'2024-02-10'),(16,9,60,'2024-06-10'),(17,10,75,'2024-06-25'),(18,2,85,'2024-03-10'),(19,12,190,'2024-07-20'),(20,12,175,'2024-08-20');");
         dbReal.run("CREATE TABLE warriors (id INTEGER, nickname TEXT, level INTEGER, power INTEGER, guild_id INTEGER);");
-        dbReal.run("INSERT INTO warriors VALUES (1,'Tanque',10,80,1),(2,'Rex',15,80,2),(3,'Kai',8,40,3),(4,'Luna',22,110,1),(5,'Max',5,NULL,NULL),(6,'Boss',20,100,NULL);");
+        dbReal.run("INSERT INTO warriors VALUES (1,'Tanque',10,80,1),(2,'Rex',15,80,2),(3,'Kai',8,40,3),(4,'Luna',22,110,1),(5,'Max',5,NULL,NULL),(6,'Boss',20,100,NULL),(7,'Aria',18,90,1),(8,'Bruno',12,70,2),(9,'Ciro',9,55,3),(10,'Duna',16,85,4),(11,'Enzo',14,65,4),(12,'Fara',20,95,2);");
         dbReal.run("CREATE TABLE assassins (id INTEGER, nickname TEXT, level INTEGER, mentor_id INTEGER, guild_id INTEGER);");
-        dbReal.run("INSERT INTO assassins VALUES (1,'Maestro',30,NULL,1),(2,'Sombra',18,1,1),(3,'Novato',5,1,NULL),(4,'Ghost',15,1,2);");
+        dbReal.run("INSERT INTO assassins VALUES (1,'Maestro',30,NULL,1),(2,'Sombra',18,1,1),(3,'Novato',5,1,NULL),(4,'Ghost',15,1,2),(5,'Kira',12,1,1),(6,'Ryo',20,4,2),(7,'Yuna',9,4,NULL),(8,'Sable',17,1,3);");
         dbReal.run("CREATE TABLE gods (id INTEGER, nickname TEXT, level INTEGER);");
         dbReal.run("INSERT INTO gods VALUES (1,'Zeus',99),(2,'Hades',95),(3,'Nuevo',50);");
         dbReal.run("CREATE TABLE champions (id INTEGER, nickname TEXT, level INTEGER);");
         dbReal.run("INSERT INTO champions VALUES (1,'Campeon',30),(2,'Leyenda',25),(3,'Nuevo',20),(4,'Luna',22);");
         sqlListo=true;
-      }catch(e){}
+      }catch(e){
+        console.log('Error creando base:', e);
+        window.__sqlIniciando=false;
+      }
     }).catch(function(){ window.__sqlIniciando=false; });
   });
 }
