@@ -1549,8 +1549,7 @@ fechas: [
   {q:"BOSS: Muestra <b>nickname, CAST(julianday('now') - julianday(created_at) AS INTEGER) AS dias</b> de players donde <b>strftime('%Y', created_at) = '2024'</b>. Tipea:",r:"SELECT nickname, CAST(julianday('now') - julianday(created_at) AS INTEGER) AS dias FROM players WHERE strftime('%Y', created_at) = '2024'",h:"BOSS fechas"}
 ],
 orderby: [
-  {q:"TEORÍA 1/10 - Tablas: players(id, nickname, level, guild_id, created_at), warriors(id, nickname, level, power, guild_id), assassins(id, nickname, level, mentor_id, guild_id), champions(id, nickname, level), gods(id, nickname, level), matches(id, player_id, score, fecha). ¿Qué hace ORDER BY?",r:"Ordena el resultado",h:"ORDER BY ordena"},
-  {q:"TEORÍA 2/10 - ¿Qué hace DESC?",r:"Mayor a menor, alto primero",h:"DESC alto primero"},
+  {q:"TEORÍA 1/10 - ¿Qué hace <b>ORDER BY</b>?",r:"Ordena las filas por una columna, de menor a mayor o de mayor a menor",o:["Ordena las filas por una columna, de menor a mayor o de mayor a menor","Junta las filas que tienen el mismo valor en un grupo","Filtra las filas que no cumplen una condición","Cuenta cuántas filas hay en la tabla"],h:"Ordena filas por columna"},
   {q:"TEORÍA 3/10 - ¿Qué hace ASC?",r:"Menor a mayor, de la A a la Z",h:"ASC A a Z"},
   {q:"TEORÍA 4/10 - ¿Qué hace LIMIT?",r:"Corta el resultado a ese número de filas",h:"LIMIT corta"},
   {q:"TEORÍA 5/10 - ¿Dónde va WHERE con ORDER BY?",r:"WHERE va antes de ORDER BY",h:"WHERE antes"},
@@ -1601,7 +1600,7 @@ orderby: [
   {q:"BOSS: Muestra <b>nickname, julianday('now') - julianday(created_at) AS dias</b> de players donde <b>level > 10</b> ORDER BY <b>dias DESC</b> LIMIT <b>5</b>. Tipea:",r:"SELECT nickname, julianday('now') - julianday(created_at) AS dias FROM players WHERE level > 10 ORDER BY dias DESC LIMIT 5",h:"BOSS ORDERBY"}
 ],
   agregados: [
-  {q:"TEORÍA 1/10 - Tablas: players(id, nickname, level, guild_id, created_at), warriors(id, nickname, level, power, guild_id), assassins(id, nickname, level, mentor_id, guild_id), champions(id, nickname, level), gods(id, nickname, level), matches(id, player_id, score, fecha). ¿Qué hace COUNT(*)?",r:"Cuenta cuántas filas hay",h:"COUNT cuenta filas"},
+  {q:"TEORÍA 1/10 - ¿Qué hace <b>COUNT</b>?",r:"Cuenta cuántas filas hay",o:["Cuenta cuántas filas hay","Suma los valores de una columna","Saca el promedio de una columna","Ordena las filas de mayor a menor"],h:"COUNT cuenta filas"},
   {q:"TEORÍA 2/10 - ¿Qué hace SUM(score)?",r:"Suma todos los valores de score",h:"SUM suma"},
   {q:"TEORÍA 3/10 - ¿Qué hace AVG(score)?",r:"Saca el promedio de score",h:"AVG promedio"},
   {q:"TEORÍA 4/10 - ¿Qué hace MAX(level)?",r:"Da el level más alto",h:"MAX el mayor"},
@@ -1653,7 +1652,7 @@ orderby: [
   {q:"BOSS: Muestra <b>COUNT(*) AS partidas, SUM(score) AS total, ROUND(AVG(score), 2) AS promedio, MAX(score) AS mejor</b> de matches donde <b>score > 50</b>. Tipea:",r:"SELECT COUNT(*) AS partidas, SUM(score) AS total, ROUND(AVG(score), 2) AS promedio, MAX(score) AS mejor FROM matches WHERE score > 50",h:"BOSS COUNT"}
 ],
 groupby: [
-  {q:"TEORÍA 1/10 - Tablas: players(id, nickname, level, guild_id, created_at), warriors(id, nickname, level, power, guild_id), assassins(id, nickname, level, mentor_id, guild_id), matches(id, player_id, score, fecha). ¿Qué hace GROUP BY?",r:"Agrupa filas en montoncitos por un valor",h:"GROUP BY agrupa"},
+  {q:"TEORÍA 1/10 - ¿Qué hace <b>GROUP BY</b>?",r:"Junta las filas que tienen el mismo valor en un grupo",o:["Junta las filas que tienen el mismo valor en un grupo","Ordena las filas de mayor a menor","Filtra las filas que no cumplen una condición","Borra las filas repetidas"],h:"Junta iguales en grupo"},
   {q:"TEORÍA 2/10 - GROUP BY guild_id con COUNT(*) ¿qué da?",r:"Cuántos hay por cada gremio",h:"Count por grupo"},
   {q:"TEORÍA 3/10 - ¿Dónde va GROUP BY?",r:"Después de WHERE, antes de ORDER BY",h:"WHERE, GROUP, ORDER"},
   {q:"TEORÍA 4/10 - ¿Puedes mostrar nickname con GROUP BY guild_id?",r:"No, solo la columna agrupada y funciones",h:"Solo grupo + función"},
@@ -1705,8 +1704,7 @@ groupby: [
   {q:"BOSS: Muestra <b>player_id, COUNT(*) AS partidas, SUM(score) AS total, ROUND(AVG(score), 2) AS promedio</b> de matches donde <b>score > 50</b> GROUP BY <b>player_id</b> ORDER BY <b>total DESC</b> LIMIT <b>5</b>. Tipea:",r:"SELECT player_id, COUNT(*) AS partidas, SUM(score) AS total, ROUND(AVG(score), 2) AS promedio FROM matches WHERE score > 50 GROUP BY player_id ORDER BY total DESC LIMIT 5",h:"BOSS GROUP BY"}
 ],
   having: [
-  {q:"TEORÍA 1/10 - Tablas: players(id, nickname, level, guild_id, created_at), warriors(id, nickname, level, power, guild_id), assassins(id, nickname, level, mentor_id, guild_id), champions(id, nickname, level), gods(id, nickname, level), matches(id, player_id, score, fecha). ¿Qué hace HAVING?",r:"Filtra grupos, no filas",h:"HAVING filtra grupos"},
-  {q:"TEORÍA 2/10 - ¿Diferencia WHERE y HAVING?",r:"WHERE filtra filas antes de agrupar, HAVING filtra grupos después",h:"Antes / después"},
+  {q:"TEORÍA 1/10 - ¿Qué hace <b>HAVING</b>?",r:"Filtra los grupos ya hechos, después de GROUP BY",o:["Filtra los grupos ya hechos, después de GROUP BY","Filtra las filas antes de agruparlas","Ordena los grupos de mayor a menor","Cuenta cuántas filas hay en cada grupo"],h:"Filtra grupos, no filas"},
   {q:"TEORÍA 3/10 - ¿Orden completo?",r:"SELECT - FROM - WHERE - GROUP BY - HAVING - ORDER BY - LIMIT",h:"Orden completo"},
   {q:"TEORÍA 4/10 - ¿Para qué sirve HAVING COUNT(*) > 2?",r:"Solo grupos con más de 2",h:"Grupos grandes"},
   {q:"TEORÍA 5/10 - ¿Se puede WHERE y HAVING juntos?",r:"Sí, WHERE primero, HAVING después de GROUP BY",h:"Los dos"},
@@ -1757,7 +1755,7 @@ groupby: [
   {q:"BOSS: Muestra <b>guild_id, COUNT(*) AS total, AVG(power) AS prom</b> de warriors donde <b>power > 50</b> GROUP BY <b>guild_id</b> HAVING <b>COUNT(*) > 1 AND AVG(power) > 60</b> ORDER BY <b>prom DESC</b>. Tipea:",r:"SELECT guild_id, COUNT(*) AS total, AVG(power) AS prom FROM warriors WHERE power > 50 GROUP BY guild_id HAVING COUNT(*) > 1 AND AVG(power) > 60 ORDER BY prom DESC",h:"BOSS HAVING"}
 ],
 texto: [
-  {q:"TEORÍA 1/10 - Tablas: players(id, nickname, level, guild_id, created_at), warriors(id, nickname, level, power, guild_id), assassins(id, nickname, level, mentor_id, guild_id), champions(id, nickname, level), gods(id, nickname, level). ¿Qué hace UPPER(nickname)?",r:"Todo en MAYÚSCULAS",h:"UPPER = MAYÚS"},
+  {q:"TEORÍA 1/10 - ¿Qué hace <b>UPPER</b>?",r:"Convierte el texto a MAYÚSCULAS",o:["Convierte el texto a MAYÚSCULAS","Convierte el texto a minúsculas","Cuenta cuántas letras tiene el texto","Quita los espacios de los lados del texto"],h:"UPPER = MAYÚSCULAS"},
   {q:"TEORÍA 2/10 - ¿Qué hace LOWER(nickname)?",r:"Todo en minúsculas",h:"LOWER = minús"},
   {q:"TEORÍA 3/10 - ¿Qué hace LENGTH(nickname)?",r:"Cuántas letras tiene",h:"LENGTH = largo"},
   {q:"TEORÍA 4/10 - ¿Cómo unes texto en SQLite?",r:"Con ||, por ejemplo nickname || ' - ' || level",h:"|| une, CONCAT no existe en SQLite"},
@@ -1809,8 +1807,7 @@ texto: [
   {q:"BOSS: Muestra <b>UPPER(nickname) || ' - NIVEL ' || level AS ficha, LENGTH(nickname) AS largo</b> de players donde <b>level > 10</b> ORDER BY <b>largo DESC</b> LIMIT <b>5</b>. Tipea:",r:"SELECT UPPER(nickname) || ' - NIVEL ' || level AS ficha, LENGTH(nickname) AS largo FROM players WHERE level > 10 ORDER BY largo DESC LIMIT 5",h:"BOSS texto"}
 ],
   case: [
-  {q:"TEORÍA 1/10 - Tablas: players(id, nickname, level, guild_id, created_at), warriors(id, nickname, level, power, guild_id), assassins(id, nickname, level, mentor_id, guild_id), champions(id, nickname, level), gods(id, nickname, level), guilds(id, name), matches(id, player_id, score, fecha). ¿Qué hace CASE WHEN?",r:"Si cumple, pon esto, si no, pon lo otro",h:"CASE etiqueta"},
-  {q:"TEORÍA 2/10 - ¿Cómo es la estructura de CASE?",r:"CASE WHEN condición THEN valor ELSE otro END",h:"CASE - WHEN - THEN - ELSE - END"},
+  {q:"TEORÍA 1/10 - ¿Qué hace <b>CASE</b>?",r:"Elige un valor según una condición, como un SI... ENTONCES",o:["Elige un valor según una condición, como un SI... ENTONCES","Junta las filas que tienen el mismo valor en un grupo","Ordena las filas de mayor a menor","Cuenta cuántas filas cumplen una condición"],h:"CASE = SI... ENTONCES"},
   {q:"TEORÍA 3/10 - ¿CASE filtra filas?",r:"No, solo etiqueta, para filtrar usa WHERE",h:"CASE no filtra"},
   {q:"TEORÍA 4/10 - ¿Qué hace END en CASE?",r:"Cierra el CASE, sin END no jala",h:"END cierra"},
   {q:"TEORÍA 5/10 - ¿Qué hace ELSE en CASE?",r:"Lo que pones si no se cumple nada",h:"ELSE si no"},
@@ -2882,7 +2879,7 @@ var DISCLAIMERS = {
       '<p>Regla: los dos SELECT deben traer el mismo número de columnas.</p>' +
       '<p>UNION quita repetidos. UNION ALL los deja.</p>'
   },
-  nulos: {
+  cast: {
     titulo: '⚠️ Antes de convertir, conoce los tipos.',
     cuerpo: '<p>Cada dato tiene tipo. En SQLite son 5: <b>NULL</b> vacío, <b>INTEGER</b> entero, <b>REAL</b> decimal, <b>TEXT</b> texto y <b>BLOB</b> binario.</p>' +
       '<p><code>CAST(level AS TEXT)</code> lo vuelve texto. <code>CAST(score AS REAL)</code> lo vuelve decimal.</p>' +
