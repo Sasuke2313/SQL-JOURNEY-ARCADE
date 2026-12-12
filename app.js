@@ -2483,7 +2483,41 @@ sucios: [
   {q:"BOSS FINAL: CTE <b>resumen</b> con <b>player_id, SUM(score) AS total</b> de matches GROUP BY <b>player_id</b>, CTE <b>ranked</b> con <b>players.nickname, guilds.name AS gremio, resumen.total, ROW_NUMBER() OVER (PARTITION BY players.guild_id ORDER BY resumen.total DESC) AS rn</b> de players INNER JOIN resumen pegando <b>resumen.player_id = players.id</b> LEFT JOIN guilds pegando <b>players.guild_id = guilds.id</b>, luego muestra <b>nickname, gremio, total</b> de ranked donde <b>rn = 1</b> ORDER BY <b>total DESC</b>. Tipea:",r:"WITH resumen AS (SELECT player_id, SUM(score) AS total FROM matches GROUP BY player_id), ranked AS (SELECT players.nickname, guilds.name AS gremio, resumen.total, ROW_NUMBER() OVER (PARTITION BY players.guild_id ORDER BY resumen.total DESC) AS rn FROM players INNER JOIN resumen ON resumen.player_id = players.id LEFT JOIN guilds ON players.guild_id = guilds.id) SELECT nickname, gremio, total FROM ranked WHERE rn = 1 ORDER BY total DESC",h:"BOSS FINAL"}
 ],
 };
+// ===== TABLITAS VISUALES DESDE JOINS =====
+// Dibuja tablita con nombre arriba
+function _tabla(nombre, cols, filas){
+  var h = '<div style="display:inline-block;vertical-align:top;margin:0 8px 8px 0"><b>' + nombre + '</b><table style="border-collapse:collapse;font-size:12px"><tr>';
+  cols.forEach(function(c){ h += '<th style="border:1px solid #00e5ff;padding:2px 6px;text-align:left">' + c + '</th>'; });
+  h += '</tr>';
+  filas.forEach(function(f){
+    h += '<tr>';
+    f.forEach(function(v){ h += '<td style="border:1px solid #555;padding:2px 6px">' + v + '</td>'; });
+    h += '</tr>';
+  });
+  return h + '</table></div>';
+}
+// Mismos datos que la base real
+var _T_PLAYERS = _tabla('players', ['id','nickname','level','guild_id','referido_id','created_at'], [[1,'Nuevo',20,1,'NULL','2024-01-01'],[2,'Pro',15,'NULL',1,'2024-02-01'],[3,'Kai',8,3,1,'2024-03-01'],[4,'Luna',22,1,'NULL','2024-01-15'],[5,'Max','NULL','NULL','NULL','NULL'],[6,'Zoe',12,2,4,'2024-04-01'],[7,'NULL',5,1,'NULL','2024-05-01'],[8,'Ana',18,1,4,'2023-12-01']]);
+var _T_MATCHES = _tabla('matches', ['id','player_id','score','fecha'], [[1,1,100,'2024-01-15'],[2,1,200,'2024-02-15'],[3,3,80,'2024-03-15'],[4,4,200,'2024-01-20'],[5,6,90,'2024-04-20']]);
+var _T_GUILDS  = _tabla('guilds', ['id','name'], [[1,'Nova'],[2,'Rex'],[3,'Kai'],[4,'Dragon'],[5,'Vacio']]);
+var _T_WARRIORS = _tabla('warriors', ['id','nickname','level','power','guild_id'], [[1,'Tanque',10,80,1],[2,'Rex',15,80,2],[3,'Kai',8,40,3],[4,'Luna',22,110,1],[5,'Max',5,'NULL','NULL'],[6,'Boss',20,100,'NULL']]);
+var _T_ASSASSINS = _tabla('assassins', ['id','nickname','level','mentor_id','guild_id'], [[1,'Maestro',30,'NULL',1],[2,'Sombra',18,1,1],[3,'Novato',5,1,'NULL'],[4,'Ghost',15,1,2]]);
+var _T_GODS = _tabla('gods', ['id','nickname','level'], [[1,'Zeus',99],[2,'Hades',95],[3,'Nuevo',50]]);
+var _T_CHAMPIONS = _tabla('champions', ['id','nickname','level'], [[1,'Campeon',30],[2,'Leyenda',25],[3,'Nuevo',20],[4,'Luna',22]]);
+var _T_TODAS = _T_PLAYERS + _T_MATCHES + _T_GUILDS + _T_WARRIORS + _T_ASSASSINS + _T_GODS + _T_CHAMPIONS;
+var TABLAS_NIVEL = {
+  diaria: _T_PLAYERS + _T_GUILDS,
+  joins: _T_PLAYERS + _T_GUILDS + _T_MATCHES,
+  autojoin: _T_ASSASSINS + _T_PLAYERS,
+  union: _T_GODS + _T_CHAMPIONS + _T_PLAYERS + _T_WARRIORS
+};
+['groupby','having','orderby','limit','agregados','texto','nulos','subquery','cte','window','insert','update','delete','sucios','proyecto'].forEach(function(k){
+  TABLAS_NIVEL[k] = _T_TODAS;
+});
+['groupby','having','orderby','limit','insert','update','delete','texto','case','sucio1','cast','subquery','exists','cte_window','proyecto'].forEach(function(k){ TABLAS_NIVEL[k] = _T_TODAS; });
+
 // Mapa nombre de tabla -> su tablita visual
+// VA DESPUES de las _T_..., si va arriba truena con _T_PLAYERS is not defined
 var TABLAS_POR_NOMBRE = {
   players: _T_PLAYERS,
   matches: _T_MATCHES,
@@ -2518,11 +2552,14 @@ function mostrarTablasNivel(nn){
   detalle.style.display = 'none';
   box.style.display = 'block';
 }
-// Botón abre y cierra el detalle
-el('btnTablas').onclick = function(){
-  var d = el('tablasDetalle');
-  d.style.display = d.style.display === 'none' ? 'block' : 'none';
-};
+// Botón abre y cierra el detalle, protegido pa que no truene la carga
+var _btnTablas = document.getElementById('btnTablas');
+if(_btnTablas){
+  _btnTablas.onclick = function(){
+    var d = document.getElementById('tablasDetalle');
+    if(d) d.style.display = d.style.display === 'none' ? 'block' : 'none';
+  };
+}
 // ===== GEN - Elige que pregunta sale =====
 function gen(nn, id){
   var arr = PASOS_POR_NIVEL[nn] || PASOS_POR_NIVEL['intro'];
