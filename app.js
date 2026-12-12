@@ -2515,14 +2515,16 @@ sucios: [
 ],
 };
 // ===== TABLITAS VISUALES DESDE JOINS =====
-// Dibuja tablita con nombre arriba
 function _tabla(nombre, cols, filas){
   var h = '<div style="display:inline-block;vertical-align:top;margin:0 8px 8px 0"><b>' + nombre + '</b><table style="border-collapse:collapse;font-size:12px"><tr>';
   cols.forEach(function(c){ h += '<th style="border:1px solid #00e5ff;padding:2px 6px;text-align:left">' + c + '</th>'; });
   h += '</tr>';
   filas.forEach(function(f){
     h += '<tr>';
-    f.forEach(function(v){ h += '<td style="border:1px solid #555;padding:2px 6px">' + v + '</td>'; });
+    f.forEach(function(v){
+      var esNull = (v === 'NULL');
+      h += '<td style="border:1px solid #555;padding:2px 6px' + (esNull ? ';color:#888;font-style:italic' : '') + '">' + v + '</td>';
+    });
     h += '</tr>';
   });
   return h + '</table></div>';
@@ -2542,13 +2544,9 @@ var TABLAS_NIVEL = {
   autojoin: _T_ASSASSINS + _T_PLAYERS,
   union: _T_GODS + _T_CHAMPIONS + _T_PLAYERS + _T_WARRIORS
 };
-['groupby','having','orderby','limit','agregados','texto','nulos','subquery','cte','window','insert','update','delete','sucios','proyecto'].forEach(function(k){
+['groupby','having','orderby','limit','agregados','texto','nulos','subquery','cte','window','insert','update','delete','sucios','sucio1','proyecto','case','cast','exists','cte_window'].forEach(function(k){
   TABLAS_NIVEL[k] = _T_TODAS;
 });
-['groupby','having','orderby','limit','insert','update','delete','texto','case','sucio1','cast','subquery','exists','cte_window','proyecto'].forEach(function(k){ TABLAS_NIVEL[k] = _T_TODAS; });
-
-// Mapa nombre de tabla -> su tablita visual
-// VA DESPUES de las _T_..., si va arriba truena con _T_PLAYERS is not defined
 var TABLAS_POR_NOMBRE = {
   players: _T_PLAYERS,
   matches: _T_MATCHES,
@@ -2558,7 +2556,6 @@ var TABLAS_POR_NOMBRE = {
   gods: _T_GODS,
   champions: _T_CHAMPIONS
 };
-// Saca las tablas que usa una consulta: lo que va después de FROM y JOIN
 function tablasDeConsulta(sql){
   var encontradas = [];
   if(!sql) return encontradas;
@@ -2569,13 +2566,11 @@ function tablasDeConsulta(sql){
   });
   return encontradas;
 }
-// Muestra el botón VER TABLAS
 function mostrarTablasNivel(nn){
   var box = el('tablasBox');
   var detalle = el('tablasDetalle');
   if(!box || !detalle) return;
   if(!TABLAS_NIVEL[nn]){ box.style.display = 'none'; return; }
-  // Solo las tablas del ejercicio actual; si no hay consulta, las del nivel
   var usadas = tablasDeConsulta(typeof respReal !== 'undefined' ? respReal : '');
   detalle.innerHTML = usadas.length
     ? usadas.map(function(n){ return TABLAS_POR_NOMBRE[n]; }).join('')
@@ -2583,7 +2578,6 @@ function mostrarTablasNivel(nn){
   detalle.style.display = 'none';
   box.style.display = 'block';
 }
-// Botón abre y cierra el detalle, protegido pa que no truene la carga
 var _btnTablas = document.getElementById('btnTablas');
 if(_btnTablas){
   _btnTablas.onclick = function(){
