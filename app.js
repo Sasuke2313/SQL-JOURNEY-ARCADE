@@ -726,10 +726,10 @@ function construirPrestigioDinamico(){
       {q:'El reporte va bonito: nickname como nombre.', r:'SELECT nickname AS nombre FROM players'},
       {q:'Nickname como jugador y level como nivel.', r:'SELECT nickname AS jugador, level AS nivel FROM players'},
       {q:'Warriors: nickname como guerrero, power como poder.', r:'SELECT nickname AS guerrero, power AS poder FROM warriors'}],
-    math:[
-      {q:'Calcula el doble del nivel de cada player.', r:'SELECT nickname, level * 2 FROM players'},
-      {q:'Nivel más 5 de bono para todos.', r:'SELECT nickname, level + 5 FROM players'},
-      {q:'Warriors: power menos 10 de castigo.', r:'SELECT nickname, power - 10 FROM warriors'}],
+   math:[
+  {q:'Saca <b>nickname y level * 2</b> de players. Tipea:', r:'SELECT nickname, level * 2 FROM players'},
+  {q:'Saca <b>nickname y level + 5</b> de players. Tipea:', r:'SELECT nickname, level + 5 FROM players'},
+  {q:'Saca <b>nickname y power - 10</b> de warriors. Tipea:', r:'SELECT nickname, power - 10 FROM warriors'}],
     round:[
       {q:'Redondea el promedio de nivel a 2 decimales.', r:'SELECT ROUND(AVG(level), 2) FROM players'},
       {q:'Redondea el promedio de power sin decimales.', r:'SELECT ROUND(AVG(power)) FROM warriors'},
