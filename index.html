@@ -78,7 +78,13 @@
 <span>gods</span> (id, nickname, level)</div>
 
 <!-- CARD CORREGIDA: PYTHON ARRIBA, BARRITA 8/50 ARRIBA DEL MODO LIBRE, MODO LIBRE ABAJO - SOLO 1 BOTON -->
-<div class="card"><span class="tag" id="tema">NIVEL 1</span><h2 class="nocopy" id="pregunta">CARGANDO JUEGO...</h2>
+<div class="card"><span class="tag" id="tema">NIVEL 1</span>
+<!-- VER TABLAS: cascaron fijo, el JS solo llena tablasDetalle -->
+<div id="tablasBox" style="background:#000;border:1px solid #00e5ff;color:#fff;font-family:monospace;font-size:12px;line-height:1.5;padding:8px;margin:8px 0;text-align:left;display:none">
+  <button id="btnTablas" style="background:#00e5ff;border:0;padding:4px 8px;font-family:monospace">📋 VER TABLAS</button>
+  <div id="tablasDetalle" style="display:none;margin-top:6px;overflow-x:auto;white-space:nowrap"></div>
+</div>
+<h2 class="nocopy" id="pregunta">CARGANDO JUEGO...</h2>
 <button class="btnPista" id="btnPista" onclick="mostrarPista()">💡 VER PISTA</button>
 <div id="ayudaBox" class="ayudaBox"><div class="formula nocopy" id="ayuda"></div></div>
 <div id="pythonBox" style="display:none"></div>
@@ -235,6 +241,6 @@ setTimeout(function(){
   }
 }, 5000);
 </script>
-<script defer src="app.js?v=11" onerror="document.getElementById('pregunta').textContent='⚠️ ERROR: No se encontró app.js - Revisa que el archivo exista y se llame app.js'"></script>
+<script defer src="app.js?v=12" onerror="document.getElementById('pregunta').textContent='⚠️ ERROR: No se encontró app.js - Revisa que el archivo exista y se llame app.js'"></script>
 </body>
 </html>
