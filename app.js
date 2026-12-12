@@ -2654,6 +2654,8 @@ function renderOpciones(esExamen){
     checarActual(inp.value);
   };
   box.appendChild(inp);
+}
+  box.appendChild(inp);
   const btn = document.createElement('button');
   btn.className = 'btn';
   btn.style.background = esExamen ? '#ff2e88' : diariaActiva ? '#ffe600' : '#00e5ff';
