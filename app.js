@@ -126,9 +126,9 @@ nivelesCompletados = nivelesHechos.length;
 lsSet('levelsDone_sqljourney', JSON.stringify(nivelesHechos));
 lsSet('nivelesCompletados_sqljourney', nivelesCompletados);
 var misionesHechas = []; try{ misionesHechas = JSON.parse(lsGet('misionesDone_sqljourney','[]')) || [] }catch(e){ misionesHechas = [] }
-var PRESTIGIOS = ['SIN PRESTIGIO','1 - HELLO WORLD','2 - PRIMER COMMIT','3 - SELECT SUPREMO','4 - WHERE LEGENDARIO','5 - INDEX INDESTRUCTIBLE','6 - PRIMARY KEY','7 - FOREIGN KEY MASTER','8 - INNER JOIN ELITE','9 - DBA','10 - ROOT ACCESS ETERNO','11 - KERNEL OVERLORD','12 - DIOS DEL SQL'];
-var NOMBRES = {intro:'Nivel 1: Introduccion (50)',distinct:'Nivel 2: DISTINCT (50)',where:'Nivel 3: WHERE (50)',combo:'Nivel 4: AND OR NOT (50)',paren:'Nivel 5: Parentesis (50)',in:'Nivel 6: IN / NOT IN (50)',between:'Nivel 7: BETWEEN / NOT BETWEEN (50)',like:'Nivel 8: LIKE / NOT LIKE (50)',alias:'Nivel 9: AS - Alias (50)',math:'Nivel 10: Operadores (50)',round:'Nivel 11: ROUND (50)',fechas:'Nivel 12: Fechas (50)',orderby:'Nivel 13: ORDER BY + LIMIT (50)',agregados:'Nivel 14: COUNT SUM AVG (50)',groupby:'Nivel 15: GROUP BY (50)',having:'Nivel 16: HAVING (50)',texto:'Nivel 17: Texto (50)',case:'Nivel 18: CASE (50)',cast:'Nivel 19: NULL y CAST (50)',joins:'Nivel 20: JOINs (50)',autojoin:'Nivel 21: AUTOJOIN (50)',union:'Nivel 22: UNION (50)',subquery:'Nivel 23: Subqueries + EXISTS (50)',cte:'Nivel 24: WITH CTE (50)',window:'Nivel 25: Window ROW_NUMBER (50)',insert:'Nivel 26: INSERT (50)',update:'Nivel 27: UPDATE (50)',delete:'Nivel 28: DELETE (50)',sucios:'Nivel 29: Datos Sucios (50)',recursivo:'Nivel 33: CTE Recursivo (50)',proyecto:'Nivel 35: PROYECTO FINAL (50)',maestro:'👑 Maestro: 1750 - TODOS'};
-var NIV_TIT = {intro:'NIVEL 1 - INTRODUCCION',distinct:'NIVEL 2 - DISTINCT',where:'NIVEL 3 - WHERE',combo:'NIVEL 4 - AND OR NOT',paren:'NIVEL 5 - PARENTESIS',in:'NIVEL 6 - IN / NOT IN',between:'NIVEL 7 - BETWEEN / NOT BETWEEN',like:'NIVEL 8 - LIKE / NOT LIKE',alias:'NIVEL 9 - AS ALIAS',math:'NIVEL 10 - OPERADORES',round:'NIVEL 11 - ROUND',fechas:'NIVEL 12 - FECHAS',orderby:'NIVEL 13 - ORDER BY + LIMIT',agregados:'NIVEL 14 - COUNT SUM AVG',groupby:'NIVEL 15 - GROUP BY',having:'NIVEL 16 - HAVING',texto:'NIVEL 17 - TEXTO',case:'NIVEL 18 - CASE',cast:'NIVEL 19 - NULL Y CAST',joins:'NIVEL 20 - JOINS',autojoin:'NIVEL 21 - AUTOJOIN',union:'NIVEL 22 - UNION',subquery:'NIVEL 23 - SUBQUERIES + EXISTS',cte:'NIVEL 24 - WITH CTE',window:'NIVEL 25 - WINDOW ROW_NUMBER',insert:'NIVEL 26 - INSERT',update:'NIVEL 27 - UPDATE',delete:'NIVEL 28 - DELETE',sucios:'NIVEL 29 - DATOS SUCIOS',recursivo:'NIVEL 33 - CTE RECURSIVO',proyecto:'NIVEL 35 - PROYECTO FINAL'};
+var PRESTIGIOS = ['SIN PRESTIGIO','1 - HELLO WORLD','2 - PRIMER COMMIT','3 - SELECT SUPREMO','4 - WHERE LEGENDARIO','5 - INDEX INDESTRUCTIBLE','6 - PRIMARY KEY','7 - FOREIGN KEY MASTER','8 - INNER JOIN ELITE','9 - DBA','10 - ROOT ACCESS ETERNO','11 - KERNEL OVERLORD','12 - ORACULO DE LA BASE','13 - DIOS DEL SQL'];
+var NOMBRES = {intro:'Nivel 1: Introduccion (50)',distinct:'Nivel 2: DISTINCT (50)',where:'Nivel 3: WHERE (50)',combo:'Nivel 4: AND OR NOT (50)',paren:'Nivel 5: Parentesis (50)',in:'Nivel 6: IN / NOT IN (50)',between:'Nivel 7: BETWEEN / NOT BETWEEN (50)',like:'Nivel 8: LIKE / NOT LIKE (50)',alias:'Nivel 9: AS - Alias (50)',math:'Nivel 10: Operadores (50)',round:'Nivel 11: ROUND (50)',fechas:'Nivel 12: Fechas (50)',orderby:'Nivel 13: ORDER BY + LIMIT (50)',agregados:'Nivel 14: COUNT SUM AVG (50)',groupby:'Nivel 15: GROUP BY (50)',having:'Nivel 16: HAVING (50)',texto:'Nivel 17: Texto (50)',case:'Nivel 18: CASE (50)',cast:'Nivel 19: NULL y CAST (50)',joins:'Nivel 20: JOINs (50)',autojoin:'Nivel 21: AUTOJOIN (50)',union:'Nivel 22: UNION (50)',subquery:'Nivel 23: Subqueries + EXISTS (50)',cte:'Nivel 24: WITH CTE (50)',window:'Nivel 25: Window ROW_NUMBER (50)',insert:'Nivel 26: INSERT (50)',update:'Nivel 27: UPDATE (50)',delete:'Nivel 28: DELETE (50)',sucios:'Nivel 29: Datos Sucios (50)',crear:'Nivel 30: CREATE TABLE (50)',index:'Nivel 31: INDEX + EXPLAIN (50)',transacciones:'Nivel 32: Transacciones (50)',recursivo:'Nivel 33: CTE Recursivo (50)',dialecto:'Nivel 34: Dialectos (50)',proyecto:'Nivel 35: PROYECTO FINAL (50)',maestro:'👑 Maestro: 1750 - TODOS'};
+var NIV_TIT = {intro:'NIVEL 1 - INTRODUCCION',distinct:'NIVEL 2 - DISTINCT',where:'NIVEL 3 - WHERE',combo:'NIVEL 4 - AND OR NOT',paren:'NIVEL 5 - PARENTESIS',in:'NIVEL 6 - IN / NOT IN',between:'NIVEL 7 - BETWEEN / NOT BETWEEN',like:'NIVEL 8 - LIKE / NOT LIKE',alias:'NIVEL 9 - AS ALIAS',math:'NIVEL 10 - OPERADORES',round:'NIVEL 11 - ROUND',fechas:'NIVEL 12 - FECHAS',orderby:'NIVEL 13 - ORDER BY + LIMIT',agregados:'NIVEL 14 - COUNT SUM AVG',groupby:'NIVEL 15 - GROUP BY',having:'NIVEL 16 - HAVING',texto:'NIVEL 17 - TEXTO',case:'NIVEL 18 - CASE',cast:'NIVEL 19 - NULL Y CAST',joins:'NIVEL 20 - JOINS',autojoin:'Nivel 21 - AUTOJOIN',union:'NIVEL 22 - UNION',subquery:'NIVEL 23 - SUBQUERIES + EXISTS',cte:'NIVEL 24 - WITH CTE',window:'NIVEL 25 - WINDOW ROW_NUMBER',insert:'NIVEL 26 - INSERT',update:'NIVEL 27 - UPDATE',delete:'NIVEL 28 - DELETE',sucios:'NIVEL 29 - DATOS SUCIOS',crear:'NIVEL 30 - CREATE TABLE',index:'NIVEL 31 - INDEX + EXPLAIN',transacciones:'NIVEL 32 - TRANSACCIONES',recursivo:'NIVEL 33 - CTE RECURSIVO',dialecto:'NIVEL 34 - DIALECTOS',proyecto:'NIVEL 35 - PROYECTO FINAL'};
 var stats = {comandosCompletos:0,examenesPrestigio:0,examenesPerfectos:0,maestroHechos:0,mejorRacha:0,combo5:0,combo10:0,combo15:0,combo20:0,combo25:0,combo30:0,mejorWPM:0,diariaHechas:0,prestigioLogros:{}};
 try{ var _statsGuardadas = JSON.parse(lsGet('stats_sqljourney','{}')); if(_statsGuardadas) stats = Object.assign(stats, _statsGuardadas); }catch(e){}
 var tiempoInicio = null, wpmActual = 0;
@@ -136,15 +136,15 @@ var tiempoInicio = null, wpmActual = 0;
 function empezarWPM(){ if(!tiempoInicio) tiempoInicio = Date.now(); }
 // Calcula palabras por minuto
 function calcularWPM(texto){ if(!tiempoInicio) return 0; var min = (Date.now()-tiempoInicio)/60000; if(min <= 0) return 0; return Math.round((texto.length/5)/min); }
-// ===== PRESTIGIO 12 - logros unicos =====
-var PRESTIGIO_LOGROS = ['prest5','prest10','prest15','prest20','prest25','prest30','perfecto','racha30','diarias7','misiones10','misionesFinales','maestro'];
+// ===== PRESTIGIO 13 - logros unicos =====
+var PRESTIGIO_LOGROS = ['prest5','prest10','prest15','prest20','prest25','prest30','prest35','perfecto','racha30','diarias7','misiones10','misionesFinales','maestro'];
 // Devuelve prestigio actual segun logros
 function prestigioActual(){
   var h = stats.prestigioLogros || {}, n = 0;
   PRESTIGIO_LOGROS.forEach(function(k){ if(h[k]) n++; });
   return n;
 }
-// Revisa los 12 logros y avisa si subiste
+// Revisa los 13 logros y avisa si subiste
 function revisarPrestigios(){
   if(!stats.prestigioLogros) stats.prestigioLogros = {};
   var h = stats.prestigioLogros, antes = prestigioActual();
@@ -154,14 +154,15 @@ function revisarPrestigios(){
   if((stats.examenesPrestigio || 0) >= 4) h.prest20 = true;
   if((stats.examenesPrestigio || 0) >= 5) h.prest25 = true;
   if((stats.examenesPrestigio || 0) >= 6) h.prest30 = true;
+  if((stats.examenesPrestigio || 0) >= 7) h.prest35 = true;
   if((stats.examenesPerfectos || 0) >= 1) h.perfecto = true;
   if((stats.mejorRacha || 0) >= 30) h.racha30 = true;
   if((stats.diariaHechas || 0) >= 7) h.diarias7 = true;
   if(misionesHechas.length >= 10) h.misiones10 = true;
   if(['J1','J2','J3','L1','L2','L3'].every(function(id){ return misionesHechas.includes(id); })) h.misionesFinales = true;
-  if((stats.maestroHechos || 0) >= 1500) h.maestro = true;
+  if((stats.maestroHechos || 0) >= 1750) h.maestro = true;
   var ahora = prestigioActual();
-  if(ahora > antes) alert('🏆 ¡SUBISTE DE PRESTIGIO! ' + PRESTIGIOS[ahora] + ' (' + ahora + '/12)');
+  if(ahora > antes) alert('🏆 ¡SUBISTE DE PRESTIGIO! ' + PRESTIGIOS[ahora] + ' (' + ahora + '/13)');
 }
 // Pinta estadísticas en modal
 function actualizarStatsUI(){
@@ -173,7 +174,7 @@ function actualizarStatsUI(){
   set('s-prestigioEx', stats.examenesPrestigio || 0);
   set('s-misiones', (misionesHechas.length || 0) + '/' + (typeof MISIONES !== 'undefined' ? MISIONES.length : 16));
   set('s-diaria', stats.diariaHechas || 0);
-  set('s-prestigio', prestigioActual() + '/12 - ' + PRESTIGIOS[prestigioActual()]);
+  set('s-prestigio', prestigioActual() + '/13 - ' + PRESTIGIOS[prestigioActual()]);
   set('s-mejorRacha', stats.mejorRacha || 0);
   set('s-wpm', stats.mejorWPM || 0);
   set('s-c5', stats.combo5 || 0);
