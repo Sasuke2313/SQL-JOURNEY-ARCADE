@@ -3109,7 +3109,7 @@ function cargarScriptSQLJS(cb){
   if(typeof initSqlJs!=='undefined') return cb();
   var s=document.createElement('script'); s.src='https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/sql-wasm.js'; s.onload=function(){cb();}; s.onerror=function(){cb();}; document.head.appendChild(s);
 }
-// Crear base SQL Real
+/// Crear base SQL Real
 function iniciarSQLReal(){
   if(sqlListo || window.__sqlIniciando) return; window.__sqlIniciando=true;
   cargarScriptSQLJS(function(){
@@ -3118,19 +3118,19 @@ function iniciarSQLReal(){
       try{
         dbReal=new SQL.Database();
         dbReal.run("CREATE TABLE guilds (id INTEGER, name TEXT);");
-        dbReal.run("INSERT INTO guilds VALUES (1,'Nova'),(2,'Rex'),(3,'Kai'),(4,'Dragon'),(5,'Vacio');");
+        dbReal.run("INSERT INTO guilds VALUES (1,'Nova'),(2,'Rex'),(3,'Kai'),(4,'Dragon'),(5,'Vacio'),(6,'Nova');");
         dbReal.run("CREATE TABLE players (id INTEGER, nickname TEXT, level INTEGER, guild TEXT, guild_id INTEGER, referido_id INTEGER, created_at TEXT);");
-        dbReal.run("INSERT INTO players VALUES (1,'Nuevo',20,'Nova',1,NULL,'2024-01-01'),(2,'Pro',15,NULL,NULL,1,'2024-02-01'),(3,'Kai',8,'Kai',3,1,'2024-03-01'),(4,'Luna',22,'Nova',1,1,'2024-01-15'),(5,'Max',NULL,NULL,NULL,NULL,NULL),(6,'Zoe',12,'Rex',2,4,'2024-04-01'),(7,NULL,5,'Nova',1,NULL,'2024-05-01'),(8,'Ana',18,'Nova',1,4,'2023-12-01'),(9,'Ivan',19,'Nova',1,1,'2024-06-01'),(10,'Mia',14,'Rex',2,4,'2024-06-15'),(11,'Leo',9,'Rex',2,6,'2024-07-01'),(12,'Sara',25,'Kai',3,NULL,'2024-07-15'),(13,'Omar',11,'Kai',3,3,'2024-08-01'),(14,'Nina',16,'Dragon',4,8,'2024-08-15'),(15,'Hugo',7,'Dragon',4,NULL,'2024-09-01'),(16,'Eva',21,NULL,NULL,2,'2024-09-15');");
+        dbReal.run("INSERT INTO players VALUES (1,'Nuevo',20,'Nova',1,NULL,'2024-01-01'),(2,'Pro',15,NULL,NULL,1,'2024-02-01'),(3,'Kai',8,'Kai',3,1,'2024-03-01'),(4,'Luna',22,'Nova',1,1,'2024-01-15'),(5,'Max',NULL,NULL,NULL,NULL,NULL),(6,'Zoe',12,'Rex',2,4,'2024-04-01'),(7,NULL,5,'Nova',1,NULL,'2024-05-01'),(8,'Ana',18,'Nova',1,4,'2023-12-01'),(9,'Ivan',20,'Nova',1,1,'2024-06-01'),(10,'Mia',14,'Rex',2,4,'2024-06-15'),(11,'Leo',14,'Rex',2,6,'2024-07-01'),(12,'Sara',25,'Kai',3,NULL,'2024-07-15'),(13,'Omar',11,'Kai',3,3,'2024-08-01'),(14,'Nina',16,'Dragon',4,8,'2024-08-15'),(15,'Hugo',7,'Dragon',4,NULL,'2024-09-01'),(16,'Eva',21,NULL,NULL,2,'2024-09-15'),(17,'Nova',20,'Nova',1,1,'2024-10-01'),(18,'Rex',20,'Rex',2,6,'2024-10-15'),(19,' luna ',22,'Nova',1,4,'2024-11-01'),(20,'Luna',22,'Nova',1,4,'2024-11-15');");
         dbReal.run("CREATE TABLE matches (id INTEGER, player_id INTEGER, score INTEGER, fecha TEXT);");
         dbReal.run("INSERT INTO matches VALUES (1,1,100,'2024-01-15'),(2,1,200,'2024-02-15'),(3,3,80,'2024-03-15'),(4,4,200,'2024-01-20'),(5,6,90,'2024-04-20'),(6,1,150,'2024-03-01'),(7,1,120,'2024-04-01'),(8,4,180,'2024-02-20'),(9,4,160,'2024-03-20'),(10,6,110,'2024-05-20'),(11,6,130,'2024-06-20'),(12,3,95,'2024-04-15'),(13,3,105,'2024-05-15'),(14,8,140,'2024-01-10'),(15,8,170,'2024-02-10'),(16,9,60,'2024-06-10'),(17,10,75,'2024-06-25'),(18,2,85,'2024-03-10'),(19,12,190,'2024-07-20'),(20,12,175,'2024-08-20');");
         dbReal.run("CREATE TABLE warriors (id INTEGER, nickname TEXT, level INTEGER, power INTEGER, guild_id INTEGER);");
         dbReal.run("INSERT INTO warriors VALUES (1,'Tanque',10,80,1),(2,'Rex',15,80,2),(3,'Kai',8,40,3),(4,'Luna',22,110,1),(5,'Max',5,NULL,NULL),(6,'Boss',20,100,NULL),(7,'Aria',18,90,1),(8,'Bruno',12,70,2),(9,'Ciro',9,55,3),(10,'Duna',16,85,4),(11,'Enzo',14,65,4),(12,'Fara',20,95,2);");
         dbReal.run("CREATE TABLE assassins (id INTEGER, nickname TEXT, level INTEGER, mentor_id INTEGER, guild_id INTEGER);");
-        dbReal.run("INSERT INTO assassins VALUES (1,'Maestro',30,NULL,1),(2,'Sombra',18,1,1),(3,'Novato',5,1,NULL),(4,'Ghost',15,1,2),(5,'Kira',12,1,1),(6,'Ryo',20,4,2),(7,'Yuna',9,4,NULL),(8,'Sable',17,1,3);");
+        dbReal.run("INSERT INTO assassins VALUES (1,'Maestro',30,NULL,1),(2,'Sombra',18,1,1),(3,'Novato',5,1,NULL),(4,'Ghost',15,1,2),(5,'Kira',12,1,1),(6,'Ryo',20,4,2),(7,'Yuna',9,4,NULL),(8,'Sable',17,1,3),(9,'Nova',20,4,2),(10,'Ana',18,2,1);");
         dbReal.run("CREATE TABLE gods (id INTEGER, nickname TEXT, level INTEGER);");
-        dbReal.run("INSERT INTO gods VALUES (1,'Zeus',99),(2,'Hades',95),(3,'Nuevo',50);");
+        dbReal.run("INSERT INTO gods VALUES (1,'Zeus',99),(2,'Hades',95),(3,'Nuevo',50),(4,'Atenea',99),(5,'Ares',95),(6,'Luna',50);");
         dbReal.run("CREATE TABLE champions (id INTEGER, nickname TEXT, level INTEGER);");
-        dbReal.run("INSERT INTO champions VALUES (1,'Campeon',30),(2,'Leyenda',25),(3,'Nuevo',20),(4,'Luna',22);");
+        dbReal.run("INSERT INTO champions VALUES (1,'Campeon',30),(2,'Leyenda',25),(3,'Nuevo',20),(4,'Luna',22),(5,'Kai',25),(6,'Zoe',25),(7,'Ana',20);");
         sqlListo=true;
       }catch(e){
         console.log('Error creando base:', e);
