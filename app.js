@@ -3290,8 +3290,27 @@ function repetirEjercicio(){
   siguiente();
 }
 pintarCalendario();
-// Disclaimers por brinco de concepto
+// Disclaimers por brinco de concepto y arranque de acto
 var DISCLAIMERS = {
+  intro: {
+    titulo: '🎮 ACTO I - La aldea',
+    cuerpo: '<p>Llegaste a una aldea donde todo se guarda en tablas y nadie sabe quién es quién.</p>' +
+      '<p>Tu trabajo: aprender a preguntarle a la base de datos. Eso es SQL, hacer preguntas y que te conteste.</p>' +
+      '<p>Empiezas con una sola tabla, <b>players</b>. SELECT trae, FROM dice de dónde, WHERE filtra.</p>' +
+      '<p>Tipea o game over.</p>'
+  },
+  alias: {
+    titulo: '🎮 ACTO II - Ponle nombre',
+    cuerpo: '<p>Ya sabes buscar. Ahora el gremio quiere reportes que se entiendan.</p>' +
+      '<p>Con <b>AS</b> le cambias el nombre a una columna en el resultado: <code>nickname AS nombre</code>.</p>' +
+      '<p>No cambias la tabla, nomás cómo se ve la respuesta. En empresa esto es el pan de cada día, los reportes no salen con nombres de columna crudos.</p>'
+  },
+  texto: {
+    titulo: '🎮 ACTO III - Registros sucios',
+    cuerpo: '<p>Los escribas de la aldea metieron datos como quisieron: mayúsculas, minúsculas, nombres pegados.</p>' +
+      '<p>Ahora aprendes a limpiar texto: <b>UPPER</b>, <b>LOWER</b>, <b>LENGTH</b> y pegar pedazos con <code>||</code>.</p>' +
+      '<p>Esto que parece cosmético es media chamba real de datos.</p>'
+  },
   joins: {
     titulo: '⚠️ Momento. Esto cambia.',
     cuerpo: '<p>Hasta ahorita trabajaste con <b>una sola tabla</b>. Ahora vas a cruzar <b>dos</b>.</p>' +
@@ -3323,8 +3342,9 @@ var DISCLAIMERS = {
       '<p>En Postgres CAST también jala, y además existe el atajo <code>level::TEXT</code>.</p>'
   },
   subquery: {
-    titulo: '⚠️ Una pregunta adentro de otra.',
-    cuerpo: '<p>Primero se resuelve la de adentro, entre paréntesis, y su resultado se usa en la de afuera.</p>' +
+    titulo: '🎮 ACTO IV - Preguntas dentro de preguntas',
+    cuerpo: '<p>Las preguntas de la aldea ya no caben en una sola consulta.</p>' +
+      '<p>Primero se resuelve la de adentro, entre paréntesis, y su resultado se usa en la de afuera.</p>' +
       '<p>Ejemplo: jugadores con nivel mayor al promedio. Primero sacas el promedio, luego comparas.</p>'
   },
   cte: {
@@ -3338,9 +3358,17 @@ var DISCLAIMERS = {
       '<p><code>ROW_NUMBER()</code> numera las filas: 1, 2, 3 dentro de cada grupo.</p>'
   },
   insert: {
-    titulo: '⚠️ Ya no lees. Ahora escribes.',
-    cuerpo: '<p>Todo lo anterior era consultar. INSERT, UPDATE y DELETE <b>modifican</b> los datos.</p>' +
-      '<p>Ojo con UPDATE y DELETE sin WHERE: le pegas a toda la tabla.</p>'
+    titulo: '🎮 ACTO V - Ahora escribes tú',
+    cuerpo: '<p>Dejaste de solo mirar. El gremio te dio permiso de escribir en la base, y lo que escribes se queda.</p>' +
+      '<p>INSERT mete, UPDATE cambia, DELETE borra. Los tres <b>modifican</b> los datos.</p>' +
+      '<p>Ojo con UPDATE y DELETE sin WHERE: le pegas a toda la tabla. En empresa eso es despido.</p>'
+  },
+  crear: {
+    titulo: '🎮 ACTO VI - Construye la tuya',
+    cuerpo: '<p>Ya no usas la base de otro. Ahora diseñas tablas desde cero.</p>' +
+      '<p><b>CREATE TABLE</b> define columnas y tipos. <b>PRIMARY KEY</b> es el id único. <b>NOT NULL</b> obliga a llenar. <b>DEFAULT</b> pone valor si no mandas nada.</p>' +
+      '<p>Después vienen índices, transacciones y hasta consultas que se llaman a sí mismas.</p>' +
+      '<p>Esto ya es trabajo de DBA.</p>'
   }
 };
 function mostrarDisclaimer(clave){
@@ -3350,7 +3378,7 @@ function mostrarDisclaimer(clave){
   d.id = 'modalDisclaimer';
   d.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:10000;display:flex;align-items:center;justify-content:center;padding:16px';
   d.innerHTML =
-    '<div style="background:#111;color:#fff;border:2px solid #00ff9d;border-radius:12px;padding:20px;max-width:420px;font-size:15px;line-height:1.5">' +
+    '<div style="background:#111;color:#fff;border:2px solid #00ff9d;border-radius:12px;padding:20px;max-width:420px;max-height:85vh;overflow-y:auto;font-size:15px;line-height:1.5">' +
     '<h2 style="margin:0 0 10px;color:#00ff9d">' + d0.titulo + '</h2>' +
     d0.cuerpo +
     '<button class="btn" onclick="cerrarDisclaimer()" style="background:#00ff9d;color:#000;width:100%;margin-top:10px">▶ VA, ENTENDIDO</button>' +
@@ -3364,15 +3392,21 @@ function cerrarDisclaimer(){
   try{ localStorage.setItem('disclaimer_' + nivelActual + '_sqljourney','1'); }catch(e){}
   siguiente();
 }
+// Revisa si este nivel tiene disclaimer sin ver. Si si, lo muestra y frena.
+function revisarDisclaimer(){
+  if(!DISCLAIMERS[nivelActual]) return false;
+  var visto = null;
+  try{ visto = localStorage.getItem('disclaimer_' + nivelActual + '_sqljourney'); }catch(e){}
+  if(visto) return false;
+  return mostrarDisclaimer(nivelActual);
+}
 function cambiarNivel(){
   if(examenActivo || misionActiva || diariaActiva)
     return alert('🚫 Termina lo que estás haciendo primero.');
   nivelActual = nivel = el('nivel').value;
   lsSet('nivel_sqljourney', nivelActual);
   guardar();
-  if(DISCLAIMERS[nivelActual] && !localStorage.getItem('disclaimer_' + nivelActual + '_sqljourney')){
-    if(mostrarDisclaimer(nivelActual)) return;
-  }
+  if(revisarDisclaimer()) return;
   siguiente();
 }
 function resetear(){
