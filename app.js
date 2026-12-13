@@ -12,7 +12,7 @@ function norm(s){
     .trim();
 }
 // Orden real de niveles, igual que los bancos
-var ORDEN_NIVELES=['intro','distinct','where','combo','paren','in','between','like','alias','math','round','fechas','orderby','agregados','groupby','having','texto','case','cast','joins','autojoin','union','subquery','cte','window','insert','update','delete','sucios','proyecto'];
+var ORDEN_NIVELES=['intro','distinct','where','combo','paren','in','between','like','alias','math','round','fechas','orderby','agregados','groupby','having','texto','case','cast','joins','autojoin','union','subquery','cte','window','insert','update','delete','sucios','crear','index','transacciones','recursivo','dialecto','proyecto'];
 var progresoNivel={};
 try{ progresoNivel=JSON.parse(localStorage.getItem('progresoNivel_sqljourney')||'{}')||{}; }catch(e){ progresoNivel={}; }
 var idActualGlobal=parseInt(lsGet('ejercicio_sqljourney'))||0;
@@ -127,8 +127,8 @@ lsSet('levelsDone_sqljourney', JSON.stringify(nivelesHechos));
 lsSet('nivelesCompletados_sqljourney', nivelesCompletados);
 var misionesHechas = []; try{ misionesHechas = JSON.parse(lsGet('misionesDone_sqljourney','[]')) || [] }catch(e){ misionesHechas = [] }
 var PRESTIGIOS = ['SIN PRESTIGIO','1 - HELLO WORLD','2 - PRIMER COMMIT','3 - SELECT SUPREMO','4 - WHERE LEGENDARIO','5 - INDEX INDESTRUCTIBLE','6 - PRIMARY KEY','7 - FOREIGN KEY MASTER','8 - INNER JOIN ELITE','9 - DBA','10 - ROOT ACCESS ETERNO','11 - KERNEL OVERLORD','12 - DIOS DEL SQL'];
-var NOMBRES = {intro:'Nivel 1: Introduccion (50)',distinct:'Nivel 2: DISTINCT (50)',where:'Nivel 3: WHERE (50)',combo:'Nivel 4: AND OR NOT (50)',paren:'Nivel 5: Parentesis (50)',in:'Nivel 6: IN / NOT IN (50)',between:'Nivel 7: BETWEEN / NOT BETWEEN (50)',like:'Nivel 8: LIKE / NOT LIKE (50)',alias:'Nivel 9: AS - Alias (50)',math:'Nivel 10: Operadores (50)',round:'Nivel 11: ROUND (50)',fechas:'Nivel 12: Fechas (50)',orderby:'Nivel 13: ORDER BY + LIMIT (50)',agregados:'Nivel 14: COUNT SUM AVG (50)',groupby:'Nivel 15: GROUP BY (50)',having:'Nivel 16: HAVING (50)',texto:'Nivel 17: Texto (50)',case:'Nivel 18: CASE (50)',cast:'Nivel 19: NULL y CAST (50)',joins:'Nivel 20: JOINs (50)',autojoin:'Nivel 21: AUTOJOIN (50)',union:'Nivel 22: UNION (50)',subquery:'Nivel 23: Subqueries + EXISTS (50)',cte:'Nivel 24: WITH CTE (50)',window:'Nivel 25: Window ROW_NUMBER (50)',insert:'Nivel 26: INSERT (50)',update:'Nivel 27: UPDATE (50)',delete:'Nivel 28: DELETE (50)',sucios:'Nivel 29: Datos Sucios (50)',proyecto:'Nivel 30: PROYECTO FINAL (50)',maestro:'👑 Maestro: 1500 - TODOS'};
-var NIV_TIT = {intro:'NIVEL 1 - INTRODUCCION',distinct:'NIVEL 2 - DISTINCT',where:'NIVEL 3 - WHERE',combo:'NIVEL 4 - AND OR NOT',paren:'NIVEL 5 - PARENTESIS',in:'NIVEL 6 - IN / NOT IN',between:'NIVEL 7 - BETWEEN / NOT BETWEEN',like:'NIVEL 8 - LIKE / NOT LIKE',alias:'NIVEL 9 - AS ALIAS',math:'NIVEL 10 - OPERADORES',round:'NIVEL 11 - ROUND',fechas:'NIVEL 12 - FECHAS',orderby:'NIVEL 13 - ORDER BY + LIMIT',agregados:'NIVEL 14 - COUNT SUM AVG',groupby:'NIVEL 15 - GROUP BY',having:'NIVEL 16 - HAVING',texto:'NIVEL 17 - TEXTO',case:'NIVEL 18 - CASE',cast:'NIVEL 19 - NULL Y CAST',joins:'NIVEL 20 - JOINS',autojoin:'NIVEL 21 - AUTOJOIN',union:'NIVEL 22 - UNION',subquery:'NIVEL 23 - SUBQUERIES + EXISTS',cte:'NIVEL 24 - WITH CTE',window:'NIVEL 25 - WINDOW ROW_NUMBER',insert:'NIVEL 26 - INSERT',update:'NIVEL 27 - UPDATE',delete:'NIVEL 28 - DELETE',sucios:'NIVEL 29 - DATOS SUCIOS',proyecto:'NIVEL 30 - PROYECTO FINAL'};
+var NOMBRES = {intro:'Nivel 1: Introduccion (50)',distinct:'Nivel 2: DISTINCT (50)',where:'Nivel 3: WHERE (50)',combo:'Nivel 4: AND OR NOT (50)',paren:'Nivel 5: Parentesis (50)',in:'Nivel 6: IN / NOT IN (50)',between:'Nivel 7: BETWEEN / NOT BETWEEN (50)',like:'Nivel 8: LIKE / NOT LIKE (50)',alias:'Nivel 9: AS - Alias (50)',math:'Nivel 10: Operadores (50)',round:'Nivel 11: ROUND (50)',fechas:'Nivel 12: Fechas (50)',orderby:'Nivel 13: ORDER BY + LIMIT (50)',agregados:'Nivel 14: COUNT SUM AVG (50)',groupby:'Nivel 15: GROUP BY (50)',having:'Nivel 16: HAVING (50)',texto:'Nivel 17: Texto (50)',case:'Nivel 18: CASE (50)',cast:'Nivel 19: NULL y CAST (50)',joins:'Nivel 20: JOINs (50)',autojoin:'Nivel 21: AUTOJOIN (50)',union:'Nivel 22: UNION (50)',subquery:'Nivel 23: Subqueries + EXISTS (50)',cte:'Nivel 24: WITH CTE (50)',window:'Nivel 25: Window ROW_NUMBER (50)',insert:'Nivel 26: INSERT (50)',update:'Nivel 27: UPDATE (50)',delete:'Nivel 28: DELETE (50)',sucios:'Nivel 29: Datos Sucios (50)',recursivo:'Nivel 33: CTE Recursivo (50)',proyecto:'Nivel 35: PROYECTO FINAL (50)',maestro:'👑 Maestro: 1750 - TODOS'};
+var NIV_TIT = {intro:'NIVEL 1 - INTRODUCCION',distinct:'NIVEL 2 - DISTINCT',where:'NIVEL 3 - WHERE',combo:'NIVEL 4 - AND OR NOT',paren:'NIVEL 5 - PARENTESIS',in:'NIVEL 6 - IN / NOT IN',between:'NIVEL 7 - BETWEEN / NOT BETWEEN',like:'NIVEL 8 - LIKE / NOT LIKE',alias:'NIVEL 9 - AS ALIAS',math:'NIVEL 10 - OPERADORES',round:'NIVEL 11 - ROUND',fechas:'NIVEL 12 - FECHAS',orderby:'NIVEL 13 - ORDER BY + LIMIT',agregados:'NIVEL 14 - COUNT SUM AVG',groupby:'NIVEL 15 - GROUP BY',having:'NIVEL 16 - HAVING',texto:'NIVEL 17 - TEXTO',case:'NIVEL 18 - CASE',cast:'NIVEL 19 - NULL Y CAST',joins:'NIVEL 20 - JOINS',autojoin:'NIVEL 21 - AUTOJOIN',union:'NIVEL 22 - UNION',subquery:'NIVEL 23 - SUBQUERIES + EXISTS',cte:'NIVEL 24 - WITH CTE',window:'NIVEL 25 - WINDOW ROW_NUMBER',insert:'NIVEL 26 - INSERT',update:'NIVEL 27 - UPDATE',delete:'NIVEL 28 - DELETE',sucios:'NIVEL 29 - DATOS SUCIOS',recursivo:'NIVEL 33 - CTE RECURSIVO',proyecto:'NIVEL 35 - PROYECTO FINAL'};
 var stats = {comandosCompletos:0,examenesPrestigio:0,examenesPerfectos:0,maestroHechos:0,mejorRacha:0,combo5:0,combo10:0,combo15:0,combo20:0,combo25:0,combo30:0,mejorWPM:0,diariaHechas:0,prestigioLogros:{}};
 try{ var _statsGuardadas = JSON.parse(lsGet('stats_sqljourney','{}')); if(_statsGuardadas) stats = Object.assign(stats, _statsGuardadas); }catch(e){}
 var tiempoInicio = null, wpmActual = 0;
@@ -1165,7 +1165,7 @@ function siguienteExamen(){
   el('tema').textContent = (examenEsPrestigio ? '🔥 EXAMEN DE PRESTIGIO - PROYECTO ' : '📝 EXAMEN ') + (examenIdx + 1) + '/' + examenTotal + ' - Score: ' + examenScore;
   el('contador').textContent = 'EXAMEN - Pregunta ' + (examenIdx + 1) + ' / ' + examenTotal;
   el('barra').style.width = ((examenIdx + 1) / examenTotal * 100) + '%';
-  var conceptos = [
+   var conceptos = [
     ['DISTINCT','distinct'], [' IN ','in'], ['BETWEEN','between'],
     ['LIKE','like'], [' AS ','alias'], ['ROUND','round'],
     ['ORDER BY','orderby'], ['LIMIT','orderby'],
@@ -1173,7 +1173,9 @@ function siguienteExamen(){
     ['GROUP BY','groupby'], ['HAVING','having'],
     ['UPPER','texto'], ['LOWER','texto'], ['CASE','case'],
     ['CAST','cast'], ['JOIN','joins'], ['UNION','union'],
-    ['OVER','window'], ['INSERT','insert'], ['UPDATE','update'], ['DELETE','delete']
+    ['OVER','window'], ['INSERT','insert'], ['UPDATE','update'], ['DELETE','delete'],
+    ['CREATE TABLE','crear'], ['CREATE INDEX','index'], ['EXPLAIN','index'],
+    ['BEGIN','transacciones'], ['RECURSIVE','recursivo'], ['ILIKE','dialecto']
   ];
   function conceptosOk(respTxt){
     var r = ' ' + String(respTxt).toUpperCase() + ' ';
@@ -1213,7 +1215,7 @@ function checarExamen(val){
   if(respondido) return;
   var ok = norm(val || '') === norm(respReal);
   respondido = true;
-  var inpE = el('inpResp');
+  var inpE = el('msg') ? el('inpResp') : null;
   if(inpE) inpE.disabled = true;
   if(ok){ examenScore++; el('msg').innerHTML = '<span class="good">✅ CORRECTA - Llevas ' + examenScore + '/' + (examenIdx + 1) + '</span>'; }
   else { el('msg').innerHTML = '<span class="bad">❌ INCORRECTA - Correcta era:<br><code>' + String(respReal).replace(/</g,'&lt;') + '</code></span>'; }
@@ -2708,6 +2710,133 @@ sucios: [
   {q:"Muestra <b>DISTINCT LOWER(TRIM(nickname)) AS nombre</b> de players donde <b>nickname IS NOT NULL</b> ORDER BY <b>nombre ASC</b>. Tipea:",r:"SELECT DISTINCT LOWER(TRIM(nickname)) AS nombre FROM players WHERE nickname IS NOT NULL ORDER BY nombre ASC",h:"DISTINCT limpio",n:3},
   {q:"BOSS: CTE <b>limpios</b> con <b>LOWER(TRIM(players.nickname)) AS nombre, COALESCE(players.level, 1) AS level, COALESCE(guilds.name, 'SIN GREMIO') AS gremio</b> LEFT JOIN pegando <b>players.guild_id = guilds.id</b> donde <b>players.nickname IS NOT NULL AND TRIM(players.nickname) <> ''</b>, luego muestra * de limpios donde <b>level > 10</b> ORDER BY <b>level DESC</b>. Tipea:",r:"WITH limpios AS (SELECT LOWER(TRIM(players.nickname)) AS nombre, COALESCE(players.level, 1) AS level, COALESCE(guilds.name, 'SIN GREMIO') AS gremio FROM players LEFT JOIN guilds ON players.guild_id = guilds.id WHERE players.nickname IS NOT NULL AND TRIM(players.nickname) <> '') SELECT * FROM limpios WHERE level > 10 ORDER BY level DESC",h:"BOSS SUCIOS",n:3}
 ],
+  crear: [
+  {q:"TEORÍA 1/10 - ¿Qué hace CREATE TABLE?",r:"Crea una tabla nueva, como construir tu gremio",h:"CREATE TABLE crea"},
+  {q:"TEORÍA 2/10 - ¿Qué es PRIMARY KEY?",r:"El id único de cada fila, no se repite ni va vacío",h:"PRIMARY KEY único"},
+  {q:"TEORÍA 3/10 - ¿Qué es FOREIGN KEY?",r:"Una columna que apunta al id de otra tabla, como guild_id apunta a guilds",h:"FOREIGN KEY apunta"},
+  {q:"TEORÍA 4/10 - ¿Qué hace NOT NULL?",r:"Esa columna es obligatoria, no puede ir vacía",h:"NOT NULL obligatorio"},
+  {q:"TEORÍA 5/10 - ¿Qué hace DEFAULT 1?",r:"Si no pones valor, se pone 1 solo",h:"DEFAULT valor solo"},
+  {q:"TEORÍA 6/10 - ¿Qué hace UNIQUE?",r:"Ese valor no se puede repetir, como el nickname",h:"UNIQUE no repite"},
+  {q:"TEORÍA 7/10 - ¿Cuál está CORRECTA?",r:"CREATE TABLE guilds (id INTEGER PRIMARY KEY, name TEXT);",h:"CREATE con PRIMARY KEY"},
+  {q:"TEORÍA 8/10 - ¿Cuál está INCORRECTA?",r:"CREATE TABLE guilds id INTEGER, name TEXT;",h:"Faltan paréntesis"},
+  {q:"TEORÍA 9/10 - ¿Qué hace ALTER TABLE players ADD COLUMN power INTEGER?",r:"Agrega una columna nueva a una tabla que ya existe",h:"ALTER agrega columna"},
+  {q:"TEORÍA 10/10 - ¿Qué hace DROP TABLE guilds?",r:"Borra la tabla completa con todo y datos",h:"DROP borra todo"},
+  {q:"Crea tabla <b>guilds</b> con <b>id INTEGER, name TEXT</b>. Tipea:",r:"CREATE TABLE guilds (id INTEGER, name TEXT)",h:"CREATE base",n:1},
+  {q:"Crea <b>guilds</b> con <b>id INTEGER PRIMARY KEY, name TEXT</b>. Tipea:",r:"CREATE TABLE guilds (id INTEGER PRIMARY KEY, name TEXT)",h:"PRIMARY KEY",n:1},
+  {q:"Crea <b>players</b> con <b>id INTEGER PRIMARY KEY, nickname TEXT NOT NULL</b>. Tipea:",r:"CREATE TABLE players (id INTEGER PRIMARY KEY, nickname TEXT NOT NULL)",h:"NOT NULL",n:1},
+  {q:"Crea <b>players</b> con id PRIMARY KEY, nickname TEXT, <b>level INTEGER DEFAULT 1</b>. Tipea:",r:"CREATE TABLE players (id INTEGER PRIMARY KEY, nickname TEXT, level INTEGER DEFAULT 1)",h:"DEFAULT 1",n:1},
+  {q:"Crea <b>players</b> con id PRIMARY KEY, <b>nickname TEXT UNIQUE</b>. Tipea:",r:"CREATE TABLE players (id INTEGER PRIMARY KEY, nickname TEXT UNIQUE)",h:"UNIQUE",n:1},
+  {q:"Crea <b>matches</b> con id PRIMARY KEY, player_id INTEGER, score INTEGER. Tipea:",r:"CREATE TABLE matches (id INTEGER PRIMARY KEY, player_id INTEGER, score INTEGER)",h:"CREATE matches",n:1},
+  {q:"Crea <b>players</b> con id PRIMARY KEY, nickname TEXT, <b>guild_id INTEGER REFERENCES guilds(id)</b>. Tipea:",r:"CREATE TABLE players (id INTEGER PRIMARY KEY, nickname TEXT, guild_id INTEGER REFERENCES guilds(id))",h:"REFERENCES",n:2},
+  {q:"Crea <b>assassins</b> con id PRIMARY KEY, nickname TEXT, <b>mentor_id INTEGER REFERENCES assassins(id)</b>. Tipea:",r:"CREATE TABLE assassins (id INTEGER PRIMARY KEY, nickname TEXT, mentor_id INTEGER REFERENCES assassins(id))",h:"Se apunta a sí misma",n:2},
+  {q:"Crea <b>players</b> solo si no existe con <b>CREATE TABLE IF NOT EXISTS</b>, id PRIMARY KEY, nickname TEXT. Tipea:",r:"CREATE TABLE IF NOT EXISTS players (id INTEGER PRIMARY KEY, nickname TEXT)",h:"IF NOT EXISTS",n:2},
+  {q:"Agrega columna <b>power INTEGER</b> a players. Tipea:",r:"ALTER TABLE players ADD COLUMN power INTEGER",h:"ALTER ADD",n:2},
+  {q:"Borra la tabla <b>guilds</b>. Tipea:",r:"DROP TABLE guilds",h:"DROP",n:2},
+  {q:"Borra <b>matches</b> solo si existe con <b>DROP TABLE IF EXISTS</b>. Tipea:",r:"DROP TABLE IF EXISTS matches",h:"DROP IF EXISTS",n:2},
+  {q:"Crea <b>players</b> con level INTEGER <b>CHECK (level >= 1)</b>, id PRIMARY KEY, nickname TEXT. Tipea:",r:"CREATE TABLE players (id INTEGER PRIMARY KEY, nickname TEXT, level INTEGER CHECK (level >= 1))",h:"CHECK",n:3},
+  {q:"Crea <b>assassins</b> completa: id PRIMARY KEY, nickname TEXT NOT NULL, level INTEGER DEFAULT 1, mentor_id INTEGER REFERENCES assassins(id), guild_id INTEGER REFERENCES guilds(id). Tipea:",r:"CREATE TABLE assassins (id INTEGER PRIMARY KEY, nickname TEXT NOT NULL, level INTEGER DEFAULT 1, mentor_id INTEGER REFERENCES assassins(id), guild_id INTEGER REFERENCES guilds(id))",h:"Assassins completa",n:3},
+  {q:"BOSS: Crea <b>players</b> de entrevista: id PRIMARY KEY, nickname TEXT NOT NULL UNIQUE, level INTEGER DEFAULT 1 CHECK (level >= 1), guild_id INTEGER REFERENCES guilds(id), created_at TEXT. Tipea:",r:"CREATE TABLE players (id INTEGER PRIMARY KEY, nickname TEXT NOT NULL UNIQUE, level INTEGER DEFAULT 1 CHECK (level >= 1), guild_id INTEGER REFERENCES guilds(id), created_at TEXT)",h:"BOSS CREATE",n:3}
+],
+index: [
+  {q:"TEORÍA 1/10 - ¿Qué es un INDEX?",r:"Un atajo pa encontrar filas sin recorrer toda la tabla",h:"INDEX atajo"},
+  {q:"TEORÍA 2/10 - Sin índice, ¿cómo busca SQLite?",r:"Recorre fila por fila toda la tabla, eso es SCAN",h:"SCAN recorre todo"},
+  {q:"TEORÍA 3/10 - Con índice, ¿cómo busca?",r:"Va directo a la fila, eso es SEARCH",h:"SEARCH directo"},
+  {q:"TEORÍA 4/10 - ¿Qué hace EXPLAIN QUERY PLAN?",r:"Te dice cómo va a buscar, si SCAN o SEARCH",h:"EXPLAIN muestra el plan"},
+  {q:"TEORÍA 5/10 - ¿En qué columnas conviene índice?",r:"En las que buscas y pegas seguido, como nickname y guild_id",h:"Donde buscas seguido"},
+  {q:"TEORÍA 6/10 - ¿Cuál es el costo de un índice?",r:"INSERT y UPDATE van más lentos porque actualizan el índice",h:"Escribir cuesta más"},
+  {q:"TEORÍA 7/10 - ¿Cuál está CORRECTA?",r:"CREATE INDEX idx_players_nickname ON players(nickname);",h:"CREATE INDEX con ON"},
+  {q:"TEORÍA 8/10 - ¿Cuál está INCORRECTA?",r:"CREATE INDEX ON players(nickname);",h:"Falta el nombre del índice"},
+  {q:"TEORÍA 9/10 - ¿La PRIMARY KEY ya trae índice?",r:"Sí, buscar por id ya es rápido sin crear nada",h:"PK ya es índice"},
+  {q:"TEORÍA 10/10 - ¿Qué hace DROP INDEX idx_players_nickname?",r:"Borra el índice, la tabla y los datos se quedan",h:"DROP INDEX no borra datos"},
+  {q:"Crea índice <b>idx_players_nickname</b> en <b>players(nickname)</b>. Tipea:",r:"CREATE INDEX idx_players_nickname ON players(nickname)",h:"INDEX nickname",n:1},
+  {q:"Crea índice <b>idx_players_guild</b> en <b>players(guild_id)</b>. Tipea:",r:"CREATE INDEX idx_players_guild ON players(guild_id)",h:"INDEX guild_id",n:1},
+  {q:"Crea índice <b>idx_assassins_mentor</b> en <b>assassins(mentor_id)</b>. Tipea:",r:"CREATE INDEX idx_assassins_mentor ON assassins(mentor_id)",h:"INDEX mentor",n:1},
+  {q:"Crea índice <b>idx_matches_player</b> en <b>matches(player_id)</b>. Tipea:",r:"CREATE INDEX idx_matches_player ON matches(player_id)",h:"INDEX player_id",n:1},
+  {q:"Revisa el plan de buscar <b>nickname = 'Kai'</b> en players con EXPLAIN QUERY PLAN. Tipea:",r:"EXPLAIN QUERY PLAN SELECT * FROM players WHERE nickname = 'Kai'",h:"EXPLAIN QUERY PLAN",n:1},
+  {q:"Revisa el plan de buscar <b>guild_id = 1</b> en players. Tipea:",r:"EXPLAIN QUERY PLAN SELECT * FROM players WHERE guild_id = 1",h:"EXPLAIN guild",n:1},
+  {q:"Crea índice único <b>idx_players_nickname</b> con <b>CREATE UNIQUE INDEX</b> en players(nickname). Tipea:",r:"CREATE UNIQUE INDEX idx_players_nickname ON players(nickname)",h:"UNIQUE INDEX",n:1},
+  {q:"Borra el índice <b>idx_players_nickname</b>. Tipea:",r:"DROP INDEX idx_players_nickname",h:"DROP INDEX",n:1},
+  {q:"Crea índice compuesto <b>idx_players_guild_level</b> en <b>players(guild_id, level)</b>. Tipea:",r:"CREATE INDEX idx_players_guild_level ON players(guild_id, level)",h:"Índice compuesto",n:2},
+  {q:"Crea <b>idx_players_nickname</b> solo si no existe con <b>CREATE INDEX IF NOT EXISTS</b>. Tipea:",r:"CREATE INDEX IF NOT EXISTS idx_players_nickname ON players(nickname)",h:"IF NOT EXISTS",n:2},
+  {q:"Revisa el plan del JOIN players p con guilds g por <b>p.guild_id = g.id</b>, muestra p.nickname, g.name. Tipea:",r:"EXPLAIN QUERY PLAN SELECT p.nickname, g.name FROM players p JOIN guilds g ON p.guild_id = g.id",h:"EXPLAIN JOIN",n:2},
+  {q:"Crea índice <b>idx_players_level</b> en <b>players(level)</b>. Tipea:",r:"CREATE INDEX idx_players_level ON players(level)",h:"INDEX level",n:2},
+  {q:"Revisa el plan de contar por gremio en players GROUP BY guild_id. Tipea:",r:"EXPLAIN QUERY PLAN SELECT guild_id, COUNT(*) FROM players GROUP BY guild_id",h:"EXPLAIN GROUP BY",n:3},
+  {q:"Crea índice parcial <b>idx_players_sin_gremio</b> en players(nickname) <b>WHERE guild_id IS NULL</b>. Tipea:",r:"CREATE INDEX idx_players_sin_gremio ON players(nickname) WHERE guild_id IS NULL",h:"Índice parcial",n:3},
+  {q:"BOSS: Crea índice compuesto <b>idx_players_guild_level</b> en players(guild_id, level) solo si no existe. Tipea:",r:"CREATE INDEX IF NOT EXISTS idx_players_guild_level ON players(guild_id, level)",h:"BOSS INDEX",n:3}
+],
+transacciones: [
+  {q:"TEORÍA 1/10 - ¿Qué es una transacción?",r:"Un grupo de cambios que se guardan todos o ninguno",h:"Todo o nada"},
+  {q:"TEORÍA 2/10 - ¿Qué hace BEGIN?",r:"Empieza la transacción, nada se guarda todavía",h:"BEGIN empieza"},
+  {q:"TEORÍA 3/10 - ¿Qué hace COMMIT?",r:"Confirma y guarda todos los cambios",h:"COMMIT guarda"},
+  {q:"TEORÍA 4/10 - ¿Qué hace ROLLBACK?",r:"Deshace todo lo de la transacción",h:"ROLLBACK deshace"},
+  {q:"TEORÍA 5/10 - Compras un ítem: te cobran y te lo dan. ¿Por qué va en transacción?",r:"Si truena a la mitad, no te quedas sin oro y sin ítem",h:"Mitad no vale"},
+  {q:"TEORÍA 6/10 - ¿Cuál es el orden correcto?",r:"BEGIN, cambios, COMMIT",h:"BEGIN cambios COMMIT"},
+  {q:"TEORÍA 7/10 - ¿Cuál está CORRECTA pa deshacer?",r:"BEGIN; UPDATE players SET level = 99; ROLLBACK;",h:"ROLLBACK al final"},
+  {q:"TEORÍA 8/10 - ¿Cuál está INCORRECTA?",r:"COMMIT; UPDATE players SET level = 99; BEGIN;",h:"Orden al revés"},
+  {q:"TEORÍA 9/10 - Sin BEGIN, ¿cada UPDATE se guarda solo?",r:"Sí, cada comando es su propia transacción",h:"Solo se guarda"},
+  {q:"TEORÍA 10/10 - ¿Qué hace SAVEPOINT antes;",r:"Marca un checkpoint adentro pa regresar solo hasta ahí",h:"SAVEPOINT checkpoint"},
+  {q:"Empieza una transacción. Tipea:",r:"BEGIN",h:"BEGIN",n:1},
+  {q:"Confirma la transacción. Tipea:",r:"COMMIT",h:"COMMIT",n:1},
+  {q:"Deshace la transacción. Tipea:",r:"ROLLBACK",h:"ROLLBACK",n:1},
+  {q:"BEGIN, sube <b>level = level + 1</b> donde id = 1 en players, COMMIT. Tipea todo:",r:"BEGIN; UPDATE players SET level = level + 1 WHERE id = 1; COMMIT",h:"Transacción completa",n:1},
+  {q:"BEGIN, pon <b>level = 99</b> a todos en players, ROLLBACK. Tipea todo:",r:"BEGIN; UPDATE players SET level = 99; ROLLBACK",h:"Prueba y deshace",n:1},
+  {q:"BEGIN, mete player <b>'Nuevo', 1, 1</b> en nickname, level, guild_id, COMMIT. Tipea todo:",r:"BEGIN; INSERT INTO players (nickname, level, guild_id) VALUES ('Nuevo', 1, 1); COMMIT",h:"INSERT en transacción",n:1},
+  {q:"BEGIN, borra de players donde <b>level IS NULL</b>, COMMIT. Tipea todo:",r:"BEGIN; DELETE FROM players WHERE level IS NULL; COMMIT",h:"DELETE en transacción",n:1},
+  {q:"Marca checkpoint <b>antes</b> con SAVEPOINT. Tipea:",r:"SAVEPOINT antes",h:"SAVEPOINT",n:1},
+  {q:"Regresa al checkpoint <b>antes</b> con ROLLBACK TO. Tipea:",r:"ROLLBACK TO antes",h:"ROLLBACK TO",n:1},
+  {q:"BEGIN, resta <b>power = power - 10</b> a warrior id 1, suma <b>power = power + 10</b> a warrior id 2, COMMIT. Tipea todo:",r:"BEGIN; UPDATE warriors SET power = power - 10 WHERE id = 1; UPDATE warriors SET power = power + 10 WHERE id = 2; COMMIT",h:"Transferencia",n:2},
+  {q:"BEGIN, mete guild <b>'Dragon'</b> en name, mete player <b>'Kai', 5, 1</b> en nickname, level, guild_id, COMMIT. Tipea todo:",r:"BEGIN; INSERT INTO guilds (name) VALUES ('Dragon'); INSERT INTO players (nickname, level, guild_id) VALUES ('Kai', 5, 1); COMMIT",h:"Dos INSERT",n:2},
+  {q:"BEGIN, sube level + 1 a id 1 en players, SAVEPOINT <b>mitad</b>, pon level = 99 a id 2, ROLLBACK TO mitad, COMMIT. Tipea todo:",r:"BEGIN; UPDATE players SET level = level + 1 WHERE id = 1; SAVEPOINT mitad; UPDATE players SET level = 99 WHERE id = 2; ROLLBACK TO mitad; COMMIT",h:"Checkpoint adentro",n:2},
+  {q:"Suelta el checkpoint <b>antes</b> con RELEASE. Tipea:",r:"RELEASE antes",h:"RELEASE",n:2},
+  {q:"BOSS: BEGIN, resta power - 20 a warrior id 6, SAVEPOINT <b>pago</b>, suma power + 20 a warrior id 1, COMMIT. Tipea todo:",r:"BEGIN; UPDATE warriors SET power = power - 20 WHERE id = 6; SAVEPOINT pago; UPDATE warriors SET power = power + 20 WHERE id = 1; COMMIT",h:"BOSS TRANSACCION",n:3}
+],
+recursivo: [
+  {q:"TEORÍA 1/10 - assassins(id, nickname, level, mentor_id, guild_id). El mentor de Novato es Sombra, y el de Sombra es Maestro. ¿Qué es una jerarquía?",r:"Una cadena donde cada quien apunta a su mentor",h:"Cadena de mentores"},
+  {q:"TEORÍA 2/10 - ¿Para qué sirve un CTE recursivo?",r:"Para recorrer la cadena completa, mentor del mentor del mentor",h:"Recorre la cadena"},
+  {q:"TEORÍA 3/10 - ¿Cómo empieza un CTE recursivo?",r:"WITH RECURSIVE nombre AS (...)",h:"WITH RECURSIVE"},
+  {q:"TEORÍA 4/10 - ¿Qué son las 2 partes de un recursivo?",r:"El inicio y el paso que se repite, pegados con UNION ALL",h:"Inicio UNION ALL paso"},
+  {q:"TEORÍA 5/10 - ¿Qué hace la primera parte, el inicio?",r:"Elige dónde empieza la cadena, por ejemplo id = 3",h:"Inicio = punto de partida"},
+  {q:"TEORÍA 6/10 - ¿Qué hace la segunda parte, el paso?",r:"Busca al mentor del anterior y se repite hasta que no hay más",h:"Paso se repite"},
+  {q:"TEORÍA 7/10 - ¿Cuándo se detiene la recursión?",r:"Cuando mentor_id es NULL",h:"NULL detiene"},
+  {q:"TEORÍA 8/10 - ¿Cuál está CORRECTA?",r:"WITH RECURSIVE cadena AS (SELECT id, nickname, mentor_id FROM assassins WHERE id = 3 UNION ALL SELECT a.id, a.nickname, a.mentor_id FROM assassins a JOIN cadena c ON a.id = c.mentor_id) SELECT nickname FROM cadena;",h:"Recursivo completo"},
+  {q:"TEORÍA 9/10 - ¿Cuál está INCORRECTA?",r:"WITH cadena AS (SELECT id, nickname, mentor_id FROM assassins WHERE id = 3 UNION ALL SELECT a.id, a.nickname, a.mentor_id FROM assassins a JOIN cadena c ON a.id = c.mentor_id) SELECT nickname FROM cadena;",h:"Falta RECURSIVE"},
+  {q:"TEORÍA 10/10 - En el paso, ¿por qué el JOIN es a.id = c.mentor_id?",r:"Porque buscas al assassin cuyo id es el mentor del anterior",h:"id = mentor_id anterior"},
+  {q:"Cadena desde <b>id = 3</b>. Muestra <b>nickname</b>. Tipea:",r:"WITH RECURSIVE cadena AS (SELECT id, nickname, mentor_id FROM assassins WHERE id = 3 UNION ALL SELECT a.id, a.nickname, a.mentor_id FROM assassins a JOIN cadena c ON a.id = c.mentor_id) SELECT nickname FROM cadena",h:"Recursivo base",n:1},
+  {q:"Cadena desde <b>id = 4</b>. Muestra <b>nickname</b>. Tipea:",r:"WITH RECURSIVE cadena AS (SELECT id, nickname, mentor_id FROM assassins WHERE id = 4 UNION ALL SELECT a.id, a.nickname, a.mentor_id FROM assassins a JOIN cadena c ON a.id = c.mentor_id) SELECT nickname FROM cadena",h:"Recursivo id 4",n:1},
+  {q:"Cadena desde <b>id = 3</b> con <b>0 AS nivel</b> y <b>c.nivel + 1</b>. Muestra <b>nickname, nivel</b>. Tipea:",r:"WITH RECURSIVE cadena AS (SELECT id, nickname, mentor_id, 0 AS nivel FROM assassins WHERE id = 3 UNION ALL SELECT a.id, a.nickname, a.mentor_id, c.nivel + 1 FROM assassins a JOIN cadena c ON a.id = c.mentor_id) SELECT nickname, nivel FROM cadena",h:"Recursivo con nivel",n:1},
+  {q:"Cadena desde <b>nickname = 'Novato'</b>. Muestra <b>nickname</b>. Tipea:",r:"WITH RECURSIVE cadena AS (SELECT id, nickname, mentor_id FROM assassins WHERE nickname = 'Novato' UNION ALL SELECT a.id, a.nickname, a.mentor_id FROM assassins a JOIN cadena c ON a.id = c.mentor_id) SELECT nickname FROM cadena",h:"Recursivo por nombre",n:1},
+  {q:"Cadena desde <b>id = 3</b> con nivel, ORDER BY <b>nivel DESC</b>. Muestra nickname, nivel. Tipea:",r:"WITH RECURSIVE cadena AS (SELECT id, nickname, mentor_id, 0 AS nivel FROM assassins WHERE id = 3 UNION ALL SELECT a.id, a.nickname, a.mentor_id, c.nivel + 1 FROM assassins a JOIN cadena c ON a.id = c.mentor_id) SELECT nickname, nivel FROM cadena ORDER BY nivel DESC",h:"Recursivo ordenado",n:2},
+  {q:"Cadena desde <b>id = 3</b> con nivel, solo mentores WHERE <b>nivel > 0</b>. Muestra nickname, nivel. Tipea:",r:"WITH RECURSIVE cadena AS (SELECT id, nickname, mentor_id, 0 AS nivel FROM assassins WHERE id = 3 UNION ALL SELECT a.id, a.nickname, a.mentor_id, c.nivel + 1 FROM assassins a JOIN cadena c ON a.id = c.mentor_id) SELECT nickname, nivel FROM cadena WHERE nivel > 0",h:"Solo mentores",n:2},
+  {q:"¿Cuántos hay en la cadena desde <b>id = 3</b>? Muestra <b>COUNT(*) AS total</b>. Tipea:",r:"WITH RECURSIVE cadena AS (SELECT id, nickname, mentor_id FROM assassins WHERE id = 3 UNION ALL SELECT a.id, a.nickname, a.mentor_id FROM assassins a JOIN cadena c ON a.id = c.mentor_id) SELECT COUNT(*) AS total FROM cadena",h:"COUNT cadena",n:2},
+  {q:"Cadena desde <b>id = 3</b> con ruta: inicio <b>nickname AS ruta</b>, paso <b>c.ruta || ' -> ' || a.nickname</b>. Muestra ruta. Tipea:",r:"WITH RECURSIVE cadena AS (SELECT id, nickname, mentor_id, nickname AS ruta FROM assassins WHERE id = 3 UNION ALL SELECT a.id, a.nickname, a.mentor_id, c.ruta || ' -> ' || a.nickname FROM assassins a JOIN cadena c ON a.id = c.mentor_id) SELECT ruta FROM cadena",h:"Ruta con ||",n:2},
+  {q:"Todos bajo <b>id = 1</b>, al revés: inicio id = 1, paso JOIN <b>a.mentor_id = c.id</b>. Muestra nickname. Tipea:",r:"WITH RECURSIVE cadena AS (SELECT id, nickname, mentor_id FROM assassins WHERE id = 1 UNION ALL SELECT a.id, a.nickname, a.mentor_id FROM assassins a JOIN cadena c ON a.mentor_id = c.id) SELECT nickname FROM cadena",h:"Hacia abajo",n:2},
+  {q:"Todos bajo <b>id = 1</b> con nivel, solo alumnos directos WHERE <b>nivel = 1</b>. Muestra nickname, nivel. Tipea:",r:"WITH RECURSIVE cadena AS (SELECT id, nickname, mentor_id, 0 AS nivel FROM assassins WHERE id = 1 UNION ALL SELECT a.id, a.nickname, a.mentor_id, c.nivel + 1 FROM assassins a JOIN cadena c ON a.mentor_id = c.id) SELECT nickname, nivel FROM cadena WHERE nivel = 1",h:"Alumnos directos",n:3},
+  {q:"BOSS: Ruta completa desde <b>nickname = 'Novato'</b> con ruta y nivel, ORDER BY nivel DESC LIMIT 1. Muestra ruta, nivel. Tipea:",r:"WITH RECURSIVE cadena AS (SELECT id, nickname, mentor_id, 0 AS nivel, nickname AS ruta FROM assassins WHERE nickname = 'Novato' UNION ALL SELECT a.id, a.nickname, a.mentor_id, c.nivel + 1, c.ruta || ' -> ' || a.nickname FROM assassins a JOIN cadena c ON a.id = c.mentor_id) SELECT ruta, nivel FROM cadena ORDER BY nivel DESC LIMIT 1",h:"BOSS RECURSIVO",n:3}
+],
+dialecto: [
+  {q:"TEORÍA 1/10 - Tu app es SQLite, en trabajo es Postgres o MySQL. ¿Qué es un dialecto?",r:"El mismo SQL con detalles distintos según la base",h:"Dialecto = acento"},
+  {q:"TEORÍA 2/10 - En SQLite pegas texto con ||. ¿En MySQL?",r:"Con CONCAT, en MySQL || no pega texto",h:"MySQL CONCAT"},
+  {q:"TEORÍA 3/10 - ¿Qué hace ILIKE en Postgres?",r:"Como LIKE pero sin importar mayúsculas",h:"ILIKE ignora mayúsculas"},
+  {q:"TEORÍA 4/10 - En SQLite hoy es date('now'). ¿En Postgres?",r:"CURRENT_DATE",h:"Postgres CURRENT_DATE"},
+  {q:"TEORÍA 5/10 - En SQL Server, ¿cómo pides los primeros 5?",r:"TOP 5, SQL Server no usa LIMIT",h:"SQL Server TOP"},
+  {q:"TEORÍA 6/10 - ¿Qué hace RETURNING id?",r:"Te regresa el id que se acaba de crear en el INSERT",h:"RETURNING regresa id"},
+  {q:"TEORÍA 7/10 - ¿Cuál es de Postgres y NO de SQLite?",r:"SELECT * FROM players WHERE nickname ILIKE 'k%';",h:"ILIKE es Postgres"},
+  {q:"TEORÍA 8/10 - ¿Cuál es de MySQL y NO de SQLite?",r:"SELECT CONCAT(nickname, ' Nv.', level) FROM players;",h:"CONCAT es MySQL"},
+  {q:"TEORÍA 9/10 - En Postgres, ¿cómo pides los primeros 5?",r:"LIMIT 5, igual que en SQLite",h:"LIMIT igual"},
+  {q:"TEORÍA 10/10 - ¿Qué hace NOW() en Postgres y MySQL?",r:"La fecha y hora de ahorita",h:"NOW() ahorita"},
+  {q:"En Postgres, players donde nickname empiece con k sin importar mayúsculas, <b>ILIKE 'k%'</b>. Tipea:",r:"SELECT * FROM players WHERE nickname ILIKE 'k%'",h:"ILIKE",n:1},
+  {q:"En MySQL, pega <b>nickname, ' Nv.', level</b> con CONCAT AS ficha de players. Tipea:",r:"SELECT CONCAT(nickname, ' Nv.', level) AS ficha FROM players",h:"CONCAT MySQL",n:1},
+  {q:"En Postgres, muestra la fecha de hoy con <b>CURRENT_DATE</b>. Tipea:",r:"SELECT CURRENT_DATE",h:"CURRENT_DATE",n:1},
+  {q:"En Postgres y MySQL, fecha y hora de ahorita con <b>NOW()</b>. Tipea:",r:"SELECT NOW()",h:"NOW()",n:1},
+  {q:"En SQL Server, primeros 5 players con <b>TOP 5</b>. Tipea:",r:"SELECT TOP 5 * FROM players",h:"TOP 5",n:1},
+  {q:"En Postgres, mete player <b>'Nuevo', 1</b> en nickname, level, <b>RETURNING id</b>. Tipea:",r:"INSERT INTO players (nickname, level) VALUES ('Nuevo', 1) RETURNING id",h:"RETURNING",n:1},
+  {q:"En Postgres, nickname, level de players ORDER BY level DESC LIMIT 5. Tipea:",r:"SELECT nickname, level FROM players ORDER BY level DESC LIMIT 5",h:"LIMIT Postgres",n:1},
+  {q:"En Postgres, pega nickname y level con <b>||</b> AS ficha de players. Tipea:",r:"SELECT nickname || ' Nv.' || level AS ficha FROM players",h:"|| en Postgres",n:2},
+  {q:"En Postgres, assassins donde nickname ILIKE '%a%' ORDER BY level DESC. Tipea:",r:"SELECT * FROM assassins WHERE nickname ILIKE '%a%' ORDER BY level DESC",h:"ILIKE con ORDER",n:2},
+  {q:"En MySQL, pega name y id de guilds con CONCAT(name, ' #', id) AS ficha. Tipea:",r:"SELECT CONCAT(name, ' #', id) AS ficha FROM guilds",h:"CONCAT guilds",n:2},
+  {q:"En SQL Server, SELECT TOP 5 nickname, power FROM warriors ORDER BY power DESC. Tipea:",r:"SELECT TOP 5 nickname, power FROM warriors ORDER BY power DESC",h:"TOP con ORDER",n:2},
+  {q:"BOSS: En Postgres, nickname, level de players donde nickname ILIKE 'k%' ORDER BY level DESC LIMIT 5. Tipea:",r:"SELECT nickname, level FROM players WHERE nickname ILIKE 'k%' ORDER BY level DESC LIMIT 5",h:"BOSS DIALECTO",n:3}
+],
 proyecto: [
   {q:"TEORÍA 1/10 - Tablas: players(id, nickname, level, guild_id, referido_id, created_at), warriors(id, nickname, level, power, guild_id), assassins(id, nickname, level, mentor_id, guild_id), champions(id, nickname, level), gods(id, nickname, level), guilds(id, name), matches(id, player_id, score, fecha). Orden correcto de una consulta:",r:"SELECT - FROM - JOIN - WHERE - GROUP BY - HAVING - ORDER BY - LIMIT",h:"El orden importa"},
   {q:"TEORÍA 2/10 - ¿WHERE o HAVING para filtrar COUNT(*) > 2?",r:"HAVING, porque WHERE no ve agregados",h:"HAVING agregados"},
@@ -2791,7 +2920,7 @@ var TABLAS_NIVEL = {
   autojoin: _T_ASSASSINS + _T_PLAYERS,
   union: _T_GODS + _T_CHAMPIONS + _T_PLAYERS + _T_WARRIORS
 };
-['groupby','having','orderby','limit','agregados','texto','nulos','subquery','cte','window','insert','update','delete','sucios','sucio1','proyecto','case','cast','exists','cte_window'].forEach(function(k){
+['groupby','having','orderby','limit','agregados','texto','nulos','subquery','cte','window','insert','update','delete','sucios','sucio1','proyecto','case','cast','exists','cte_window','crear','index','transacciones','recursivo','dialecto'].forEach(function(k){
   TABLAS_NIVEL[k] = _T_TODAS;
 });
 var TABLAS_POR_NOMBRE = {
@@ -3506,7 +3635,7 @@ function correrModoLibre(){
   el('mlPy').textContent='🐍 '+pythonDe(sql);
 }
 
-// ===== TODOS es 1500 - 30 niveles x 50 =====
+// ===== TODOS es 1750 - 35 niveles x 50 =====
 try{
   var todosNiveles = ORDEN_NIVELES.slice();
 
@@ -3516,7 +3645,7 @@ try{
       NOMBRES[k] = NOMBRES[k].replace(/\(\d+\)/,' (50)').replace(' (50) (50)',' (50)');
     }
   });
-  NOMBRES.maestro = '👑 Maestro: 1500 - TODOS';
+  NOMBRES.maestro = '👑 Maestro: 1750 - TODOS';
 
   var sel = el('nivel');
   if(sel){
@@ -3548,7 +3677,7 @@ try{
     // Pinta palomita en niveles hechos
     for(var i=0;i<sel.options.length;i++){
       var o = sel.options[i];
-      if(o.value === 'maestro'){ o.text = '👑 Maestro: 1500 - TODOS'; }
+      if(o.value === 'maestro'){ o.text = '👑 Maestro: 1750 - TODOS'; }
       else if(NOMBRES[o.value]){
         o.text = (typeof nivelesHechos !== 'undefined' && nivelesHechos.includes(o.value) ? '✅ ' : '') + NOMBRES[o.value];
       }
@@ -3566,7 +3695,40 @@ try{
     if(todosNiveles.indexOf(nivelActual) !== -1 || nivelActual === 'maestro') sel.value = nivelActual;
   }
 }catch(e){}
-
+// ===== ACTOS: agrupa el selector sin tocar progreso =====
+var ACTOS = [
+  {nombre:'⚔️ ACTO I: EL DESPERTAR', niveles:['intro','distinct','where','combo','paren','in','between','like']},
+  {nombre:'🔨 ACTO II: LA FORJA', niveles:['alias','math','round','fechas','orderby','agregados','groupby','having']},
+  {nombre:'🛡️ ACTO III: EL GREMIO', niveles:['texto','case','cast','joins','autojoin','union']},
+  {nombre:'🌑 ACTO IV: ARTES OSCURAS', niveles:['subquery','cte','window']},
+  {nombre:'☠️ ACTO V: CORRUPCIÓN', niveles:['insert','update','delete','sucios']},
+  {nombre:'👑 ACTO VI: EL REINO', niveles:['crear','index','transacciones','recursivo','dialecto','proyecto']}
+];
+try{
+  var selActos = el('nivel');
+  if(selActos){
+    var valorGuardado = selActos.value;
+    selActos.innerHTML = '';
+    ACTOS.forEach(function(acto){
+      var grupo = document.createElement('optgroup');
+      grupo.label = acto.nombre;
+      acto.niveles.forEach(function(k){
+        if(ORDEN_NIVELES.indexOf(k) === -1) return; // nivel futuro sin banco, se salta
+        var o = document.createElement('option');
+        o.value = k;
+        o.text = (nivelesHechos.includes(k) ? '✅ ' : '') + (NOMBRES[k] || k);
+        grupo.appendChild(o);
+      });
+      if(grupo.children.length) selActos.appendChild(grupo);
+    });
+    var opMaestro = document.createElement('option');
+    opMaestro.value = 'maestro';
+    opMaestro.text = NOMBRES.maestro || '👑 Maestro';
+    selActos.appendChild(opMaestro);
+    selActos.value = valorGuardado;
+    if(selActos.selectedIndex === -1) selActos.value = 'intro';
+  }
+}catch(e){}
 // ===== TUTORIAL + ? =====
 
 // Abre modal qué es SQL
