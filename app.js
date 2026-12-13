@@ -3389,15 +3389,11 @@ function mostrarDisclaimer(clave){
 function cerrarDisclaimer(){
   var d = document.getElementById('modalDisclaimer');
   if(d) d.remove();
-  try{ localStorage.setItem('disclaimer_' + nivelActual + '_sqljourney','1'); }catch(e){}
   siguiente();
 }
-// Revisa si este nivel tiene disclaimer sin ver. Si si, lo muestra y frena.
+// Si este nivel tiene disclaimer, lo muestra y frena. Sale cada vez que entras.
 function revisarDisclaimer(){
   if(!DISCLAIMERS[nivelActual]) return false;
-  var visto = null;
-  try{ visto = localStorage.getItem('disclaimer_' + nivelActual + '_sqljourney'); }catch(e){}
-  if(visto) return false;
   return mostrarDisclaimer(nivelActual);
 }
 function cambiarNivel(){
