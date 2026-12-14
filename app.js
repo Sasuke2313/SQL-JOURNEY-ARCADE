@@ -3803,6 +3803,21 @@ function gen(nn, id){
   return { q: q, h: h, resp: r, modo: 'type', opts: null };
 }
 // ===== Opciones de Respuesta ====
+// Busca opts del paso actual
+function buscarOptsDelPaso(){
+  if(typeof PASOS_POR_NIVEL === 'undefined') return null;
+  var bancos = Object.keys(PASOS_POR_NIVEL);
+  for(var i = 0; i < bancos.length; i++){
+    var arr = PASOS_POR_NIVEL[bancos[i]] || [];
+    for(var j = 0; j < arr.length; j++){
+      var p = arr[j];
+      if(p && p.opts && normJoin(campoDialecto(p.r)) === normJoin(respReal)){
+        return p.opts;
+      }
+    }
+  }
+  return null;
+}
 // Pinta opciones o input
 function renderOpciones(esExamen){
   const box = el('opciones');
@@ -3813,9 +3828,11 @@ function renderOpciones(esExamen){
     : misionActiva ? checarMision(v)
     : checar(v);
   if(modo === 'mc'){
+    // Las opts del banco mandan sobre las generadas
+    var delBanco = buscarOptsDelPaso();
+    if(delBanco) window._lastOpts = delBanco;
     var crudas = campoDialecto(window._lastOpts);
     if(!Array.isArray(crudas)) crudas = [];
-    // Sin repetidas y con la correcta incluida
     var vistas = {}, limpias = [];
     crudas.forEach(function(o){
       var txt = String(campoDialecto(o));
@@ -3823,7 +3840,6 @@ function renderOpciones(esExamen){
       if(!vistas[clave]){ vistas[clave] = true; limpias.push(txt); }
     });
     if(!vistas[normJoin(respReal)]) limpias.push(respReal);
-    // Revuelve una sola vez por pregunta
     var llave = normJoin(respReal) + '|' + limpias.map(normJoin).join('|');
     if(window._optsLlave !== llave){
       window._optsLlave = llave;
