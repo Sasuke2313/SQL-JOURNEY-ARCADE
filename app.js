@@ -1997,7 +1997,7 @@ case: [
   {q:"TEORÍA 3/10 - ¿CASE filtra filas?",r:"No, nomás etiqueta cada fila; pa filtrar se usa WHERE",o:["No, nomás etiqueta cada fila; pa filtrar se usa WHERE","Sí, quita las filas que no cumplen la condición","Sí, pero nomás si lleva ELSE","Nomás filtra si va junto a GROUP BY"],h:"CASE no filtra"},
   {q:"TEORÍA 4/10 - ¿Qué hace END en CASE?",r:"Cierra el CASE, sin END no jala",o:["Cierra el CASE, sin END no jala","Marca dónde empieza la condición","Es el valor que sale cuando no se cumple nada","Ordena el resultado al final"],h:"END cierra"},
   {q:"TEORÍA 5/10 - ¿Qué hace IIF con una condición y dos valores?",r:"Lo mismo que CASE con una condición, pero en corto: si se cumple da el primer valor y si no, el segundo",o:["Lo mismo que CASE con una condición, pero en corto: si se cumple da el primer valor y si no, el segundo","Lo mismo que CASE pero con tres o más condiciones","Cuenta cuántas filas cumplen la condición","Filtra las filas que no cumplen la condición"],h:"IIF = CASE corto"},
-  {q:"TEORÍA 6/10 - ¿Qué lleva un CASE bien hecho pa etiquetar por nivel?",r:"La condición con WHEN, la etiqueta con THEN, la otra etiqueta con ELSE, el cierre con END y un nombre con AS",o:["La condición con WHEN, la etiqueta con THEN, la otra etiqueta con ELSE, el cierre con END y un nombre con AS","Nomás la condición y la etiqueta, sin ELSE ni END","La etiqueta primero y la condición después, sin cerrar","El nombre con AS primero y luego la condición"],h:"CASE completo"},
+  {q:"TEORÍA 6/10 - ¿Qué lleva un CASE bien hecho para etiquetar por nivel?",r:"La condición con WHEN, la etiqueta con THEN, la otra etiqueta con ELSE, el cierre con END y un nombre con AS",o:["La condición con WHEN, la etiqueta con THEN, la otra etiqueta con ELSE, el cierre con END y un nombre con AS","Nomás la condición y la etiqueta, sin ELSE ni END","La etiqueta primero y la condición después, sin cerrar","El nombre con AS primero y luego la condición"],h:"CASE completo"},
   {q:"TEORÍA 7/10 - ¿Cuál es el ERROR más común en CASE?",r:"Olvidar el END que lo cierra",o:["Olvidar el END que lo cierra","Poner las etiquetas entre comillas","Usar ELSE pa el valor de respaldo","Darle un nombre a la columna con AS"],h:"Falta END"},
   {q:"TEORÍA 8/10 - ¿Cómo haces un CASE con 3 opciones, tipo alto, medio y bajo?",r:"Con dos WHEN en orden de mayor a menor y el ELSE pa los que no entren en ninguno",o:["Con dos WHEN en orden de mayor a menor y el ELSE pa los que no entren en ninguno","Con tres ELSE, uno por cada opción","Con un solo WHEN y tres THEN seguidos","Poniendo primero el nivel más bajo, pa que agarre a todos"],h:"CASE con 3, de mayor a menor"},
   {q:"TEORÍA 9/10 - ¿Para qué juntas COUNT con CASE?",r:"Pa contar nomás las filas que cumplen la condición, sin quitar las demás del resultado",o:["Pa contar nomás las filas que cumplen la condición, sin quitar las demás del resultado","Pa filtrar la tabla y dejar nomás los que cumplen","Pa ordenar el conteo de mayor a menor","Pa contar las letras de la etiqueta"],h:"COUNT + CASE"},
@@ -2011,7 +2011,7 @@ case: [
   {q:"Muestra <b>nickname, CASE WHEN mentor_id IS NULL THEN 'SIN MENTOR' ELSE 'CON MENTOR' END AS estado</b> de assassins. Tipea:",r:"SELECT nickname, CASE WHEN mentor_id IS NULL THEN 'SIN MENTOR' ELSE 'CON MENTOR' END AS estado FROM assassins",h:"CASE IS NULL",n:1},
   {q:"Muestra <b>nickname, CASE WHEN guild_id IS NULL THEN 'SIN GREMIO' ELSE 'CON GREMIO' END AS estado</b> de players. Tipea:",r:"SELECT nickname, CASE WHEN guild_id IS NULL THEN 'SIN GREMIO' ELSE 'CON GREMIO' END AS estado FROM players",h:"CASE IS NULL",n:1},
   {q:"Muestra <b>nickname, CASE WHEN level > 15 THEN 'PRO' END AS rango</b> de players, sin ELSE. Tipea:",r:"SELECT nickname, CASE WHEN level > 15 THEN 'PRO' END AS rango FROM players",h:"CASE sin ELSE",n:1},
-  {q:"Muestra * de players donde <b>level > 15</b>, los PRO, con WHERE no con CASE. Tipea:",r:"SELECT * FROM players WHERE level > 15",h:"WHERE filtra",n:1},
+   {q:"Muestra <b>*</b> de players donde <b>level > 15</b>. Tipea:",r:"SELECT * FROM players WHERE level > 15",h:"WHERE filtra",n:1},
   {q:"Muestra <b>nickname, CASE WHEN level >= 20 THEN 'MAX' WHEN level >= 10 THEN 'MEDIO' ELSE 'BAJO' END AS nivel_txt</b> de players. Tipea:",r:"SELECT nickname, CASE WHEN level >= 20 THEN 'MAX' WHEN level >= 10 THEN 'MEDIO' ELSE 'BAJO' END AS nivel_txt FROM players",h:"CASE con 3",n:2},
   {q:"Muestra <b>nickname, CASE WHEN level >= 20 THEN 'MAX' WHEN level >= 10 THEN 'MEDIO' ELSE 'BAJO' END AS nivel_txt</b> de champions. Tipea:",r:"SELECT nickname, CASE WHEN level >= 20 THEN 'MAX' WHEN level >= 10 THEN 'MEDIO' ELSE 'BAJO' END AS nivel_txt FROM champions",h:"CASE champions",n:2},
   {q:"Muestra <b>nickname, CASE WHEN power >= 100 THEN 'BOSS' WHEN power >= 50 THEN 'FUERTE' ELSE 'DEBIL' END AS tipo</b> de warriors. Tipea:",r:"SELECT nickname, CASE WHEN power >= 100 THEN 'BOSS' WHEN power >= 50 THEN 'FUERTE' ELSE 'DEBIL' END AS tipo FROM warriors",h:"CASE con 3",n:2},
@@ -3533,17 +3533,103 @@ function envolverChecar(nombre){
 setTimeout(function(){ envolverChecar('checar'); envolverChecar('checarMision'); envolverChecar('checarExamen'); envolverChecar('checarDiaria'); }, 500);
 
 // 7. MODO LIBRE
+// Dialecto activo: 'sqlite' o 'postgres'
+var DIALECTO = localStorage.getItem('dialecto_sqljourney') || 'sqlite';
+var pgReal = null, pgListo = false, pgCargando = false;
+
+function cambiarDialecto(d){
+  DIALECTO = d;
+  localStorage.setItem('dialecto_sqljourney', d);
+  if(d === 'postgres' && !pgListo) iniciarPostgres();
+}
+
+// Carga PGlite (Postgres real en el navegador) y crea las tablas
+async function iniciarPostgres(){
+  if(pgCargando || pgListo) return;
+  pgCargando = true;
+  try{
+    var mod = await import('https://cdn.jsdelivr.net/npm/@electric-sql/pglite/dist/index.js');
+    pgReal = new mod.PGlite();
+    await crearTablasPostgres(pgReal);
+    pgListo = true;
+  }catch(e){
+    console.error('PGlite no cargó', e);
+  }
+  pgCargando = false;
+}
+
+// Crea las mismas tablas y datos, pero en Postgres
+async function crearTablasPostgres(pg){
+  await pg.exec(`
+    CREATE TABLE players(id INTEGER PRIMARY KEY, nickname TEXT, level INTEGER, guild TEXT, guild_id INTEGER, referido_id INTEGER, created_at DATE);
+    INSERT INTO players VALUES
+    (1,'Nuevo',20,'Nova',1,NULL,'2024-01-01'),
+    (2,'Pro',15,NULL,NULL,1,'2024-02-01'),
+    (3,'Kai',8,'Kai',3,1,'2024-03-01'),
+    (4,'Luna',22,'Nova',1,1,'2024-01-15'),
+    (5,'Max',NULL,NULL,NULL,NULL,NULL),
+    (6,'Zoe',12,'Rex',2,4,'2024-04-01'),
+    (7,NULL,5,'Nova',1,NULL,'2024-05-01'),
+    (8,'Ana',18,'Nova',1,4,'2023-12-01'),
+    (9,'Ivan',19,'Nova',1,1,'2024-06-01'),
+    (10,'Mia',14,'Rex',2,4,'2024-06-15'),
+    (11,'Leo',9,'Rex',2,6,'2024-07-01'),
+    (12,'Sara',25,'Kai',3,NULL,'2024-07-15'),
+    (13,'Omar',11,'Kai',3,3,'2024-08-01'),
+    (14,'Nina',16,'Dragon',4,8,'2024-08-15'),
+    (15,'Hugo',7,'Dragon',4,NULL,'2024-09-01'),
+    (16,'Eva',21,NULL,NULL,2,'2024-09-15');
+
+    CREATE TABLE matches(id INTEGER PRIMARY KEY, player_id INTEGER, score INTEGER, fecha DATE);
+    INSERT INTO matches VALUES
+    (1,1,100,'2024-01-15'),(2,1,200,'2024-02-15'),(3,3,80,'2024-03-15'),
+    (4,4,200,'2024-01-20'),(5,6,90,'2024-04-20'),(6,1,150,'2024-03-01'),
+    (7,1,120,'2024-04-01'),(8,4,180,'2024-02-20'),(9,4,160,'2024-03-20'),
+    (10,6,110,'2024-05-20'),(11,6,130,'2024-06-20'),(12,3,95,'2024-04-15'),
+    (13,3,105,'2024-05-15'),(14,8,140,'2024-01-10'),(15,8,170,'2024-02-10'),
+    (16,9,60,'2024-06-10'),(17,10,75,'2024-06-25'),(18,2,85,'2024-03-10'),
+    (19,12,190,'2024-07-20'),(20,12,175,'2024-08-20');
+
+    CREATE TABLE guilds(id INTEGER PRIMARY KEY, name TEXT);
+    INSERT INTO guilds VALUES (1,'Nova'),(2,'Rex'),(3,'Kai'),(4,'Dragon'),(5,'Vacio');
+
+    CREATE TABLE warriors(id INTEGER PRIMARY KEY, nickname TEXT, level INTEGER, power INTEGER, guild_id INTEGER);
+    INSERT INTO warriors VALUES
+    (1,'Tanque',10,80,1),(2,'Rex',15,80,2),(3,'Kai',8,40,3),
+    (4,'Luna',22,110,1),(5,'Max',5,NULL,NULL),(6,'Boss',20,100,NULL),
+    (7,'Aria',18,90,1),(8,'Bruno',12,70,2),(9,'Ciro',9,55,3),
+    (10,'Duna',16,85,4),(11,'Enzo',14,65,4),(12,'Fara',20,95,2);
+
+    CREATE TABLE assassins(id INTEGER PRIMARY KEY, nickname TEXT, level INTEGER, mentor_id INTEGER, guild_id INTEGER);
+    INSERT INTO assassins VALUES
+    (1,'Maestro',30,NULL,1),(2,'Sombra',18,1,1),(3,'Novato',5,1,NULL),
+    (4,'Ghost',15,1,2),(5,'Kira',12,1,1),(6,'Ryo',20,4,2),
+    (7,'Yuna',9,4,NULL),(8,'Sable',17,1,3);
+
+    CREATE TABLE gods(id INTEGER PRIMARY KEY, nickname TEXT, level INTEGER);
+    INSERT INTO gods VALUES (1,'Zeus',99),(2,'Hades',95),(3,'Nuevo',50);
+
+    CREATE TABLE champions(id INTEGER PRIMARY KEY, nickname TEXT, level INTEGER);
+    INSERT INTO champions VALUES (1,'Campeon',30),(2,'Leyenda',25),(3,'Nuevo',20),(4,'Luna',22);
+  `);
+}
+
 // Abre modo libre usando cascarón HTML
 function abrirModoLibre(){
-  if(!sqlListo){ iniciarSQLReal(); return alert('🧪 MODO LIBRE esta cargando sql.js, espera 2 seg y dale otra vez.'); }
+  if(DIALECTO === 'postgres'){
+    if(!pgListo){ iniciarPostgres(); return alert('🧪 MODO LIBRE esta cargando Postgres, espera unos seg y dale otra vez.'); }
+  }else{
+    if(!sqlListo){ iniciarSQLReal(); return alert('🧪 MODO LIBRE esta cargando sql.js, espera 2 seg y dale otra vez.'); }
+  }
   el('modoLibreBox').style.display = 'flex';
 }
 // Cierra modo libre
 function cerrarModoLibre(){
   el('modoLibreBox').style.display = 'none';
 }
-// Ejecuta SQL real y devuelve texto
-function ejecutarReal(sql){
+// Ejecuta SQL real y devuelve texto, según el dialecto
+async function ejecutarReal(sql){
+  if(DIALECTO === 'postgres') return ejecutarPostgres(sql);
   if(!dbReal) return 'ERROR: motor cargando, espera';
   try{
     var res = dbReal.exec(sql);
@@ -3558,12 +3644,37 @@ function ejecutarReal(sql){
     return 'ERROR: ' + e.message;
   }
 }
+// Igual que ejecutarReal pero contra Postgres
+async function ejecutarPostgres(sql){
+  if(!pgReal) return 'ERROR: motor cargando, espera';
+  try{
+    var res = await pgReal.exec(sql);
+    var ultimo = null;
+    res.forEach(function(r){ if(r.fields && r.fields.length) ultimo = r; });
+    if(!ultimo) return 'OK, sin filas. (INSERT/UPDATE/DELETE aplicado)';
+    var cols = ultimo.fields.map(function(f){ return f.name; });
+    var txt = cols.join(' | ') + '\n' + cols.map(function(){ return '---'; }).join(' | ');
+    ultimo.rows.forEach(function(f){
+      txt += '\n' + cols.map(function(c){
+        var v = f[c];
+        if(v === null || v === undefined) return 'NULL';
+        if(v instanceof Date) return v.toISOString().slice(0,10);
+        return v;
+      }).join(' | ');
+    });
+    return txt;
+  }catch(e){
+    return 'ERROR: ' + e.message;
+  }
+}
 // Corre query del modo libre
-function correrModoLibre(){
+async function correrModoLibre(){
   var sql=el('mlInput').value||''; if(!sql.trim()) return;
-  var out=ejecutarReal(sql);
+  el('mlOut').textContent='Ejecutando...';
+  var out=await ejecutarReal(sql);
   el('mlOut').textContent=out||'Sin resultado';
   el('mlPy').textContent='🐍 '+pythonDe(sql);
+}
 }
 
 // ===== TODOS es 1750 - 35 niveles x 50 =====
