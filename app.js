@@ -3747,17 +3747,22 @@ function envolverChecar(nombre){
 setTimeout(function(){ envolverChecar('checar'); envolverChecar('checarMision'); envolverChecar('checarExamen'); envolverChecar('checarDiaria'); }, 500);
 
 // 7. MODO LIBRE
-// Dialecto activo: 'sqlite' o 'postgres'
-var DIALECTO = localStorage.getItem('dialecto_sqljourney') || 'sqlite';
+// DIALECTO ya vive arriba
 var pgReal = null, pgListo = false, pgCargando = false;
 
+// Cambia dialecto y repinta
 function cambiarDialecto(d){
-  DIALECTO = d;
-  localStorage.setItem('dialecto_sqljourney', d);
+  if(d === DIALECTO) return;
+  if(examenActivo || misionActiva || diariaActiva)
+    return alert('🚫 Termina lo que estás haciendo primero.');
+  activarDialecto(d, true);
+  guardar();
   if(d === 'postgres' && !pgListo) iniciarPostgres();
 }
+pintarToggleDialecto();
+if(DIALECTO === 'postgres') iniciarPostgres();
 
-// Carga PGlite (Postgres real en el navegador) y crea las tablas
+// Carga PGlite y crea tablas
 async function iniciarPostgres(){
   if(pgCargando || pgListo) return;
   pgCargando = true;
@@ -3772,7 +3777,7 @@ async function iniciarPostgres(){
   pgCargando = false;
 }
 
-// Crea las mismas tablas y datos, pero en Postgres
+// Crea tablas en Postgres
 async function crearTablasPostgres(pg){
   await pg.exec(`
     CREATE TABLE players(id INTEGER PRIMARY KEY, nickname TEXT, level INTEGER, guild TEXT, guild_id INTEGER, referido_id INTEGER, created_at DATE);
@@ -3828,20 +3833,21 @@ async function crearTablasPostgres(pg){
   `);
 }
 
-// Abre modo libre usando cascarón HTML
+// Abre modo libre
 function abrirModoLibre(){
   if(DIALECTO === 'postgres'){
     if(!pgListo){ iniciarPostgres(); return alert('🧪 MODO LIBRE esta cargando Postgres, espera unos seg y dale otra vez.'); }
   }else{
     if(!sqlListo){ iniciarSQLReal(); return alert('🧪 MODO LIBRE esta cargando sql.js, espera 2 seg y dale otra vez.'); }
   }
+  pintarToggleDialecto();
   el('modoLibreBox').style.display = 'flex';
 }
 // Cierra modo libre
 function cerrarModoLibre(){
   el('modoLibreBox').style.display = 'none';
 }
-// Ejecuta SQL real y devuelve texto, según el dialecto
+// Ejecuta SQL segun dialecto
 async function ejecutarReal(sql){
   if(DIALECTO === 'postgres') return ejecutarPostgres(sql);
   if(!dbReal) return 'ERROR: motor cargando, espera';
@@ -3858,7 +3864,7 @@ async function ejecutarReal(sql){
     return 'ERROR: ' + e.message;
   }
 }
-// Igual que ejecutarReal pero contra Postgres
+// Ejecuta SQL en Postgres
 async function ejecutarPostgres(sql){
   if(!pgReal) return 'ERROR: motor cargando, espera';
   try{
@@ -3881,7 +3887,7 @@ async function ejecutarPostgres(sql){
     return 'ERROR: ' + e.message;
   }
 }
-// Corre query del modo libre
+// Corre query modo libre
 async function correrModoLibre(){
   var sql=el('mlInput').value||''; if(!sql.trim()) return;
   el('mlOut').textContent='Ejecutando...';
@@ -3893,7 +3899,6 @@ async function correrModoLibre(){
 // ===== TODOS es 1750 - 35 niveles x 50 =====
 try{
   var todosNiveles = ORDEN_NIVELES.slice();
-
   // Normaliza el (50) en nombres
   todosNiveles.forEach(function(k){
     if(NOMBRES[k]){
