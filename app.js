@@ -13,8 +13,71 @@ function norm(s){
 }
 // Orden real de niveles, igual que los bancos
 var ORDEN_NIVELES=['intro','distinct','where','combo','paren','in','between','like','alias','math','round','fechas','orderby','agregados','groupby','having','texto','case','cast','joins','autojoin','union','subquery','cte','window','insert','update','delete','sucios','crear','index','transacciones','recursivo','dialecto','proyecto'];
-var progresoNivel={};
-try{ progresoNivel=JSON.parse(localStorage.getItem('progresoNivel_sqljourney')||'{}')||{}; }catch(e){ progresoNivel={}; }
+// ===== DIALECTO: mismo curso, prestigio compartido =====
+// Los niveles iguales ya estan acreditados en los dos dialectos.
+// Los que cambian de sintaxis se repiten completos, teoria incluida.
+var DIALECTO = localStorage.getItem('dialecto_sqljourney') || 'sqlite';
+if(DIALECTO !== 'postgres') DIALECTO = 'sqlite';
+var NIVELES_QUE_CAMBIAN = ['like','math','round','fechas','texto','case','cast','having','insert','sucios','crear','dialecto','proyecto'];
+var progresoPorDialecto = {sqlite:{}, postgres:{}};
+var nivelesHechosPorDialecto = {sqlite:[], postgres:[]};
+try{
+  var _pd = JSON.parse(localStorage.getItem('progresoDialectos_sqljourney') || 'null');
+  if(_pd && _pd.sqlite) progresoPorDialecto = {sqlite:_pd.sqlite||{}, postgres:_pd.postgres||{}};
+  else progresoPorDialecto.sqlite = JSON.parse(localStorage.getItem('progresoNivel_sqljourney') || '{}') || {};
+}catch(e){}
+try{
+  var _nd = JSON.parse(localStorage.getItem('levelsDoneDialectos_sqljourney') || 'null');
+  if(_nd && _nd.sqlite) nivelesHechosPorDialecto = {sqlite:_nd.sqlite||[], postgres:_nd.postgres||[]};
+}catch(e){}
+// Los niveles iguales se comparten entre dialectos: progreso y palomita
+function sincronizarNivelesIguales(){
+  ORDEN_NIVELES.forEach(function(k){
+    if(NIVELES_QUE_CAMBIAN.indexOf(k) !== -1) return;
+    var p = Math.max(progresoPorDialecto.sqlite[k]||0, progresoPorDialecto.postgres[k]||0);
+    progresoPorDialecto.sqlite[k] = p;
+    progresoPorDialecto.postgres[k] = p;
+    var hecho = nivelesHechosPorDialecto.sqlite.indexOf(k) !== -1
+             || nivelesHechosPorDialecto.postgres.indexOf(k) !== -1;
+    if(hecho){
+      if(nivelesHechosPorDialecto.sqlite.indexOf(k) === -1) nivelesHechosPorDialecto.sqlite.push(k);
+      if(nivelesHechosPorDialecto.postgres.indexOf(k) === -1) nivelesHechosPorDialecto.postgres.push(k);
+    }
+  });
+}
+sincronizarNivelesIguales();
+var progresoNivel = progresoPorDialecto[DIALECTO];
+// Niveles acreditados en cualquier dialecto: eso manda en prestigio y examenes
+function nivelesUnion(){
+  var u = {};
+  nivelesHechosPorDialecto.sqlite.concat(nivelesHechosPorDialecto.postgres).forEach(function(k){ u[k]=1; });
+  return Object.keys(u).filter(function(k){ return ORDEN_NIVELES.indexOf(k) !== -1; });
+}
+function guardarDialectos(){
+  sincronizarNivelesIguales();
+  try{
+    localStorage.setItem('progresoDialectos_sqljourney', JSON.stringify(progresoPorDialecto));
+    localStorage.setItem('levelsDoneDialectos_sqljourney', JSON.stringify(nivelesHechosPorDialecto));
+    localStorage.setItem('dialecto_sqljourney', DIALECTO);
+  }catch(e){}
+}
+function pintarToggleDialecto(){
+  var bS = el('btnDialectoSqlite'), bP = el('btnDialectoPostgres');
+  if(bS){ var onS = DIALECTO==='sqlite'; bS.style.background = onS?'#00e5ff':'#000'; bS.style.color = onS?'#000':'#00e5ff'; bS.setAttribute('aria-pressed', onS); }
+  if(bP){ var onP = DIALECTO==='postgres'; bP.style.background = onP?'#00e5ff':'#000'; bP.style.color = onP?'#000':'#00e5ff'; bP.setAttribute('aria-pressed', onP); }
+  var m = el('mlMotor'); if(m) m.textContent = DIALECTO==='postgres' ? 'PGlite (Postgres)' : 'sql.js (SQLite)';
+}
+// Cambia el cajon activo sin tocar prestigio, XP ni racha
+function activarDialecto(d, repintar){
+  DIALECTO = (d === 'postgres') ? 'postgres' : 'sqlite';
+  progresoNivel = progresoPorDialecto[DIALECTO];
+  nivelesHechos = nivelesHechosPorDialecto[DIALECTO];
+  nivelesCompletados = nivelesUnion().length;
+  guardarDialectos();
+  pintarToggleDialecto();
+  if(typeof actualizarDesplegable === 'function') actualizarDesplegable();
+  if(repintar && typeof siguiente === 'function') siguiente();
+}
 var idActualGlobal=parseInt(lsGet('ejercicio_sqljourney'))||0;
 let temaActual=localStorage.getItem('tema_sqljourney')||'base';
 let temasComprados=['base'];
@@ -116,14 +179,28 @@ function lsGet(k,d){ try{ var v = localStorage.getItem(k); return v === null ? d
 function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
 var xp = +lsGet('xp_sqljourney','0') || 0, racha = +lsGet('racha_sqljourney','0') || 0;
 var nivelesCompletados = +lsGet('nivelesCompletados_sqljourney','0') || 0, examenesPasados = +lsGet('examenesPasados_sqljourney','0') || 0;
-var nivelesHechos = [];
-try{ nivelesHechos = JSON.parse(lsGet('levelsDone_sqljourney','[]')) || []; }catch(e){ nivelesHechos = []; }
-if(!Array.isArray(nivelesHechos)) nivelesHechos = [];
-nivelesHechos = nivelesHechos.filter(function(k, i){
-  return ORDEN_NIVELES.indexOf(k) !== -1 && nivelesHechos.indexOf(k) === i;
+// Niveles acreditados del dialecto activo. Los iguales se comparten,
+// los de NIVELES_QUE_CAMBIAN se acreditan por separado en cada dialecto.
+var nivelesHechos = nivelesHechosPorDialecto[DIALECTO];
+['sqlite','postgres'].forEach(function(d){
+  if(!Array.isArray(nivelesHechosPorDialecto[d])) nivelesHechosPorDialecto[d] = [];
+  nivelesHechosPorDialecto[d] = nivelesHechosPorDialecto[d].filter(function(k, i, arr){
+    return ORDEN_NIVELES.indexOf(k) !== -1 && arr.indexOf(k) === i;
+  });
 });
-nivelesCompletados = nivelesHechos.length;
-lsSet('levelsDone_sqljourney', JSON.stringify(nivelesHechos));
+// Migracion: si todavia no hay cajones por dialecto, lo guardado era de SQLite
+if(!nivelesHechosPorDialecto.sqlite.length && !nivelesHechosPorDialecto.postgres.length){
+  try{ nivelesHechosPorDialecto.sqlite = JSON.parse(lsGet('levelsDone_sqljourney','[]')) || []; }catch(e){ nivelesHechosPorDialecto.sqlite = []; }
+  nivelesHechosPorDialecto.sqlite = nivelesHechosPorDialecto.sqlite.filter(function(k, i, arr){
+    return ORDEN_NIVELES.indexOf(k) !== -1 && arr.indexOf(k) === i;
+  });
+}
+sincronizarNivelesIguales();
+nivelesHechos = nivelesHechosPorDialecto[DIALECTO];
+// Prestigio y examenes cuentan niveles de cualquier dialecto, no se reinician
+nivelesCompletados = nivelesUnion().length;
+guardarDialectos();
+lsSet('levelsDone_sqljourney', JSON.stringify(nivelesHechosPorDialecto.sqlite));
 lsSet('nivelesCompletados_sqljourney', nivelesCompletados);
 var misionesHechas = []; try{ misionesHechas = JSON.parse(lsGet('misionesDone_sqljourney','[]')) || [] }catch(e){ misionesHechas = [] }
 var PRESTIGIOS = ['SIN PRESTIGIO','1 - HELLO WORLD','2 - PRIMER COMMIT','3 - SELECT SUPREMO','4 - WHERE LEGENDARIO','5 - INDEX INDESTRUCTIBLE','6 - PRIMARY KEY','7 - FOREIGN KEY MASTER','8 - INNER JOIN ELITE','9 - DBA','10 - ROOT ACCESS ETERNO','11 - KERNEL OVERLORD','12 - ORACULO DE LA BASE','13 - DIOS DEL SQL'];
@@ -208,11 +285,114 @@ function cerrarStats(){  m = el('statsModal'); if(m) m.style.display = 'none'; }
 const firebaseConfig={apiKey:"AIzaSyDLoXuNOGleHk6xwMpGMAkzBIL3H6qS6oc",authDomain:"sql-journey-7b207.firebaseapp.com",projectId:"sql-journey-7b207",storageBucket:"sql-journey-7b207.firebasestorage.app",messagingSenderId:"871790996919",appId:"1:871790996919:web:97392da49ca11b9e60cc32"};
 let auth=null,db=null,usuarioActual=null,cargandoNube=false;
 let ejercicioActual=0;
-function iniciarFirebase(){try{if(typeof firebase==='undefined')return;firebase.initializeApp(firebaseConfig);auth=firebase.auth();db=firebase.firestore();auth.onAuthStateChanged(u=>{if(u){usuarioActual=u;el('btnLogin').textContent='✅ '+(u.displayName?u.displayName.split(' ')[0]:'YO');cargarDesdeNube();}else{usuarioActual=null;el('btnLogin').textContent='🔑 ENTRAR CON GOOGLE';cargarDesdeLocal();}});}catch(e){}}
-function loginGoogle(){if(!auth)return alert('Espera 2 seg...');if(usuarioActual){if(confirm('¿Cerrar sesión?'))auth.signOut();return;}auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>alert(e.message));}
-function guardarEnNube(){lsSet('xp_sqljourney',xp);lsSet('racha_sqljourney',racha);lsSet('nivelesCompletados_sqljourney',nivelesCompletados);lsSet('examenesPasados_sqljourney',examenesPasados);lsSet('levelsDone_sqljourney',JSON.stringify(nivelesHechos));lsSet('misionesDone_sqljourney',JSON.stringify(misionesHechas));lsSet('nivel_sqljourney',nivelActual);lsSet('tema_sqljourney',temaActual);lsSet('temas_sqljourney',JSON.stringify(temasComprados));lsSet('ejercicio_sqljourney',ejercicioActual);if(typeof progresoNivel!=='undefined')lsSet('progresoNivel_sqljourney',JSON.stringify(progresoNivel));if(!usuarioActual||!db||cargandoNube)return;db.collection('progreso').doc(usuarioActual.uid).set({xp,racha,nivelesCompletados,examenesPasados,nivelesHechos,misionesHechas,stats,nivelActual,temaActual,temasComprados,ejercicioActual,progresoNivel,actualizado:new Date()},{merge:true}).catch(()=>{});}
-function cargarDesdeLocal(){var e=lsGet('ejercicio_sqljourney');if(e!==null&&e!==undefined)ejercicioActual=parseInt(e)||0;try{var p=JSON.parse(lsGet('progresoNivel_sqljourney')||'{}');if(p&&typeof progresoNivel!=='undefined')progresoNivel=p;}catch(err){}}
-function cargarDesdeNube(){if(!usuarioActual||!db)return;cargandoNube=true;db.collection('progreso').doc(usuarioActual.uid).get().then(doc=>{if(doc.exists){var d=doc.data();xp=d.xp||0;racha=d.racha||0;nivelesCompletados=d.nivelesCompletados||0;examenesPasados=d.examenesPasados||0;nivelesHechos=d.nivelesHechos||[];misionesHechas=d.misionesHechas||[];if(d.stats)stats=Object.assign(stats,d.stats);if(d.nivelActual){nivelActual=d.nivelActual;nivel=d.nivelActual;}if(d.temaActual)temaActual=d.temaActual;if(d.temasComprados)temasComprados=d.temasComprados;if(d.ejercicioActual!==undefined)ejercicioActual=d.ejercicioActual;if(d.progresoNivel&&typeof progresoNivel!=='undefined')progresoNivel=d.progresoNivel;}lsSet('xp_sqljourney',xp);lsSet('racha_sqljourney',racha);lsSet('nivelesCompletados_sqljourney',nivelesCompletados);lsSet('examenesPasados_sqljourney',examenesPasados);lsSet('levelsDone_sqljourney',JSON.stringify(nivelesHechos));lsSet('misionesDone_sqljourney',JSON.stringify(misionesHechas));lsSet('nivel_sqljourney',nivelActual);lsSet('tema_sqljourney',temaActual);lsSet('temas_sqljourney',JSON.stringify(temasComprados));lsSet('ejercicio_sqljourney',ejercicioActual);if(typeof progresoNivel!=='undefined')lsSet('progresoNivel_sqljourney',JSON.stringify(progresoNivel));if(el('nivel'))el('nivel').value=nivelActual;cargandoNube=false;setTimeout(function(){if(typeof siguiente==='function'&&!examenActivo&&!misionActiva&&!diariaActiva)siguiente();},200);}).catch(()=>{cargandoNube=false;});}
+// Arranca Firebase y sesion
+function iniciarFirebase(){
+  try{
+    if(typeof firebase==='undefined') return;
+    firebase.initializeApp(firebaseConfig);
+    auth=firebase.auth();
+    db=firebase.firestore();
+    auth.onAuthStateChanged(u=>{
+      if(u){
+        usuarioActual=u;
+        el('btnLogin').textContent='✅ '+(u.displayName?u.displayName.split(' ')[0]:'YO');
+        cargarDesdeNube();
+      }else{
+        usuarioActual=null;
+        el('btnLogin').textContent='🔑 ENTRAR CON GOOGLE';
+        cargarDesdeLocal();
+      }
+    });
+  }catch(e){}
+}
+// Entra o sale Google
+function loginGoogle(){
+  if(!auth) return alert('Espera 2 seg...');
+  if(usuarioActual){ if(confirm('¿Cerrar sesión?')) auth.signOut(); return; }
+  auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>alert(e.message));
+}
+// Guarda local y nube
+function guardarEnNube(){
+  nivelesCompletados = nivelesUnion().length;
+  guardarDialectos();
+  lsSet('xp_sqljourney',xp);
+  lsSet('racha_sqljourney',racha);
+  lsSet('nivelesCompletados_sqljourney',nivelesCompletados);
+  lsSet('examenesPasados_sqljourney',examenesPasados);
+  lsSet('levelsDone_sqljourney',JSON.stringify(nivelesHechosPorDialecto.sqlite));
+  lsSet('misionesDone_sqljourney',JSON.stringify(misionesHechas));
+  lsSet('nivel_sqljourney',nivelActual);
+  lsSet('tema_sqljourney',temaActual);
+  lsSet('temas_sqljourney',JSON.stringify(temasComprados));
+  lsSet('ejercicio_sqljourney',ejercicioActual);
+  lsSet('progresoNivel_sqljourney',JSON.stringify(progresoPorDialecto.sqlite));
+  if(!usuarioActual||!db||cargandoNube) return;
+  db.collection('progreso').doc(usuarioActual.uid).set({
+    xp, racha, nivelesCompletados, examenesPasados,
+    nivelesHechos: nivelesHechosPorDialecto.sqlite,
+    nivelesHechosPorDialecto, progresoPorDialecto,
+    dialecto: DIALECTO,
+    misionesHechas, stats, nivelActual, temaActual, temasComprados,
+    ejercicioActual, progresoNivel: progresoPorDialecto.sqlite,
+    actualizado: new Date()
+  },{merge:true}).catch(()=>{});
+}
+// Recarga cajones desde local
+function cargarDesdeLocal(){
+  var e=lsGet('ejercicio_sqljourney');
+  if(e!==null&&e!==undefined) ejercicioActual=parseInt(e)||0;
+  try{
+    var pd=JSON.parse(lsGet('progresoDialectos_sqljourney')||'null');
+    if(pd&&pd.sqlite) progresoPorDialecto={sqlite:pd.sqlite||{},postgres:pd.postgres||{}};
+    else progresoPorDialecto.sqlite=JSON.parse(lsGet('progresoNivel_sqljourney')||'{}')||{};
+    var nd=JSON.parse(lsGet('levelsDoneDialectos_sqljourney')||'null');
+    if(nd&&nd.sqlite) nivelesHechosPorDialecto={sqlite:nd.sqlite||[],postgres:nd.postgres||[]};
+  }catch(err){}
+  activarDialecto(DIALECTO,false);
+}
+// Baja progreso de nube
+function cargarDesdeNube(){
+  if(!usuarioActual||!db) return;
+  cargandoNube=true;
+  db.collection('progreso').doc(usuarioActual.uid).get().then(doc=>{
+    if(doc.exists){
+      var d=doc.data();
+      xp=d.xp||0;
+      racha=d.racha||0;
+      examenesPasados=d.examenesPasados||0;
+      misionesHechas=d.misionesHechas||[];
+      if(d.stats) stats=Object.assign(stats,d.stats);
+      if(d.nivelActual){ nivelActual=d.nivelActual; nivel=d.nivelActual; }
+      if(d.temaActual) temaActual=d.temaActual;
+      if(d.temasComprados) temasComprados=d.temasComprados;
+      if(d.ejercicioActual!==undefined) ejercicioActual=d.ejercicioActual;
+      // Cajones por dialecto, o migracion de lo viejo a SQLite
+      if(d.progresoPorDialecto) progresoPorDialecto={sqlite:d.progresoPorDialecto.sqlite||{},postgres:d.progresoPorDialecto.postgres||{}};
+      else if(d.progresoNivel) progresoPorDialecto.sqlite=d.progresoNivel;
+      if(d.nivelesHechosPorDialecto) nivelesHechosPorDialecto={sqlite:d.nivelesHechosPorDialecto.sqlite||[],postgres:d.nivelesHechosPorDialecto.postgres||[]};
+      else if(d.nivelesHechos) nivelesHechosPorDialecto.sqlite=d.nivelesHechos;
+      activarDialecto(d.dialecto||DIALECTO,false);
+    }
+    nivelesCompletados=nivelesUnion().length;
+    guardarDialectos();
+    lsSet('xp_sqljourney',xp);
+    lsSet('racha_sqljourney',racha);
+    lsSet('nivelesCompletados_sqljourney',nivelesCompletados);
+    lsSet('examenesPasados_sqljourney',examenesPasados);
+    lsSet('levelsDone_sqljourney',JSON.stringify(nivelesHechosPorDialecto.sqlite));
+    lsSet('misionesDone_sqljourney',JSON.stringify(misionesHechas));
+    lsSet('nivel_sqljourney',nivelActual);
+    lsSet('tema_sqljourney',temaActual);
+    lsSet('temas_sqljourney',JSON.stringify(temasComprados));
+    lsSet('ejercicio_sqljourney',ejercicioActual);
+    lsSet('progresoNivel_sqljourney',JSON.stringify(progresoPorDialecto.sqlite));
+    if(el('nivel')) el('nivel').value=nivelActual;
+    cargandoNube=false;
+    setTimeout(function(){
+      if(typeof siguiente==='function'&&!examenActivo&&!misionActiva&&!diariaActiva) siguiente();
+    },200);
+  }).catch(()=>{ cargandoNube=false; });
+}
 //-----Anti-Cheats----
 document.addEventListener('copy', e => {if(e.target.closest && e.target.closest('.nocopy,#msg,#pregunta')){e.preventDefault();try{ e.clipboardData.setData('text/plain','🚫 EN SQL JOURNEY NO SE COPIA, SE TIPEA.'); }catch(err){}}});
 document.addEventListener('contextmenu', e => { if(e.target.closest && e.target.closest('.nocopy')) e.preventDefault(); });
@@ -257,11 +437,26 @@ function sonidoGamer(t){
     o.type = 'square'; g.gain.setValueAtTime(.12, tt); g.gain.exponentialRampToValueAtTime(.001, tt + .35); o.start(tt); o.stop(tt + .35);
   }catch(e){}
 }
-function guardarNivelesHechos(){ lsSet('levelsDone_sqljourney', JSON.stringify(nivelesHechos)); }
-function marcarNivelHecho(n){ if(n == 'maestro') return; if(!nivelesHechos.includes(n)){ nivelesHechos.push(n); guardarNivelesHechos(); } actualizarDesplegable(); }
+// Guarda acreditaciones por dialecto
+function guardarNivelesHechos(){
+  guardarDialectos();
+  lsSet('levelsDone_sqljourney', JSON.stringify(nivelesHechosPorDialecto.sqlite));
+}
+// Acredita nivel en dialecto activo
+function marcarNivelHecho(n){
+  if(n == 'maestro') return;
+  if(!nivelesHechos.includes(n)){ nivelesHechos.push(n); guardarNivelesHechos(); }
+  nivelesCompletados = nivelesUnion().length;
+  actualizarDesplegable();
+}
+// Pinta palomitas segun dialecto
 function actualizarDesplegable(){
   var s = el('nivel'); if(!s) return;
-  for(var i = 0; i < s.options.length; i++){ var o = s.options[i]; o.text = (nivelesHechos.includes(o.value) ? '✅ ' : '') + (NOMBRES[o.value] || o.text); }
+  for(var i = 0; i < s.options.length; i++){
+    var o = s.options[i];
+    if(o.value === 'maestro'){ o.text = NOMBRES.maestro; continue; }
+    o.text = (nivelesHechos.includes(o.value) ? '✅ ' : '') + (NOMBRES[o.value] || o.text);
+  }
 }
 // Pinta prestigio en pantalla
 function mostrarPrestigio(){var e = el('prestigioBox'); if(!e) return;var p = prestigioActual();e.innerHTML = p >= 12 ? '🏆 PRESTIGIO MAXIMO 12/12 - DIOS DEL SQL' : p == 0 ? '⭐ SIN PRESTIGIO - Llevas ' + nivelesCompletados + ' niveles - Examenes: ' + examenesPasados : '🏆 PRESTIGIO ' + PRESTIGIOS[p] + ' (' + p + '/12) - Niveles: ' + nivelesCompletados;}
@@ -300,10 +495,13 @@ function rangoR(r){
        : '>> PLAYER 1 - EMPIEZA_';
 }
 // Guarda progreso y pinta
+// Guarda progreso y pinta
 function guardar(){
   if(typeof idActual !== 'undefined' && idActual >= 0){ ejercicioActual = idActual; idActualGlobal = idActual; }
   else if(typeof idActualGlobal !== 'undefined'){ ejercicioActual = idActualGlobal; }
   revisarPrestigios();
+  nivelesCompletados = nivelesUnion().length;
+  guardarDialectos();
   lsSet('stats_sqljourney', JSON.stringify(stats));
   lsSet('xp_sqljourney', xp);
   lsSet('racha_sqljourney', racha);
@@ -326,7 +524,7 @@ function guardar(){
   actualizarDesplegable();
   guardarEnNube();
 }
-// Revuelve practica por dificultad, teoria fija, BOSS al azar
+// Revuelve practica, teoria fija
 function mez(a){
   if(!a || a.length <= 10) return a;
   var teoria = a.slice(0, 10);
@@ -3073,14 +3271,26 @@ function siguiente(){
     : cur;
   window._nivelPregunta = nn;
   var total = (PASOS_POR_NIVEL[nn] || []).length || 50;
-  var llevo = progresoNivel[nn] || 0;
-  el('tema').textContent = (cur === 'maestro' ? '👑 MAESTRO - ' + (NIV_TIT[nn] || nn) : (NIV_TIT[cur] || cur)) + ' - Llevas ' + llevo + '/' + total;
+  var llevo = Math.min(progresoNivel[nn] || 0, total - 1);
+  var etiqueta = NIVELES_QUE_CAMBIAN.indexOf(nn) !== -1
+    ? ' [' + (DIALECTO === 'postgres' ? 'POSTGRES' : 'SQLITE') + ']' : '';
+  el('tema').textContent = (cur === 'maestro' ? '👑 MAESTRO - ' + (NIV_TIT[nn] || nn) : (NIV_TIT[cur] || cur)) + etiqueta + ' - Llevas ' + llevo + '/' + total;
   el('contador').textContent = 'Ejercicio ' + (llevo + 1) + ' / ' + total;
   el('barra').style.width = (llevo / total * 100) + '%';
   idActual = llevo;
   idActualGlobal = idActual;
   ejercicioActual = idActual;
-  const g = gen(nn, idActual);
+  // Repetir reusa el mismo ejercicio, no saca otro de la baraja
+  var g;
+  if(forzado !== null && window._ultimoEjercicio && window._ultimoEjercicio.nn === nn){
+    g = window._ultimoEjercicio.g;
+    window._repitiendo = true;
+  }else{
+    g = gen(nn, idActual);
+    window._ultimoEjercicio = {nn: nn, g: g};
+    window._repitiendo = false;
+  }
+  forzado = null;
   resp = respReal = g.resp;
   modo = g.modo;
   window._lastOpts = g.opts || null;
@@ -3111,16 +3321,19 @@ function checar(val){
   var ok = modo == 'type' ? normJoin(val || '') === normJoin(respReal) : norm(val || '') === norm(respReal);
   if(ok){
     respondido = true;
-    var gano = modo == 'type' ? 15 : 10;
+    // Repetir es practica: no da XP ni avanza progreso
+    var gano = window._repitiendo ? 0 : (modo == 'type' ? 15 : 10);
     xp += gano; racha++;
     var curN = window._nivelPregunta || (nivelActual === 'maestro' ? 'intro' : nivelActual);
     var total = (PASOS_POR_NIVEL[curN] || []).length || 50;
-    progresoNivel[curN] = (progresoNivel[curN] || 0) + 1;
+    if(!window._repitiendo) progresoNivel[curN] = (progresoNivel[curN] || 0) + 1;
     if(progresoNivel[curN] >= total){
       progresoNivel[curN] = 0;
       if(!nivelesHechos.includes(curN)){ nivelesHechos.push(curN); guardarNivelesHechos(); }
-      nivelesCompletados = nivelesHechos.length;
-      alert('🎉 NIVEL COMPLETADO! ' + (NIV_TIT[curN] || curN) + ' - Ya llevas ' + nivelesCompletados + ' niveles. ¡Sigue!');
+      nivelesCompletados = nivelesUnion().length;
+      var enDialecto = NIVELES_QUE_CAMBIAN.indexOf(curN) !== -1
+        ? ' en ' + (DIALECTO === 'postgres' ? 'Postgres' : 'SQLite') : '';
+      alert('🎉 NIVEL COMPLETADO' + enDialecto + '! ' + (NIV_TIT[curN] || curN) + ' - Ya llevas ' + nivelesCompletados + ' niveles. ¡Sigue!');
     }
     wpmActual = modo == 'type' ? calcularWPM(val || '') : 0;
     if(wpmActual > (stats.mejorWPM || 0)) stats.mejorWPM = wpmActual;
@@ -3183,6 +3396,7 @@ document.addEventListener('keydown', e => {
     intentarSiguiente();
   }
 });
+// Repite ejercicio actual
 function repetirEjercicio(){
   if(examenActivo || misionActiva || diariaActiva)
     return alert('🚫 En examen / misión / diaria no puedes repetir.');
@@ -3674,7 +3888,6 @@ async function correrModoLibre(){
   var out=await ejecutarReal(sql);
   el('mlOut').textContent=out||'Sin resultado';
   el('mlPy').textContent='🐍 '+pythonDe(sql);
-}
 }
 
 // ===== TODOS es 1750 - 35 niveles x 50 =====
