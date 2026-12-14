@@ -3651,48 +3651,44 @@ proyecto: [
   {q:"BOSS FINAL: CTE <b>resumen</b> con <b>player_id, SUM(score) AS total</b> de matches GROUP BY <b>player_id</b>, CTE <b>ranked</b> con <b>players.nickname, guilds.name AS gremio, resumen.total, ROW_NUMBER() OVER (PARTITION BY players.guild_id ORDER BY resumen.total DESC) AS rn</b> de players INNER JOIN resumen pegando <b>resumen.player_id = players.id</b> LEFT JOIN guilds pegando <b>players.guild_id = guilds.id</b>, luego muestra <b>nickname, gremio, total</b> de ranked donde <b>rn = 1</b> ORDER BY <b>total DESC</b>. Tipea:",r:"WITH resumen AS (SELECT player_id, SUM(score) AS total FROM matches GROUP BY player_id), ranked AS (SELECT players.nickname, guilds.name AS gremio, resumen.total, ROW_NUMBER() OVER (PARTITION BY players.guild_id ORDER BY resumen.total DESC) AS rn FROM players INNER JOIN resumen ON resumen.player_id = players.id LEFT JOIN guilds ON players.guild_id = guilds.id) SELECT nickname, gremio, total FROM ranked WHERE rn = 1 ORDER BY total DESC",h:"BOSS FINAL",n:3}
 ],
 };
-// ===== TABLITAS VISUALES DESDE JOINS =====
+// ===== TABLITAS VISUALES =====
+// Dibuja una tabla visual
 function _tabla(nombre, cols, filas){
   var h = '<div style="display:inline-block;vertical-align:top;margin:0 8px 8px 0"><b>' + nombre + '</b><table style="border-collapse:collapse;font-size:12px"><tr>';
-  cols.forEach(function(c){ h += '<th style="border:1px solid #00e5ff;padding:2px 6px;text-align:left">' + c + '</th>'; });
+  cols.forEach(function(c){
+    h += '<th style="border:1px solid #00e5ff;padding:2px 6px;text-align:left">' + c + '</th>';
+  });
   h += '</tr>';
   filas.forEach(function(f){
     h += '<tr>';
     f.forEach(function(v){
-      var esNull = (v === 'NULL');
-      h += '<td style="border:1px solid #555;padding:2px 6px' + (esNull ? ';color:#888;font-style:italic' : '') + '">' + v + '</td>';
+      var esNull = (v === null || v === undefined);
+      h += '<td style="border:1px solid #555;padding:2px 6px' + (esNull ? ';color:#888;font-style:italic' : '') + '">' + (esNull ? 'NULL' : escHTML(v)) + '</td>';
     });
     h += '</tr>';
   });
   return h + '</table></div>';
 }
-// Mismos datos que la base real (ampliados: players 16, matches 20, warriors 12, assassins 8)
-var _T_PLAYERS = _tabla('players', ['id','nickname','level','guild','guild_id','referido_id','created_at'], [[1,'Nuevo',20,'Nova',1,'NULL','2024-01-01'],[2,'Pro',15,'NULL','NULL',1,'2024-02-01'],[3,'Kai',8,'Kai',3,1,'2024-03-01'],[4,'Luna',22,'Nova',1,1,'2024-01-15'],[5,'Max','NULL','NULL','NULL','NULL','NULL'],[6,'Zoe',12,'Rex',2,4,'2024-04-01'],[7,'NULL',5,'Nova',1,'NULL','2024-05-01'],[8,'Ana',18,'Nova',1,4,'2023-12-01'],[9,'Ivan',19,'Nova',1,1,'2024-06-01'],[10,'Mia',14,'Rex',2,4,'2024-06-15'],[11,'Leo',9,'Rex',2,6,'2024-07-01'],[12,'Sara',25,'Kai',3,'NULL','2024-07-15'],[13,'Omar',11,'Kai',3,3,'2024-08-01'],[14,'Nina',16,'Dragon',4,8,'2024-08-15'],[15,'Hugo',7,'Dragon',4,'NULL','2024-09-01'],[16,'Eva',21,'NULL','NULL',2,'2024-09-15']]);
-var _T_MATCHES = _tabla('matches', ['id','player_id','score','fecha'], [[1,1,100,'2024-01-15'],[2,1,200,'2024-02-15'],[3,3,80,'2024-03-15'],[4,4,200,'2024-01-20'],[5,6,90,'2024-04-20'],[6,1,150,'2024-03-01'],[7,1,120,'2024-04-01'],[8,4,180,'2024-02-20'],[9,4,160,'2024-03-20'],[10,6,110,'2024-05-20'],[11,6,130,'2024-06-20'],[12,3,95,'2024-04-15'],[13,3,105,'2024-05-15'],[14,8,140,'2024-01-10'],[15,8,170,'2024-02-10'],[16,9,60,'2024-06-10'],[17,10,75,'2024-06-25'],[18,2,85,'2024-03-10'],[19,12,190,'2024-07-20'],[20,12,175,'2024-08-20']]);
-var _T_GUILDS  = _tabla('guilds', ['id','name'], [[1,'Nova'],[2,'Rex'],[3,'Kai'],[4,'Dragon'],[5,'Vacio']]);
-var _T_WARRIORS = _tabla('warriors', ['id','nickname','level','power','guild_id'], [[1,'Tanque',10,80,1],[2,'Rex',15,80,2],[3,'Kai',8,40,3],[4,'Luna',22,110,1],[5,'Max',5,'NULL','NULL'],[6,'Boss',20,100,'NULL'],[7,'Aria',18,90,1],[8,'Bruno',12,70,2],[9,'Ciro',9,55,3],[10,'Duna',16,85,4],[11,'Enzo',14,65,4],[12,'Fara',20,95,2]]);
-var _T_ASSASSINS = _tabla('assassins', ['id','nickname','level','mentor_id','guild_id'], [[1,'Maestro',30,'NULL',1],[2,'Sombra',18,1,1],[3,'Novato',5,1,'NULL'],[4,'Ghost',15,1,2],[5,'Kira',12,1,1],[6,'Ryo',20,4,2],[7,'Yuna',9,4,'NULL'],[8,'Sable',17,1,3]]);
-var _T_GODS = _tabla('gods', ['id','nickname','level'], [[1,'Zeus',99],[2,'Hades',95],[3,'Nuevo',50]]);
-var _T_CHAMPIONS = _tabla('champions', ['id','nickname','level'], [[1,'Campeon',30],[2,'Leyenda',25],[3,'Nuevo',20],[4,'Luna',22]]);
-var _T_TODAS = _T_PLAYERS + _T_MATCHES + _T_GUILDS + _T_WARRIORS + _T_ASSASSINS + _T_GODS + _T_CHAMPIONS;
+// Tablitas desde la definicion unica
+var TABLAS_POR_NOMBRE = {};
+TABLAS.forEach(function(t){
+  TABLAS_POR_NOMBRE[t.nombre] = _tabla(
+    t.nombre,
+    t.columnas.map(function(c){ return c[0]; }),
+    t.filas
+  );
+});
+var _T_TODAS = TABLAS.map(function(t){ return TABLAS_POR_NOMBRE[t.nombre]; }).join('');
 var TABLAS_NIVEL = {
-  diaria: _T_PLAYERS + _T_GUILDS,
-  joins: _T_PLAYERS + _T_GUILDS + _T_MATCHES,
-  autojoin: _T_ASSASSINS + _T_PLAYERS,
-  union: _T_GODS + _T_CHAMPIONS + _T_PLAYERS + _T_WARRIORS
+  diaria: TABLAS_POR_NOMBRE.players + TABLAS_POR_NOMBRE.guilds,
+  joins: TABLAS_POR_NOMBRE.players + TABLAS_POR_NOMBRE.guilds + TABLAS_POR_NOMBRE.matches,
+  autojoin: TABLAS_POR_NOMBRE.assassins + TABLAS_POR_NOMBRE.players,
+  union: TABLAS_POR_NOMBRE.gods + TABLAS_POR_NOMBRE.champions + TABLAS_POR_NOMBRE.players + TABLAS_POR_NOMBRE.warriors
 };
 ['groupby','having','orderby','limit','agregados','texto','nulos','subquery','cte','window','insert','update','delete','sucios','sucio1','proyecto','case','cast','exists','cte_window','crear','index','transacciones','recursivo','dialecto'].forEach(function(k){
   TABLAS_NIVEL[k] = _T_TODAS;
 });
-var TABLAS_POR_NOMBRE = {
-  players: _T_PLAYERS,
-  matches: _T_MATCHES,
-  guilds: _T_GUILDS,
-  warriors: _T_WARRIORS,
-  assassins: _T_ASSASSINS,
-  gods: _T_GODS,
-  champions: _T_CHAMPIONS
-};
+// Tablas que usa una consulta
 function tablasDeConsulta(sql){
   var encontradas = [];
   if(!sql) return encontradas;
@@ -3703,15 +3699,15 @@ function tablasDeConsulta(sql){
   });
   return encontradas;
 }
+// Muestra tablitas del nivel, siempre visible
 function mostrarTablasNivel(nn){
   var box = el('tablasBox');
   var detalle = el('tablasDetalle');
   if(!box || !detalle) return;
-  if(!TABLAS_NIVEL[nn]){ box.style.display = 'none'; return; }
   var usadas = tablasDeConsulta(typeof respReal !== 'undefined' ? respReal : '');
   detalle.innerHTML = usadas.length
     ? usadas.map(function(n){ return TABLAS_POR_NOMBRE[n]; }).join('')
-    : TABLAS_NIVEL[nn];
+    : (TABLAS_NIVEL[nn] || TABLAS_POR_NOMBRE.players);
   detalle.style.display = 'none';
   box.style.display = 'block';
 }
@@ -3722,6 +3718,8 @@ if(_btnTablas){
     if(d) d.style.display = d.style.display === 'none' ? 'block' : 'none';
   };
 }
+// Fin Generar Tablas
+
 // ===== GEN - Elige pregunta =====
 // Saca version segun dialecto
 function campoDialecto(v){
@@ -4344,45 +4342,100 @@ function actualizarPythonBox(){
     box.style.display = 'none';
   }
 }
-
-// 6. SQL.JS - motor real, carga solo si hace falta, NO rompe si no hay internet
-var dbReal=null, sqlListo=false;
+// 6. MOTORES REALES - SQLite y Postgres, cargan solo si hace falta
+var dbReal = null, sqlListo = false;
+var pgReal = null, pgListo = false;
+var TABLAS_SQL = [
+  "CREATE TABLE guilds (id INTEGER, name TEXT);",
+  "INSERT INTO guilds VALUES (1,'Nova'),(2,'Rex'),(3,'Kai'),(4,'Dragon'),(5,'Vacio'),(6,'Nova');",
+  "CREATE TABLE players (id INTEGER, nickname TEXT, level INTEGER, guild TEXT, guild_id INTEGER, referido_id INTEGER, created_at TEXT);",
+  "INSERT INTO players VALUES (1,'Nuevo',20,'Nova',1,NULL,'2024-01-01'),(2,'Pro',15,NULL,NULL,1,'2024-02-01'),(3,'Kai',8,'Kai',3,1,'2024-03-01'),(4,'Luna',22,'Nova',1,1,'2024-01-15'),(5,'Max',NULL,NULL,NULL,NULL,NULL),(6,'Zoe',12,'Rex',2,4,'2024-04-01'),(7,NULL,5,'Nova',1,NULL,'2024-05-01'),(8,'Ana',18,'Nova',1,4,'2023-12-01'),(9,'Ivan',20,'Nova',1,1,'2024-06-01'),(10,'Mia',14,'Rex',2,4,'2024-06-15'),(11,'Leo',14,'Rex',2,6,'2024-07-01'),(12,'Sara',25,'Kai',3,NULL,'2024-07-15'),(13,'Omar',11,'Kai',3,3,'2024-08-01'),(14,'Nina',16,'Dragon',4,8,'2024-08-15'),(15,'Hugo',7,'Dragon',4,NULL,'2024-09-01'),(16,'Eva',21,NULL,NULL,2,'2024-09-15'),(17,'Nova',20,'Nova',1,1,'2024-10-01'),(18,'Rex',20,'Rex',2,6,'2024-10-15'),(19,' luna ',22,'Nova',1,4,'2024-11-01'),(20,'Luna',22,'Nova',1,4,'2024-11-15');",
+  "CREATE TABLE matches (id INTEGER, player_id INTEGER, score INTEGER, fecha TEXT);",
+  "INSERT INTO matches VALUES (1,1,100,'2024-01-15'),(2,1,200,'2024-02-15'),(3,3,80,'2024-03-15'),(4,4,200,'2024-01-20'),(5,6,90,'2024-04-20'),(6,1,150,'2024-03-01'),(7,1,120,'2024-04-01'),(8,4,180,'2024-02-20'),(9,4,160,'2024-03-20'),(10,6,110,'2024-05-20'),(11,6,130,'2024-06-20'),(12,3,95,'2024-04-15'),(13,3,105,'2024-05-15'),(14,8,140,'2024-01-10'),(15,8,170,'2024-02-10'),(16,9,60,'2024-06-10'),(17,10,75,'2024-06-25'),(18,2,85,'2024-03-10'),(19,12,190,'2024-07-20'),(20,12,175,'2024-08-20');",
+  "CREATE TABLE warriors (id INTEGER, nickname TEXT, level INTEGER, power INTEGER, guild_id INTEGER);",
+  "INSERT INTO warriors VALUES (1,'Tanque',10,80,1),(2,'Rex',15,80,2),(3,'Kai',8,40,3),(4,'Luna',22,110,1),(5,'Max',5,NULL,NULL),(6,'Boss',20,100,NULL),(7,'Aria',18,90,1),(8,'Bruno',12,70,2),(9,'Ciro',9,55,3),(10,'Duna',16,85,4),(11,'Enzo',14,65,4),(12,'Fara',20,95,2);",
+  "CREATE TABLE assassins (id INTEGER, nickname TEXT, level INTEGER, mentor_id INTEGER, guild_id INTEGER);",
+  "INSERT INTO assassins VALUES (1,'Maestro',30,NULL,1),(2,'Sombra',18,1,1),(3,'Novato',5,1,NULL),(4,'Ghost',15,1,2),(5,'Kira',12,1,1),(6,'Ryo',20,4,2),(7,'Yuna',9,4,NULL),(8,'Sable',17,1,3),(9,'Nova',20,4,2),(10,'Ana',18,2,1);",
+  "CREATE TABLE gods (id INTEGER, nickname TEXT, level INTEGER);",
+  "INSERT INTO gods VALUES (1,'Zeus',99),(2,'Hades',95),(3,'Nuevo',50),(4,'Atenea',99),(5,'Ares',95),(6,'Luna',50);",
+  "CREATE TABLE champions (id INTEGER, nickname TEXT, level INTEGER);",
+  "INSERT INTO champions VALUES (1,'Campeon',30),(2,'Leyenda',25),(3,'Nuevo',20),(4,'Luna',22),(5,'Kai',25),(6,'Zoe',25),(7,'Ana',20);"
+];
+// Carga sql.js si hace falta
 function cargarScriptSQLJS(cb){
-  if(typeof initSqlJs!=='undefined') return cb();
-  var s=document.createElement('script'); s.src='https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/sql-wasm.js'; s.onload=function(){cb();}; s.onerror=function(){cb();}; document.head.appendChild(s);
+  if(typeof initSqlJs !== 'undefined') return cb();
+  var s = document.createElement('script');
+  s.src = 'https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/sql-wasm.js';
+  s.onload = function(){ cb(); };
+  s.onerror = function(){ cb(); };
+  document.head.appendChild(s);
 }
-/// Crear base SQL Real
+// Crear base SQLite real
 function iniciarSQLReal(){
-  if(sqlListo || window.__sqlIniciando) return; window.__sqlIniciando=true;
+  if(sqlListo || window.__sqlIniciando) return;
+  window.__sqlIniciando = true;
   cargarScriptSQLJS(function(){
-    if(typeof initSqlJs==='undefined'){ window.__sqlIniciando=false; return; }
-    initSqlJs({locateFile:function(f){return 'https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/'+f;}}).then(function(SQL){
+    if(typeof initSqlJs === 'undefined'){ window.__sqlIniciando = false; return; }
+    initSqlJs({locateFile:function(f){ return 'https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/' + f; }}).then(function(SQL){
       try{
-        dbReal=new SQL.Database();
-        dbReal.run("CREATE TABLE guilds (id INTEGER, name TEXT);");
-        dbReal.run("INSERT INTO guilds VALUES (1,'Nova'),(2,'Rex'),(3,'Kai'),(4,'Dragon'),(5,'Vacio'),(6,'Nova');");
-        dbReal.run("CREATE TABLE players (id INTEGER, nickname TEXT, level INTEGER, guild TEXT, guild_id INTEGER, referido_id INTEGER, created_at TEXT);");
-        dbReal.run("INSERT INTO players VALUES (1,'Nuevo',20,'Nova',1,NULL,'2024-01-01'),(2,'Pro',15,NULL,NULL,1,'2024-02-01'),(3,'Kai',8,'Kai',3,1,'2024-03-01'),(4,'Luna',22,'Nova',1,1,'2024-01-15'),(5,'Max',NULL,NULL,NULL,NULL,NULL),(6,'Zoe',12,'Rex',2,4,'2024-04-01'),(7,NULL,5,'Nova',1,NULL,'2024-05-01'),(8,'Ana',18,'Nova',1,4,'2023-12-01'),(9,'Ivan',20,'Nova',1,1,'2024-06-01'),(10,'Mia',14,'Rex',2,4,'2024-06-15'),(11,'Leo',14,'Rex',2,6,'2024-07-01'),(12,'Sara',25,'Kai',3,NULL,'2024-07-15'),(13,'Omar',11,'Kai',3,3,'2024-08-01'),(14,'Nina',16,'Dragon',4,8,'2024-08-15'),(15,'Hugo',7,'Dragon',4,NULL,'2024-09-01'),(16,'Eva',21,NULL,NULL,2,'2024-09-15'),(17,'Nova',20,'Nova',1,1,'2024-10-01'),(18,'Rex',20,'Rex',2,6,'2024-10-15'),(19,' luna ',22,'Nova',1,4,'2024-11-01'),(20,'Luna',22,'Nova',1,4,'2024-11-15');");
-        dbReal.run("CREATE TABLE matches (id INTEGER, player_id INTEGER, score INTEGER, fecha TEXT);");
-        dbReal.run("INSERT INTO matches VALUES (1,1,100,'2024-01-15'),(2,1,200,'2024-02-15'),(3,3,80,'2024-03-15'),(4,4,200,'2024-01-20'),(5,6,90,'2024-04-20'),(6,1,150,'2024-03-01'),(7,1,120,'2024-04-01'),(8,4,180,'2024-02-20'),(9,4,160,'2024-03-20'),(10,6,110,'2024-05-20'),(11,6,130,'2024-06-20'),(12,3,95,'2024-04-15'),(13,3,105,'2024-05-15'),(14,8,140,'2024-01-10'),(15,8,170,'2024-02-10'),(16,9,60,'2024-06-10'),(17,10,75,'2024-06-25'),(18,2,85,'2024-03-10'),(19,12,190,'2024-07-20'),(20,12,175,'2024-08-20');");
-        dbReal.run("CREATE TABLE warriors (id INTEGER, nickname TEXT, level INTEGER, power INTEGER, guild_id INTEGER);");
-        dbReal.run("INSERT INTO warriors VALUES (1,'Tanque',10,80,1),(2,'Rex',15,80,2),(3,'Kai',8,40,3),(4,'Luna',22,110,1),(5,'Max',5,NULL,NULL),(6,'Boss',20,100,NULL),(7,'Aria',18,90,1),(8,'Bruno',12,70,2),(9,'Ciro',9,55,3),(10,'Duna',16,85,4),(11,'Enzo',14,65,4),(12,'Fara',20,95,2);");
-        dbReal.run("CREATE TABLE assassins (id INTEGER, nickname TEXT, level INTEGER, mentor_id INTEGER, guild_id INTEGER);");
-        dbReal.run("INSERT INTO assassins VALUES (1,'Maestro',30,NULL,1),(2,'Sombra',18,1,1),(3,'Novato',5,1,NULL),(4,'Ghost',15,1,2),(5,'Kira',12,1,1),(6,'Ryo',20,4,2),(7,'Yuna',9,4,NULL),(8,'Sable',17,1,3),(9,'Nova',20,4,2),(10,'Ana',18,2,1);");
-        dbReal.run("CREATE TABLE gods (id INTEGER, nickname TEXT, level INTEGER);");
-        dbReal.run("INSERT INTO gods VALUES (1,'Zeus',99),(2,'Hades',95),(3,'Nuevo',50),(4,'Atenea',99),(5,'Ares',95),(6,'Luna',50);");
-        dbReal.run("CREATE TABLE champions (id INTEGER, nickname TEXT, level INTEGER);");
-        dbReal.run("INSERT INTO champions VALUES (1,'Campeon',30),(2,'Leyenda',25),(3,'Nuevo',20),(4,'Luna',22),(5,'Kai',25),(6,'Zoe',25),(7,'Ana',20);");
-        sqlListo=true;
+        dbReal = new SQL.Database();
+        TABLAS_SQL.forEach(function(q){ dbReal.run(q); });
+        sqlListo = true;
       }catch(e){
-        console.log('Error creando base:', e);
-        window.__sqlIniciando=false;
+        console.log('Error creando base SQLite:', e);
+        window.__sqlIniciando = false;
       }
-    }).catch(function(){ window.__sqlIniciando=false; });
+    }).catch(function(){ window.__sqlIniciando = false; });
   });
 }
-iniciarSQLReal();
-
+// Crear base Postgres real
+function iniciarPGReal(){
+  if(pgListo || window.__pgIniciando) return;
+  window.__pgIniciando = true;
+  import('https://cdn.jsdelivr.net/npm/@electric-sql/pglite/dist/index.js').then(function(mod){
+    pgReal = new mod.PGlite();
+    return pgReal.exec(TABLAS_SQL.join('\n'));
+  }).then(function(){
+    pgListo = true;
+    console.log('Postgres listo');
+  }).catch(function(e){
+    console.log('Error creando base Postgres:', e);
+    window.__pgIniciando = false;
+    pgReal = null;
+  });
+}
+// Arranca el motor del dialecto activo
+function iniciarMotorActivo(){
+  if(DIALECTO === 'postgres') iniciarPGReal();
+  else iniciarSQLReal();
+}
+iniciarMotorActivo();
+// Escapa texto pa HTML
+function escHTML(v){
+  return String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+// Dibuja tabla de resultado
+function pintarResultado(box, columnas, filas){
+  if(!filas.length){
+    box.innerHTML = '<b>RESULTADO</b><br>Sin filas';
+    box.style.display = 'block';
+    return;
+  }
+  var h = '<b>RESULTADO</b><table style="border-collapse:collapse;margin-top:6px"><tr>';
+  columnas.forEach(function(c){
+    h += '<th style="border:1px solid #00ff9d;padding:2px 6px;text-align:left">' + escHTML(c) + '</th>';
+  });
+  h += '</tr>';
+  filas.forEach(function(f){
+    h += '<tr>';
+    f.forEach(function(v){
+      h += '<td style="border:1px solid #555;padding:2px 6px">' + (v === null || v === undefined ? 'NULL' : escHTML(v)) + '</td>';
+    });
+    h += '</tr>';
+  });
+  box.innerHTML = h + '</table>';
+  box.style.display = 'block';
+}
 // Dibuja el resultado de tu query
 function mostrarResultado(sql){
   var box = el('resultadoBox');
@@ -4392,7 +4445,30 @@ function mostrarResultado(sql){
     box.style.cssText = 'background:#000;border:1px solid #00ff9d;color:#fff;font-family:monospace;font-size:12px;padding:8px;margin:8px 0;overflow-x:auto;text-align:left';
     el('msg').parentNode.insertBefore(box, el('msg').nextSibling);
   }
-  if(!dbReal || !/^\s*(SELECT|WITH)\s/i.test(sql || '')){
+  if(!/^\s*(SELECT|WITH)\s/i.test(sql || '')){
+    box.style.display = 'none';
+    return;
+  }
+  if(DIALECTO === 'postgres'){
+    if(!pgReal || !pgListo){
+      box.innerHTML = '<b>RESULTADO</b><br>Cargando Postgres...';
+      box.style.display = 'block';
+      iniciarPGReal();
+      return;
+    }
+    pgReal.query(sql).then(function(res){
+      var columnas = res.fields.map(function(f){ return f.name; });
+      var filas = res.rows.map(function(r){
+        return columnas.map(function(c){ return r[c]; });
+      });
+      pintarResultado(box, columnas, filas);
+    }).catch(function(e){
+      box.innerHTML = '<b>RESULTADO</b><br>ERROR: ' + escHTML(e.message);
+      box.style.display = 'block';
+    });
+    return;
+  }
+  if(!dbReal){
     box.style.display = 'none';
     return;
   }
@@ -4403,64 +4479,70 @@ function mostrarResultado(sql){
       box.style.display = 'block';
       return;
     }
-    var h = '<b>RESULTADO</b><table style="border-collapse:collapse;margin-top:6px"><tr>';
-    res[0].columns.forEach(function(c){
-      h += '<th style="border:1px solid #00ff9d;padding:2px 6px;text-align:left">' + c + '</th>';
-    });
-    h += '</tr>';
-    res[0].values.forEach(function(f){
-      h += '<tr>';
-      f.forEach(function(v){
-        h += '<td style="border:1px solid #555;padding:2px 6px">' + (v === null ? 'NULL' : v) + '</td>';
-      });
-      h += '</tr>';
-    });
-    box.innerHTML = h + '</table>';
-    box.style.display = 'block';
+    pintarResultado(box, res[0].columns, res[0].values);
   }catch(e){
-    box.innerHTML = '<b>RESULTADO</b><br>ERROR: ' + e.message;
+    box.innerHTML = '<b>RESULTADO</b><br>ERROR: ' + escHTML(e.message);
     box.style.display = 'block';
   }
 }
+// Compara resultado real, solo SQLite
 function compararReal(userSQL, correctaSQL){
+  if(DIALECTO === 'postgres') return null;
   if(!sqlListo || !dbReal) return null;
-  if(!/^\s*(SELECT|WITH)\s/i.test(userSQL||'')) return null; // CRUD no se compara con motor, se queda con norm()
-  if(!/^\s*(SELECT|WITH)\s/i.test(correctaSQL||'')) return null;
+  if(!/^\s*(SELECT|WITH)\s/i.test(userSQL || '')) return null;
+  if(!/^\s*(SELECT|WITH)\s/i.test(correctaSQL || '')) return null;
   try{
-    var a=ejecutarReal(userSQL); var b=ejecutarReal(correctaSQL);
-    if(!a || !b) return null; if(a.indexOf('ERROR')===0 || b.indexOf('ERROR')===0) return null;
-    return a===b;
+    var a = ejecutarReal(userSQL);
+    var b = ejecutarReal(correctaSQL);
+    if(!a || !b) return null;
+    if(a.indexOf('ERROR') === 0 || b.indexOf('ERROR') === 0) return null;
+    return a === b;
   }catch(e){ return null; }
 }
-// Parche SEGURO: si el motor real dice que el resultado es igual, le pasamos la respuesta correcta a tu funcion original. Si no, dejamos que tu funcion decida con norm(). No duplicamos XP ni racha.
+// Envuelve checar con motor real
 function envolverChecar(nombre){
   if(!window[nombre] || window[nombre].__conSQL) return;
-  var orig=window[nombre]; var fn=function(val){
+  var orig = window[nombre];
+  var fn = function(val){
     try{
-      if(compararReal(val||'', (typeof respReal!=='undefined'?respReal:''))===true){ return orig(typeof respReal!=='undefined'?respReal:val); }
+      if(compararReal(val || '', (typeof respReal !== 'undefined' ? respReal : '')) === true){
+        return orig(typeof respReal !== 'undefined' ? respReal : val);
+      }
     }catch(e){}
     return orig(val);
-  }; fn.__conSQL=true; window[nombre]=fn;
-  // Tambien actualiza la referencia global si existe
-  try{ if(nombre==='checar') checar=fn; if(nombre==='checarMision') checarMision=fn; if(nombre==='checarExamen') checarExamen=fn; if(nombre==='checarDiaria') checarDiaria=fn; }catch(e){}
+  };
+  fn.__conSQL = true;
+  window[nombre] = fn;
+  try{
+    if(nombre === 'checar') checar = fn;
+    if(nombre === 'checarMision') checarMision = fn;
+    if(nombre === 'checarExamen') checarExamen = fn;
+    if(nombre === 'checarDiaria') checarDiaria = fn;
+  }catch(e){}
 }
-setTimeout(function(){ envolverChecar('checar'); envolverChecar('checarMision'); envolverChecar('checarExamen'); envolverChecar('checarDiaria'); }, 500);
-
+setTimeout(function(){
+  envolverChecar('checar');
+  envolverChecar('checarMision');
+  envolverChecar('checarExamen');
+  envolverChecar('checarDiaria');
+}, 500);
 // 7. MODO LIBRE
 // DIALECTO ya vive arriba
 var pgReal = null, pgListo = false, pgCargando = false;
 
-// Cambia dialecto y repinta
+/// Cambia dialecto y repinta
 function cambiarDialecto(d){
   if(d === DIALECTO) return;
   if(examenActivo || misionActiva || diariaActiva)
     return alert('🚫 Termina lo que estás haciendo primero.');
   activarDialecto(d, true);
   guardar();
-  if(d === 'postgres' && !pgListo) iniciarPostgres();
+  if(d === 'postgres') iniciarPostgres();
+  else iniciarSQLReal();
 }
 pintarToggleDialecto();
 if(DIALECTO === 'postgres') iniciarPostgres();
+else iniciarSQLReal();
 
 // Carga PGlite y crea tablas
 async function iniciarPostgres(){
@@ -4469,70 +4551,15 @@ async function iniciarPostgres(){
   try{
     var mod = await import('https://cdn.jsdelivr.net/npm/@electric-sql/pglite/dist/index.js');
     pgReal = new mod.PGlite();
-    await crearTablasPostgres(pgReal);
+    await pgReal.exec(generarSQLTablas('postgres').join('\n'));
     pgListo = true;
+    console.log('Postgres listo');
   }catch(e){
     console.error('PGlite no cargó', e);
+    pgReal = null;
   }
   pgCargando = false;
 }
-
-// Crea tablas en Postgres
-async function crearTablasPostgres(pg){
-  await pg.exec(`
-    CREATE TABLE players(id INTEGER PRIMARY KEY, nickname TEXT, level INTEGER, guild TEXT, guild_id INTEGER, referido_id INTEGER, created_at DATE);
-    INSERT INTO players VALUES
-    (1,'Nuevo',20,'Nova',1,NULL,'2024-01-01'),
-    (2,'Pro',15,NULL,NULL,1,'2024-02-01'),
-    (3,'Kai',8,'Kai',3,1,'2024-03-01'),
-    (4,'Luna',22,'Nova',1,1,'2024-01-15'),
-    (5,'Max',NULL,NULL,NULL,NULL,NULL),
-    (6,'Zoe',12,'Rex',2,4,'2024-04-01'),
-    (7,NULL,5,'Nova',1,NULL,'2024-05-01'),
-    (8,'Ana',18,'Nova',1,4,'2023-12-01'),
-    (9,'Ivan',19,'Nova',1,1,'2024-06-01'),
-    (10,'Mia',14,'Rex',2,4,'2024-06-15'),
-    (11,'Leo',9,'Rex',2,6,'2024-07-01'),
-    (12,'Sara',25,'Kai',3,NULL,'2024-07-15'),
-    (13,'Omar',11,'Kai',3,3,'2024-08-01'),
-    (14,'Nina',16,'Dragon',4,8,'2024-08-15'),
-    (15,'Hugo',7,'Dragon',4,NULL,'2024-09-01'),
-    (16,'Eva',21,NULL,NULL,2,'2024-09-15');
-
-    CREATE TABLE matches(id INTEGER PRIMARY KEY, player_id INTEGER, score INTEGER, fecha DATE);
-    INSERT INTO matches VALUES
-    (1,1,100,'2024-01-15'),(2,1,200,'2024-02-15'),(3,3,80,'2024-03-15'),
-    (4,4,200,'2024-01-20'),(5,6,90,'2024-04-20'),(6,1,150,'2024-03-01'),
-    (7,1,120,'2024-04-01'),(8,4,180,'2024-02-20'),(9,4,160,'2024-03-20'),
-    (10,6,110,'2024-05-20'),(11,6,130,'2024-06-20'),(12,3,95,'2024-04-15'),
-    (13,3,105,'2024-05-15'),(14,8,140,'2024-01-10'),(15,8,170,'2024-02-10'),
-    (16,9,60,'2024-06-10'),(17,10,75,'2024-06-25'),(18,2,85,'2024-03-10'),
-    (19,12,190,'2024-07-20'),(20,12,175,'2024-08-20');
-
-    CREATE TABLE guilds(id INTEGER PRIMARY KEY, name TEXT);
-    INSERT INTO guilds VALUES (1,'Nova'),(2,'Rex'),(3,'Kai'),(4,'Dragon'),(5,'Vacio');
-
-    CREATE TABLE warriors(id INTEGER PRIMARY KEY, nickname TEXT, level INTEGER, power INTEGER, guild_id INTEGER);
-    INSERT INTO warriors VALUES
-    (1,'Tanque',10,80,1),(2,'Rex',15,80,2),(3,'Kai',8,40,3),
-    (4,'Luna',22,110,1),(5,'Max',5,NULL,NULL),(6,'Boss',20,100,NULL),
-    (7,'Aria',18,90,1),(8,'Bruno',12,70,2),(9,'Ciro',9,55,3),
-    (10,'Duna',16,85,4),(11,'Enzo',14,65,4),(12,'Fara',20,95,2);
-
-    CREATE TABLE assassins(id INTEGER PRIMARY KEY, nickname TEXT, level INTEGER, mentor_id INTEGER, guild_id INTEGER);
-    INSERT INTO assassins VALUES
-    (1,'Maestro',30,NULL,1),(2,'Sombra',18,1,1),(3,'Novato',5,1,NULL),
-    (4,'Ghost',15,1,2),(5,'Kira',12,1,1),(6,'Ryo',20,4,2),
-    (7,'Yuna',9,4,NULL),(8,'Sable',17,1,3);
-
-    CREATE TABLE gods(id INTEGER PRIMARY KEY, nickname TEXT, level INTEGER);
-    INSERT INTO gods VALUES (1,'Zeus',99),(2,'Hades',95),(3,'Nuevo',50);
-
-    CREATE TABLE champions(id INTEGER PRIMARY KEY, nickname TEXT, level INTEGER);
-    INSERT INTO champions VALUES (1,'Campeon',30),(2,'Leyenda',25),(3,'Nuevo',20),(4,'Luna',22);
-  `);
-}
-
 // Abre modo libre
 function abrirModoLibre(){
   if(DIALECTO === 'postgres'){
