@@ -113,37 +113,40 @@ function comprarTema(){
   alert('🎉 Tema ' + sel + ' desbloqueado y aplicado!');
 }
 // ===== REDENCIÓN =====
-var redencion={activa:false,usada:false,antes:0,pregunta:null};
+var redencion = {activa:false, usada:false, antes:0, pregunta:null};
+// Muestra pregunta de redencion
 function mostrarRedencion(r){
-  if(redencion.usada){racha=0;redencion.usada=false;guardar();return;}
-  redencion.antes=r;
-  redencion.activa=true;
-
-  // CORREGIDO - Solo niveles hasta donde VAS, por progreso, no por hecho
+  if(redencion.usada){ racha = 0; redencion.usada = false; guardar(); return; }
+  redencion.antes = r;
+  redencion.activa = true;
   var todos = (typeof ORDEN_NIVELES !== 'undefined' ? ORDEN_NIVELES : ['intro','distinct','where','combo','paren','in','between','like','alias','math','round','fechas']);
   var idxActual = todos.indexOf(nivelActual);
   if(idxActual === -1) idxActual = 0;
-  var permitidos = todos.slice(0, idxActual + 1);
-
-  var nivelR = permitidos[Math.floor(Math.random()*permitidos.length)];
+  // Solo niveles acreditados en este dialecto, mas el actual
+  var permitidos = todos.slice(0, idxActual + 1).filter(function(n){
+    return n === nivelActual || nivelesHechos.indexOf(n) !== -1;
+  });
+  if(!permitidos.length) permitidos = [nivelActual];
+  var nivelR = permitidos[Math.floor(Math.random() * permitidos.length)];
   var arrCompleto = PASOS_POR_NIVEL[nivelR] || PASOS_POR_NIVEL['intro'];
-
-  // REDENCIÓN SOLO TIPEO, NUNCA TEORÍA
-  var arr = arrCompleto.filter(function(p){ return p.q.indexOf('TEORÍA') === -1; });
-  // Si por algo un nivel no tuviera tipeo, usa el completo para no romper
+  // Solo tipeo, nunca teoria
+  var arr = arrCompleto.filter(function(p){
+    return String(campoDialecto(p.q)).indexOf('TEORÍA') === -1;
+  });
   if(arr.length === 0) arr = arrCompleto;
-
-  redencion.pregunta = arr[Math.floor(Math.random()*arr.length)];
-
-  el('redencionPregunta').innerHTML = 'Perdiste tu racha de '+r+' - ['+nivelR.toUpperCase()+'] Contesta para quedarte en '+Math.floor(r/2)+': '+redencion.pregunta.q;
-  el('redencionInput').value='';
-  el('redencionBox').style.display='block';
+  var paso = arr[Math.floor(Math.random() * arr.length)];
+  redencion.pregunta = { q: campoDialecto(paso.q), r: campoDialecto(paso.r) };
+  el('redencionPregunta').innerHTML = 'Perdiste tu racha de ' + r + ' - [' + nivelR.toUpperCase() + '] Contesta para quedarte en ' + Math.floor(r/2) + ': ' + redencion.pregunta.q;
+  el('redencionInput').value = '';
+  el('redencionBox').style.display = 'block';
   el('redencionInput').focus();
-  el('redencionInput').onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();responderRedencion();}};
+  el('redencionInput').onkeydown = function(e){
+    if(e.key === 'Enter'){ e.preventDefault(); responderRedencion(); }
+  };
 }
 // Revisa respuesta de redencion
 function responderRedencion(){
-  var ok = norm(el('redencionInput').value) === norm(redencion.pregunta.r);
+  var ok = normJoin(el('redencionInput').value) === normJoin(redencion.pregunta.r);
   el('redencionBox').style.display = 'none';
   redencion.activa = false;
   redencion.usada = true;
@@ -170,6 +173,7 @@ function cerrarRedencion(){
   guardar();
   actualizarBurbujaRacha();
 }
+// Fin Redencion
 
 // Busca elemento por id
 function el(i){ return document.getElementById(i); }
@@ -179,15 +183,15 @@ function lsGet(k,d){ try{ var v = localStorage.getItem(k); return v === null ? d
 function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
 var xp = +lsGet('xp_sqljourney','0') || 0, racha = +lsGet('racha_sqljourney','0') || 0;
 var nivelesCompletados = +lsGet('nivelesCompletados_sqljourney','0') || 0, examenesPasados = +lsGet('examenesPasados_sqljourney','0') || 0;
-// Niveles acreditados del dialecto activo. Los iguales se comparten,
-// los de NIVELES_QUE_CAMBIAN se acreditan por separado en cada dialecto.
-var nivelesHechos = nivelesHechosPorDialecto[DIALECTO];
+// Limpia niveles por dialecto
 ['sqlite','postgres'].forEach(function(d){
   if(!Array.isArray(nivelesHechosPorDialecto[d])) nivelesHechosPorDialecto[d] = [];
   nivelesHechosPorDialecto[d] = nivelesHechosPorDialecto[d].filter(function(k, i, arr){
     return ORDEN_NIVELES.indexOf(k) !== -1 && arr.indexOf(k) === i;
   });
 });
+// Niveles acreditados del dialecto activo
+var nivelesHechos = nivelesHechosPorDialecto[DIALECTO];
 // Migracion: si todavia no hay cajones por dialecto, lo guardado era de SQLite
 if(!nivelesHechosPorDialecto.sqlite.length && !nivelesHechosPorDialecto.postgres.length){
   try{ nivelesHechosPorDialecto.sqlite = JSON.parse(lsGet('levelsDone_sqljourney','[]')) || []; }catch(e){ nivelesHechosPorDialecto.sqlite = []; }
@@ -613,7 +617,7 @@ var MISIONES=[
 {q:'Saca todo donde level BETWEEN 1 AND 10. Tipea:',r:'SELECT * FROM players WHERE level BETWEEN 1 AND 10',usa:['BETWEEN']},
 {q:'Saca todo donde level NOT BETWEEN 10 AND 20. Tipea:',r:'SELECT * FROM players WHERE level NOT BETWEEN 10 AND 20',usa:['BETWEEN','NOT']},
 {q:'Saca nickname donde level BETWEEN 10 AND 20. Tipea:',r:'SELECT nickname FROM players WHERE level BETWEEN 10 AND 20',usa:['BETWEEN']},
-{q:'Saca todo donde power BETWEEN 50 AND 100. Tipea:',r:'SELECT * FROM players WHERE power BETWEEN 50 AND 100',usa:['BETWEEN']},
+{q:'Saca todo de warriors donde power BETWEEN 50 AND 100. Tipea:',r:'SELECT * FROM warriors WHERE power BETWEEN 50 AND 100',usa:['BETWEEN']},
 {q:"Saca todo donde level BETWEEN 10 AND 20 AND guild = 'Nova'. Tipea:",r:"SELECT * FROM players WHERE level BETWEEN 10 AND 20 AND guild = 'Nova'",usa:['BETWEEN','AND']},
 {q:'Saca todo donde level BETWEEN 10 AND 20 OR level = 30. Tipea:',r:'SELECT * FROM players WHERE level BETWEEN 10 AND 20 OR level = 30',usa:['BETWEEN','OR']},
 {q:'Saca todo donde level BETWEEN 10 AND 20 ORDER BY level ASC. Tipea:',r:'SELECT * FROM players WHERE level BETWEEN 10 AND 20 ORDER BY level ASC',usa:['BETWEEN','ORDER BY']},
@@ -645,7 +649,7 @@ var MISIONES=[
 {q:"Saca todo donde nickname IN ('Nova','Rex') AND nickname LIKE 'N%'. Tipea:",r:"SELECT * FROM players WHERE nickname IN ('Nova', 'Rex') AND nickname LIKE 'N%'",usa:['IN','LIKE']},
 {q:"Saca todo donde nickname IN ('Nova','Rex') AND level BETWEEN 10 AND 20. Tipea:",r:"SELECT * FROM players WHERE nickname IN ('Nova', 'Rex') AND level BETWEEN 10 AND 20",usa:['IN','BETWEEN']},
 {q:"Saca nickname AS alias donde nickname IN ('Nova','Rex'). Tipea:",r:"SELECT nickname AS alias FROM players WHERE nickname IN ('Nova', 'Rex')",usa:['AS','IN']},
-{q:"Saca todo donde guild IN ('Nova','Rex','Kai') AND power > 50. Tipea:",r:"SELECT * FROM players WHERE guild IN ('Nova', 'Rex', 'Kai') AND power > 50",usa:['IN','WHERE']},
+{q:"Saca todo de warriors donde guild IN ('Nova','Rex','Kai') AND power > 50. Tipea:",r:"SELECT * FROM warriors WHERE guild IN ('Nova', 'Rex', 'Kai') AND power > 50",usa:['IN','WHERE']},
 {q:"Saca guild, COUNT(*) donde nickname IN ('Nova','Rex','Kai') GROUP BY guild. Tipea:",r:"SELECT guild, COUNT(*) FROM players WHERE nickname IN ('Nova', 'Rex', 'Kai') GROUP BY guild",usa:['IN','GROUP BY']},
 {q:"Saca guild, COUNT(*) donde guild IN ('Nova','Rex') GROUP BY guild HAVING COUNT(*) > 1. Tipea:",r:"SELECT guild, COUNT(*) FROM players WHERE guild IN ('Nova', 'Rex') GROUP BY guild HAVING COUNT(*) > 1",usa:['IN','GROUP BY','HAVING']},
 {q:"Saca todo donde nickname IN (SELECT nickname FROM champions). Tipea:",r:'SELECT * FROM players WHERE nickname IN (SELECT nickname FROM champions)',usa:['IN','SUBQUERY']},
@@ -707,7 +711,7 @@ var MISIONES=[
 {q:'RIGHT JOIN players con matches. Tipea:',r:'SELECT players.nickname, matches.score FROM players RIGHT JOIN matches ON players.id = matches.player_id',usa:['RIGHT JOIN']},
 {q:'FULL JOIN simulado con LEFT + UNION. Tipea:',r:'SELECT players.nickname, matches.score FROM players LEFT JOIN matches ON players.id = matches.player_id UNION SELECT players.nickname, matches.score FROM players RIGHT JOIN matches ON players.id = matches.player_id',usa:['LEFT JOIN','UNION']},
 {q:'LEFT JOIN y saca COALESCE(score, 0). Tipea:',r:'SELECT players.nickname, COALESCE(matches.score, 0) FROM players LEFT JOIN matches ON players.id = matches.player_id',usa:['LEFT JOIN','COALESCE']},
-{q:'LEFT JOIN y saca IFNULL(score, 0). Tipea:',r:'SELECT players.nickname, IFNULL(matches.score, 0) FROM players LEFT JOIN matches ON players.id = matches.player_id',usa:['LEFT JOIN']},
+{q:{sqlite:'LEFT JOIN y saca IFNULL(score, 0). Tipea:',postgres:'LEFT JOIN y saca COALESCE(score, 0), porque IFNULL no existe en Postgres. Tipea:'},r:{sqlite:'SELECT players.nickname, IFNULL(matches.score, 0) FROM players LEFT JOIN matches ON players.id = matches.player_id',postgres:'SELECT players.nickname, COALESCE(matches.score, 0) FROM players LEFT JOIN matches ON players.id = matches.player_id'},usa:['LEFT JOIN']},
 {q:"LEFT JOIN y filtra guild Nova. Tipea:",r:"SELECT players.nickname, matches.score FROM players LEFT JOIN matches ON players.id = matches.player_id WHERE players.guild = 'Nova'",usa:['LEFT JOIN','WHERE']},
 {q:'LEFT JOIN y saca DISTINCT nickname. Tipea:',r:'SELECT DISTINCT players.nickname FROM players LEFT JOIN matches ON players.id = matches.player_id',usa:['LEFT JOIN','DISTINCT']},
 {q:'LEFT JOIN y saca top 5. Tipea:',r:'SELECT players.nickname, matches.score FROM players LEFT JOIN matches ON players.id = matches.player_id LIMIT 5',usa:['LEFT JOIN','LIMIT']},
@@ -729,11 +733,11 @@ var MISIONES=[
 {q:'Pega nickname con alias UNION. Tipea:',r:'SELECT nickname AS nombre FROM gods UNION SELECT nickname AS nombre FROM champions',usa:['UNION','AS']},
 {q:'INTERSECT: nickname en players y champions. Tipea:',r:'SELECT nickname FROM players INTERSECT SELECT nickname FROM champions',usa:['INTERSECT']},
 {q:'EXCEPT: nickname en players pero no en champions. Tipea:',r:'SELECT nickname FROM players EXCEPT SELECT nickname FROM champions',usa:['EXCEPT']},
-{q:'UNION con COUNT. Tipea:',r:'SELECT COUNT(*) FROM (SELECT nickname FROM gods UNION SELECT nickname FROM champions)',usa:['UNION','COUNT']},
+{q:'UNION con COUNT, subconsulta con alias todos. Tipea:',r:'SELECT COUNT(*) FROM (SELECT nickname FROM gods UNION SELECT nickname FROM champions) AS todos',usa:['UNION','COUNT']},
 {q:'Pega level de players y warriors UNION. Tipea:',r:'SELECT level FROM players UNION SELECT level FROM warriors',usa:['UNION']},
 {q:'Pega nickname UNION con DISTINCT implicito. Tipea:',r:'SELECT DISTINCT nickname FROM gods UNION SELECT DISTINCT nickname FROM champions',usa:['UNION','DISTINCT']},
 {q:"Pega nickname UNION ALL y filtra LIKE N%. Tipea:",r:"SELECT nickname FROM gods WHERE nickname LIKE 'N%' UNION ALL SELECT nickname FROM champions WHERE nickname LIKE 'N%'",usa:['UNION ALL','LIKE']},
-{q:'Pega nickname de gods UNION y saca COUNT por nombre. Tipea:',r:'SELECT nickname, COUNT(*) FROM (SELECT nickname FROM gods UNION ALL SELECT nickname FROM champions) GROUP BY nickname',usa:['UNION ALL','GROUP BY']},
+{q:'Pega nickname de gods UNION y saca COUNT por nombre, subconsulta con alias todos. Tipea:',r:'SELECT nickname, COUNT(*) FROM (SELECT nickname FROM gods UNION ALL SELECT nickname FROM champions) AS todos GROUP BY nickname',usa:['UNION ALL','GROUP BY']},
 {q:'UNION de guilds ordenado DESC. Tipea:',r:'SELECT guild FROM players UNION SELECT guild FROM warriors ORDER BY guild DESC',usa:['UNION','ORDER BY']},
 {q:'UNION de nickname y guild. Tipea:',r:'SELECT nickname FROM players UNION SELECT guild FROM warriors',usa:['UNION']},
 {q:"Pega nickname UNION con WHERE IN. Tipea:",r:"SELECT nickname FROM gods WHERE nickname IN ('Nova','Rex') UNION SELECT nickname FROM champions WHERE nickname IN ('Nova','Rex')",usa:['UNION','IN']},
@@ -746,9 +750,9 @@ var MISIONES=[
 {q:'Saca assassin, mentor y level del mentor. Tipea:',r:'SELECT a.nickname AS assassin, b.nickname AS mentor, b.level FROM assassins a JOIN assassins b ON a.mentor_id = b.id',usa:['AUTOJOIN']},
 {q:'Saca assassin donde mentor level > 20. Tipea:',r:'SELECT a.nickname AS assassin, b.nickname AS mentor FROM assassins a JOIN assassins b ON a.mentor_id = b.id WHERE b.level > 20',usa:['AUTOJOIN','WHERE']},
 {q:'Saca assassin ORDER BY assassin ASC. Tipea:',r:'SELECT a.nickname AS assassin, b.nickname AS mentor FROM assassins a JOIN assassins b ON a.mentor_id = b.id ORDER BY assassin ASC',usa:['AUTOJOIN','ORDER BY']},
-{q:'Saca employees y manager de employees. Tipea:',r:'SELECT a.nickname AS employee, b.nickname AS manager FROM employees a JOIN employees b ON a.manager_id = b.id',usa:['AUTOJOIN']},
+{q:'Saca assassin y mentor con INNER JOIN escrito completo. Tipea:',r:'SELECT a.nickname AS assassin, b.nickname AS mentor FROM assassins a INNER JOIN assassins b ON a.mentor_id = b.id',usa:['AUTOJOIN']},
 {q:'Saca players y su referido. Tipea:',r:'SELECT a.nickname AS player, b.nickname AS referido FROM players a JOIN players b ON a.referido_id = b.id',usa:['AUTOJOIN']},
-{q:'Saca categorias y su padre. Tipea:',r:'SELECT a.name AS categoria, b.name AS padre FROM categories a JOIN categories b ON a.parent_id = b.id',usa:['AUTOJOIN']},
+{q:'Saca players y su referido con LEFT JOIN. Tipea:',r:'SELECT a.nickname AS player, b.nickname AS referido FROM players a LEFT JOIN players b ON a.referido_id = b.id',usa:['AUTOJOIN','LEFT JOIN']},
 {q:'Saca assassin y mentor donde assassin level > mentor level. Tipea:',r:'SELECT a.nickname AS assassin, b.nickname AS mentor FROM assassins a JOIN assassins b ON a.mentor_id = b.id WHERE a.level > b.level',usa:['AUTOJOIN','WHERE']},
 {q:'Saca assassin y mentor donde mismo guild. Tipea:',r:'SELECT a.nickname AS assassin, b.nickname AS mentor FROM assassins a JOIN assassins b ON a.mentor_id = b.id WHERE a.guild = b.guild',usa:['AUTOJOIN','WHERE']},
 {q:'Saca COUNT de aprendices por mentor. Tipea:',r:'SELECT b.nickname AS mentor, COUNT(*) FROM assassins a JOIN assassins b ON a.mentor_id = b.id GROUP BY b.nickname',usa:['AUTOJOIN','GROUP BY']},
@@ -793,7 +797,7 @@ var MISIONES=[
 {q:'Saca guild, COUNT(*) donde power > 50 GROUP BY guild HAVING COUNT(*) > 1. Tipea:',r:'SELECT guild, COUNT(*) FROM warriors WHERE power > 50 GROUP BY guild HAVING COUNT(*) > 1',usa:['WHERE','GROUP BY','HAVING']},
 {q:'Saca guild, COUNT(*) GROUP BY guild ORDER BY COUNT(*) ASC. Tipea:',r:'SELECT guild, COUNT(*) FROM warriors GROUP BY guild ORDER BY COUNT(*) ASC',usa:['GROUP BY','ORDER BY']},
 {q:'Saca guild, COUNT(*) GROUP BY guild ORDER BY COUNT(*) DESC LIMIT 3. Tipea:',r:'SELECT guild, COUNT(*) FROM warriors GROUP BY guild ORDER BY COUNT(*) DESC LIMIT 3',usa:['GROUP BY','ORDER BY','LIMIT']},
-{q:'Saca guild, COUNT(*) AS total GROUP BY guild HAVING total > 2. Tipea:',r:'SELECT guild, COUNT(*) AS total FROM warriors GROUP BY guild HAVING total > 2',usa:['GROUP BY','HAVING']},
+{q:{sqlite:'Saca guild, COUNT(*) AS total GROUP BY guild HAVING total > 2. Tipea:',postgres:'Saca guild, COUNT(*) AS total GROUP BY guild HAVING COUNT(*) > 2, sin usar el alias. Tipea:'},r:{sqlite:'SELECT guild, COUNT(*) AS total FROM warriors GROUP BY guild HAVING total > 2',postgres:'SELECT guild, COUNT(*) AS total FROM warriors GROUP BY guild HAVING COUNT(*) > 2'},usa:['GROUP BY','HAVING']},
 {q:'Saca guild, COUNT(DISTINCT nickname) GROUP BY guild HAVING COUNT(DISTINCT nickname) > 2. Tipea:',r:'SELECT guild, COUNT(DISTINCT nickname) FROM warriors GROUP BY guild HAVING COUNT(DISTINCT nickname) > 2',usa:['GROUP BY','HAVING','DISTINCT']},
 {q:'Saca guild, AVG(power) GROUP BY guild ORDER BY AVG(power) DESC. Tipea:',r:'SELECT guild, AVG(power) FROM warriors GROUP BY guild ORDER BY AVG(power) DESC',usa:['GROUP BY','ORDER BY','AVG']},
 {q:'Saca guild, SUM(power) GROUP BY guild ORDER BY SUM(power) DESC. Tipea:',r:'SELECT guild, SUM(power) FROM warriors GROUP BY guild ORDER BY SUM(power) DESC',usa:['GROUP BY','ORDER BY','SUM']},
@@ -815,8 +819,8 @@ var MISIONES=[
 {q:"Saca guild, COUNT(*) donde guild IN ('Nova','Rex') GROUP BY guild HAVING COUNT(*) > 1 ORDER BY COUNT(*) DESC. Tipea:",r:"SELECT guild, COUNT(*) FROM warriors WHERE guild IN ('Nova', 'Rex') GROUP BY guild HAVING COUNT(*) > 1 ORDER BY COUNT(*) DESC",usa:['WHERE','GROUP BY','HAVING','ORDER BY','IN']},
 {q:'Saca guild, COUNT(*) donde power BETWEEN 50 AND 100 GROUP BY guild HAVING COUNT(*) > 1 ORDER BY COUNT(*) DESC. Tipea:',r:'SELECT guild, COUNT(*) FROM warriors WHERE power BETWEEN 50 AND 100 GROUP BY guild HAVING COUNT(*) > 1 ORDER BY COUNT(*) DESC',usa:['WHERE','GROUP BY','HAVING','ORDER BY','BETWEEN']},
 {q:'Saca guild, COUNT(*) GROUP BY guild HAVING COUNT(*) > 1 ORDER BY COUNT(*) ASC LIMIT 5. Tipea:',r:'SELECT guild, COUNT(*) FROM warriors GROUP BY guild HAVING COUNT(*) > 1 ORDER BY COUNT(*) ASC LIMIT 5',usa:['GROUP BY','HAVING','ORDER BY','LIMIT']},
-{q:'Saca guild, COUNT(*) AS total GROUP BY guild HAVING total > 2 ORDER BY total DESC. Tipea:',r:'SELECT guild, COUNT(*) AS total FROM warriors GROUP BY guild HAVING total > 2 ORDER BY total DESC',usa:['GROUP BY','HAVING','ORDER BY','AS']},
-{q:'Saca guild, AVG(power) AS prom GROUP BY guild HAVING prom > 60 ORDER BY prom DESC. Tipea:',r:'SELECT guild, AVG(power) AS prom FROM warriors GROUP BY guild HAVING prom > 60 ORDER BY prom DESC',usa:['GROUP BY','HAVING','ORDER BY','AS','AVG']},
+{q:{sqlite:'Saca guild, COUNT(*) AS total GROUP BY guild HAVING total > 2 ORDER BY total DESC. Tipea:',postgres:'Saca guild, COUNT(*) AS total GROUP BY guild HAVING COUNT(*) > 2 ORDER BY total DESC, sin alias en HAVING. Tipea:'},r:{sqlite:'SELECT guild, COUNT(*) AS total FROM warriors GROUP BY guild HAVING total > 2 ORDER BY total DESC',postgres:'SELECT guild, COUNT(*) AS total FROM warriors GROUP BY guild HAVING COUNT(*) > 2 ORDER BY total DESC'},usa:['GROUP BY','HAVING','ORDER BY','AS']},
+{q:{sqlite:'Saca guild, AVG(power) AS prom GROUP BY guild HAVING prom > 60 ORDER BY prom DESC. Tipea:',postgres:'Saca guild, AVG(power) AS prom GROUP BY guild HAVING AVG(power) > 60 ORDER BY prom DESC, sin alias en HAVING. Tipea:'},r:{sqlite:'SELECT guild, AVG(power) AS prom FROM warriors GROUP BY guild HAVING prom > 60 ORDER BY prom DESC',postgres:'SELECT guild, AVG(power) AS prom FROM warriors GROUP BY guild HAVING AVG(power) > 60 ORDER BY prom DESC'},usa:['GROUP BY','HAVING','ORDER BY','AS','AVG']},
 {q:'Saca guild, COUNT(*) con JOIN players-matches GROUP BY guild HAVING COUNT(*) > 5 ORDER BY COUNT(*) DESC. Tipea:',r:'SELECT players.guild, COUNT(*) FROM players INNER JOIN matches ON players.id = matches.player_id GROUP BY players.guild HAVING COUNT(*) > 5 ORDER BY COUNT(*) DESC',usa:['INNER JOIN','GROUP BY','HAVING','ORDER BY']},
 {q:'Saca guild, SUM(score) con JOIN GROUP BY guild HAVING SUM(score) > 500 ORDER BY SUM(score) DESC. Tipea:',r:'SELECT players.guild, SUM(matches.score) FROM players INNER JOIN matches ON players.id = matches.player_id GROUP BY players.guild HAVING SUM(matches.score) > 500 ORDER BY SUM(matches.score) DESC',usa:['INNER JOIN','GROUP BY','HAVING','ORDER BY']},
 {q:'Saca guild, COUNT(*) donde power > 50 AND level > 10 GROUP BY guild HAVING COUNT(*) > 1 ORDER BY COUNT(*) DESC. Tipea:',r:'SELECT guild, COUNT(*) FROM warriors WHERE power > 50 AND level > 10 GROUP BY guild HAVING COUNT(*) > 1 ORDER BY COUNT(*) DESC',usa:['WHERE','GROUP BY','HAVING','ORDER BY']},
@@ -846,38 +850,75 @@ var MISIONES=[
 {q:'Saca DISTINCT guild, COUNT(*) GROUP BY guild. Tipea:',r:'SELECT DISTINCT guild, COUNT(*) FROM warriors GROUP BY guild',usa:['DISTINCT','GROUP BY']},
 {q:'Saca DISTINCT guild GROUP BY guild HAVING COUNT(*) > 1 ORDER BY guild ASC. Tipea:',r:'SELECT DISTINCT guild FROM warriors GROUP BY guild HAVING COUNT(*) > 1 ORDER BY guild ASC',usa:['DISTINCT','GROUP BY','HAVING','ORDER BY']},
 {q:'Saca DISTINCT guild UNION DISTINCT guild. Tipea:',r:'SELECT DISTINCT guild FROM players UNION SELECT DISTINCT guild FROM warriors',usa:['DISTINCT','UNION']},
-{q:'Saca DISTINCT guild ORDER BY guild ASC, COUNT(*) DESC. Tipea:',r:'SELECT DISTINCT guild FROM warriors ORDER BY guild ASC',usa:['DISTINCT','ORDER BY']},
+{q:'Saca DISTINCT guild ORDER BY guild ASC. Tipea:',r:'SELECT DISTINCT guild FROM warriors ORDER BY guild ASC',usa:['DISTINCT','ORDER BY']},
 {q:'BOSS FINAL: Saca DISTINCT guild de warriors donde power > 50 ORDER BY guild ASC LIMIT 10. Tipea:',r:'SELECT DISTINCT guild FROM warriors WHERE power > 50 ORDER BY guild ASC LIMIT 10',usa:['DISTINCT','WHERE','ORDER BY','LIMIT']}]},
 ];
 var misionPaso = 0, misionScore = 0;
 
 // Muestra estado de misiones
-function mostrarMisionBox(){var mb=el('misionBox'); if(!mb) return; mb.style.display='block';var hechas=misionesHechas.length;var total=MISIONES.length;if(nivelesCompletados<10){mb.innerHTML='🎯 MISIONES 🔒 - Se desbloquean en Nivel 10. Llevas '+nivelesCompletados+'/10 niveles. Misiones: '+hechas+'/'+total;}else if(nivelesCompletados<15){mb.innerHTML='🎯 MISIONES - RECLUTA DESBLOQUEADO ✅ (5/5) - GREMIO en Nivel 15 - Misiones: '+hechas+'/'+total;}else if(nivelesCompletados<18){mb.innerHTML='🎯 MISIONES - RECLUTA + GREMIO DESBLOQUEADOS ✅ - JEFE FINAL en Nivel 18 - Misiones: '+hechas+'/'+total;}else{mb.innerHTML='🎯 MISIONES - TODO DESBLOQUEADO 🔥 - Misiones: '+hechas+'/'+total;}}
-
-// Abre lista de misiones
-function abrirMisiones(){if(examenActivo||misionActiva||diariaActiva) return alert('Termina lo que estas haciendo primero.');var html='<div style="text-align:left;line-height:1.8">';MISIONES.forEach(function(m,i){var desbloq=nivelesCompletados>=m.unlock;var hecha=misionesHechas.includes(m.id);html+='<div style="border:1px solid '+(hecha?'#00ff9d':desbloq?'#ffe600':'#333')+';padding:10px;margin:8px 0;background:#000"><b>'+(hecha?'✅ ':desbloq?'▶ ':'🔒 ')+m.titulo+' - 20 PASOS</b><br><span style="color:#ccc;font-size:12px">'+m.historia+'</span><br><button class="btnMision" '+(desbloq?'onclick="iniciarMision('+i+')"':'disabled')+'>'+(hecha?'REPETIR':'JUGAR')+' - '+(desbloq?'DESBLOQUEADO':'NIVEL '+m.unlock)+'</button></div>';});html+='<button class="btn" onclick="siguiente()">VOLVER A NIVELES</button></div>';el('tema').textContent='🎯 MISIONES - '+misionesHechas.length+'/'+MISIONES.length;el('pregunta').innerHTML='Elige tu mision. Son casos de vida real, tipo entrevista, pero con skin de juego. Cada una tiene 20 pasos.';el('opciones').innerHTML=html;el('msg').textContent='';}
-
-// Muestra paso actual misión
-function mostrarPasoMision(){
-  var m=MISIONES[misionIdx];
-  var paso=m.pasos[misionPaso];
-  el('tema').textContent='🎯 MISION '+m.tier+' - '+m.titulo+' - PASO '+(misionPaso+1)+'/20 - Aciertos: '+misionScore;
-  el('pregunta').innerHTML=m.historia+'<br><br><b>PASO '+(misionPaso+1)+'/20:</b><br>'+paso.q;
-  el('esquemaBox').style.display='block';
-  // Limpia caja Python de HTML
-  if(el('pythonBox')) el('pythonBox').style.display='none';
-  resp=paso.r; respReal=paso.r; modo='type';
-  window._lastOpts=null; renderOpciones(false);
-  el('msg').innerHTML='';
+function mostrarMisionBox(){
+  var mb = el('misionBox');
+  if(!mb) return;
+  mb.style.display = 'block';
+  var hechas = misionesHechas.length;
+  var total = MISIONES.length;
+  if(nivelesCompletados < 10){
+    mb.innerHTML = '🎯 MISIONES 🔒 - Se desbloquean en Nivel 10. Llevas ' + nivelesCompletados + '/10 niveles. Misiones: ' + hechas + '/' + total;
+  } else if(nivelesCompletados < 15){
+    mb.innerHTML = '🎯 MISIONES - RECLUTA DESBLOQUEADO ✅ (5/5) - GREMIO en Nivel 15 - Misiones: ' + hechas + '/' + total;
+  } else if(nivelesCompletados < 18){
+    mb.innerHTML = '🎯 MISIONES - RECLUTA + GREMIO DESBLOQUEADOS ✅ - JEFE FINAL en Nivel 18 - Misiones: ' + hechas + '/' + total;
+  } else {
+    mb.innerHTML = '🎯 MISIONES - TODO DESBLOQUEADO 🔥 - Misiones: ' + hechas + '/' + total;
+  }
 }
-
-// Inicia misión seleccionada
-function iniciarMision(i){var m=MISIONES[i];if(nivelesCompletados<m.unlock) return alert('🔒 Necesitas Nivel '+m.unlock+'. Llevas '+nivelesCompletados+'.');misionActiva=true; misionIdx=i; misionActual=m;misionPaso=0; misionScore=0; respondido=false;mostrarPasoMision();}
-
-// Revisa respuesta de misión
+// Abre lista de misiones
+function abrirMisiones(){
+  if(examenActivo || misionActiva || diariaActiva) return alert('Termina lo que estas haciendo primero.');
+  var html = '<div style="text-align:left;line-height:1.8">';
+  MISIONES.forEach(function(m,i){
+    var desbloq = nivelesCompletados >= m.unlock;
+    var hecha = misionesHechas.includes(m.id);
+    html += '<div style="border:1px solid ' + (hecha ? '#00ff9d' : desbloq ? '#ffe600' : '#333') + ';padding:10px;margin:8px 0;background:#000"><b>' + (hecha ? '✅ ' : desbloq ? '▶ ' : '🔒 ') + m.titulo + ' - 20 PASOS</b><br><span style="color:#ccc;font-size:12px">' + m.historia + '</span><br><button class="btnMision" ' + (desbloq ? 'onclick="iniciarMision(' + i + ')"' : 'disabled') + '>' + (hecha ? 'REPETIR' : 'JUGAR') + ' - ' + (desbloq ? 'DESBLOQUEADO' : 'NIVEL ' + m.unlock) + '</button></div>';
+  });
+  html += '<button class="btn" onclick="siguiente()">VOLVER A NIVELES</button></div>';
+  el('tema').textContent = '🎯 MISIONES - ' + misionesHechas.length + '/' + MISIONES.length;
+  el('pregunta').innerHTML = 'Elige tu mision. Son casos de vida real, tipo entrevista, pero con skin de juego. Cada una tiene 20 pasos.';
+  el('opciones').innerHTML = html;
+  el('msg').textContent = '';
+}
+// Muestra paso actual mision
+function mostrarPasoMision(){
+  var m = MISIONES[misionIdx];
+  var paso = m.pasos[misionPaso];
+  el('tema').textContent = '🎯 MISION ' + m.tier + ' - ' + m.titulo + ' - PASO ' + (misionPaso+1) + '/20 - Aciertos: ' + misionScore;
+  el('pregunta').innerHTML = m.historia + '<br><br><b>PASO ' + (misionPaso+1) + '/20:</b><br>' + campoDialecto(paso.q);
+  el('esquemaBox').style.display = 'block';
+  if(el('pythonBox')) el('pythonBox').style.display = 'none';
+  resp = campoDialecto(paso.r);
+  respReal = campoDialecto(paso.r);
+  modo = 'type';
+  window._lastOpts = null;
+  renderOpciones(false);
+  el('msg').innerHTML = '';
+}
+// Inicia mision seleccionada
+function iniciarMision(i){
+  var m = MISIONES[i];
+  if(nivelesCompletados < m.unlock)
+    return alert('🔒 Necesitas Nivel ' + m.unlock + '. Llevas ' + nivelesCompletados + '.');
+  misionActiva = true;
+  misionIdx = i;
+  misionActual = m;
+  misionPaso = 0;
+  misionScore = 0;
+  respondido = false;
+  mostrarPasoMision();
+}
+// Revisa respuesta de mision
 function checarMision(val){
   if(respondido) return;
-  var ok = norm(val || '') === norm(respReal);
+  var ok = normJoin(val || '') === normJoin(respReal);
   respondido = true;
   if(ok){
     misionScore++;
@@ -885,12 +926,12 @@ function checarMision(val){
     sonidoGamer('mario');
     setTimeout(function(){ if(respondido) intentarSiguiente(); }, 900);
   } else {
-    el('msg').innerHTML = '<span class="bad">❌ NO JALO en paso ' + (misionPaso+1) + ' - Correcta era:<br><code>' + respReal + '</code></span>';
+    el('msg').innerHTML = '<span class="bad">❌ NO JALO en paso ' + (misionPaso+1) + ' - Correcta era:<br><code>' + String(respReal).replace(/</g,'&lt;') + '</code></span>';
     sonidoGamer('mal');
   }
-  // Muestra Python en caja HTML
   actualizarPythonBox();
 }
+// Avanza paso de mision
 function siguientePasoMision(){
   if(!misionActiva) return;
   misionPaso++;
@@ -1108,13 +1149,12 @@ function construirDiaria(){
   var escenariosHoy = pool.slice(0,3);
   var escenario = escenariosHoy[diariaEsReRoll ? diariaReRolls : 0];
   var seed = seedDia + escenario * 17 + (diariaEsReRoll ? diariaReRolls * 7 : 0);
-  // Pares seguros segun tu tabla real: [guild, nivelMinimo, letra]
-  // guild1: Nuevo 20, Luna 22, NULL 5, Ana 18 - guild2: Zoe 12 - guild3: Kai 8
   var paresSeguros = [[1,10,'A'],[1,15,'L'],[1,20,'N'],[2,10,'Z'],[2,12,'Z'],[3,5,'K'],[3,8,'K']];
   var par = paresSeguros[seed % paresSeguros.length];
   var guild = par[0], minNivel = par[1], letra = par[2];
   // Revisa si nivel hecho
   function tiene(n){ return hechos.includes(n); }
+  var esPg = DIALECTO === 'postgres';
   var historias = [
     {nombre:'TORNEO', ver:'Eres el admin del torneo. Primero ve todos los jugadores.'},
     {nombre:'AUDITORÍA', ver:'El jefe quiere auditar la base. Primero ve todos los jugadores.'},
@@ -1124,7 +1164,6 @@ function construirDiaria(){
     {nombre:'REPORTE PARA EL JEFE', ver:'El jefe pidió un reporte urgente. Primero ve todos los jugadores.'}
   ];
   var h = historias[escenario];
-  // Un paso por cada nivel, todos con filas seguras en tu tabla real
   var pasosNivel = {
     distinct: {q:'En players, ¿qué guild_id hay? Sin repetidos.', r:'SELECT DISTINCT guild_id FROM players;'},
     where: {q:'Filtra los del guild ' + guild + '.', r:'SELECT * FROM players WHERE guild_id = ' + guild + ';'},
@@ -1132,18 +1171,26 @@ function construirDiaria(){
     paren: {q:'Trae a los del guild 1 con nivel 15 o más, O a los del guild 2. Usa paréntesis.', r:'SELECT * FROM players WHERE (guild_id = 1 AND level >= 15) OR guild_id = 2;'},
     in: {q:'Trae a los de los guilds 1 y 3 usando IN.', r:'SELECT * FROM players WHERE guild_id IN (1, 3);'},
     between: {q:'Trae a los de nivel entre 10 y 20 usando BETWEEN.', r:'SELECT * FROM players WHERE level BETWEEN 10 AND 20;'},
-    like: {q:'Busca a los del guild ' + guild + ' cuyo nickname empieza con ' + letra + '.', r:"SELECT * FROM players WHERE guild_id = " + guild + " AND nickname LIKE '" + letra + "%';"},
+    like: esPg
+      ? {q:'Busca a los del guild ' + guild + ' cuyo nickname empieza con ' + letra.toLowerCase() + ' sin importar mayúsculas, con ILIKE.', r:"SELECT * FROM players WHERE guild_id = " + guild + " AND nickname ILIKE '" + letra.toLowerCase() + "%';"}
+      : {q:'Busca a los del guild ' + guild + ' cuyo nickname empieza con ' + letra + '.', r:"SELECT * FROM players WHERE guild_id = " + guild + " AND nickname LIKE '" + letra + "%';"},
     alias: {q:'Muestra nickname como jugador y level como nivel, para el cartel.', r:'SELECT nickname AS jugador, level AS nivel FROM players;'},
     math: {q:'Muestra nickname y el nivel con bono: level + 5 como nivel_bono.', r:'SELECT nickname, level + 5 AS nivel_bono FROM players;'},
     round: {q:'Muestra nickname y ROUND(level * 1.5) como poder.', r:'SELECT nickname, ROUND(level * 1.5) AS poder FROM players;'},
-    fechas: {q:"Trae a los creados desde el 2024-01-01. Filtra created_at >= '2024-01-01'.", r:"SELECT * FROM players WHERE created_at >= '2024-01-01';"},
+    fechas: esPg
+      ? {q:'Trae a los creados en 2024 con EXTRACT(YEAR FROM created_at) = 2024.', r:'SELECT * FROM players WHERE EXTRACT(YEAR FROM created_at) = 2024;'}
+      : {q:"Trae a los creados en 2024 con strftime('%Y', created_at) = '2024'.", r:"SELECT * FROM players WHERE strftime('%Y', created_at) = '2024';"},
     orderby: {q:'Ordena el guild ' + guild + ' de mayor a menor nivel.', r:'SELECT * FROM players WHERE guild_id = ' + guild + ' ORDER BY level DESC;'},
     agregados: {q:'¿Cuántos jugadores tiene el guild ' + guild + '?', r:'SELECT COUNT(*) FROM players WHERE guild_id = ' + guild + ';'},
     groupby: {q:'Cuenta cuántos jugadores hay por guild.', r:'SELECT guild_id, COUNT(*) FROM players GROUP BY guild_id;'},
     having: {q:'Guilds con más de 1 jugador: GROUP BY guild_id HAVING COUNT(*) > 1.', r:'SELECT guild_id, COUNT(*) FROM players GROUP BY guild_id HAVING COUNT(*) > 1;'},
-    texto: {q:'Muestra los nicknames en mayúsculas con UPPER.', r:'SELECT UPPER(nickname) FROM players;'},
+    texto: esPg
+      ? {q:"Muestra la ficha con CONCAT(nickname, ' Nv.', level) como ficha.", r:"SELECT CONCAT(nickname, ' Nv.', level) AS ficha FROM players;"}
+      : {q:'Muestra los nicknames en mayúsculas con UPPER.', r:'SELECT UPPER(nickname) FROM players;'},
     case: {q:"Muestra nickname y CASE WHEN level >= 20 THEN 'PRO' ELSE 'NOOB' END como rango.", r:"SELECT nickname, CASE WHEN level >= 20 THEN 'PRO' ELSE 'NOOB' END AS rango FROM players;"},
-    cast: {q:'Trae a los que sí tienen nivel: level IS NOT NULL.', r:'SELECT * FROM players WHERE level IS NOT NULL;'},
+    cast: esPg
+      ? {q:'Muestra nickname y level::text como nivel_txt.', r:'SELECT nickname, level::text AS nivel_txt FROM players;'}
+      : {q:'Trae a los que sí tienen nivel: level IS NOT NULL.', r:'SELECT * FROM players WHERE level IS NOT NULL;'},
     joins: {q:'Muestra nickname del jugador y nombre de su guild.', r:'SELECT players.nickname, guilds.name FROM players JOIN guilds ON players.guild_id = guilds.id;'},
     autojoin: {q:'Muestra cada assassin y su mentor: assassins a JOIN assassins m ON a.mentor_id = m.id, columnas a.nickname y m.nickname.', r:'SELECT a.nickname, m.nickname FROM assassins a JOIN assassins m ON a.mentor_id = m.id;'},
     union: {q:'Junta nicknames de gods y champions con UNION.', r:'SELECT nickname FROM gods UNION SELECT nickname FROM champions;'},
@@ -1154,9 +1201,15 @@ function construirDiaria(){
     update: {q:'Sube a nivel 21 al player con id 1.', r:'UPDATE players SET level = 21 WHERE id = 1;'},
     delete: {q:'Borra al player con id 5, el que no tiene nivel.', r:'DELETE FROM players WHERE id = 5;'},
     sucios: {q:'Datos sucios: trae a los que no tienen nickname o no tienen nivel. nickname IS NULL OR level IS NULL.', r:'SELECT * FROM players WHERE nickname IS NULL OR level IS NULL;'},
+    crear: esPg
+      ? {q:'Crea guilds con id INTEGER GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY, name TEXT.', r:'CREATE TABLE guilds (id INTEGER GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY, name TEXT);'}
+      : {q:'Crea guilds con id INTEGER PRIMARY KEY, name TEXT.', r:'CREATE TABLE guilds (id INTEGER PRIMARY KEY, name TEXT);'},
+    index: {q:'Crea un índice idx_players_guild sobre guild_id en players.', r:'CREATE INDEX idx_players_guild ON players (guild_id);'},
+    transacciones: {q:'Empieza una transacción con BEGIN.', r:'BEGIN;'},
+    recursivo: {q:'Cuenta del 1 al 5 con WITH RECURSIVE nums(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM nums WHERE n < 5) y muestra todo.', r:'WITH RECURSIVE nums(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM nums WHERE n < 5) SELECT * FROM nums;'},
+    dialecto: {q:'En Postgres, players donde nickname empiece con k sin importar mayúsculas, ILIKE.', r:"SELECT * FROM players WHERE nickname ILIKE 'k%';"},
     proyecto: {q:'Reporte final: guild_id y COUNT(*) de players, agrupado, solo guilds con más de 1.', r:'SELECT guild_id, COUNT(*) FROM players GROUP BY guild_id HAVING COUNT(*) > 1;'}
   };
-  // Bolsa: solo niveles que ya hiciste y que tienen paso
   var bolsa = Object.keys(pasosNivel).filter(function(n){ return tiene(n); });
   for(var a = bolsa.length - 1; a > 0; a--){
     var b = Math.floor(rand() * (a + 1));
@@ -1178,7 +1231,7 @@ function construirDiaria(){
 let diariaEsReRoll = false;
 let diariaReRolls = parseInt(localStorage.getItem('diaria_rerolls') || '0');
 let diariaReRollFecha = localStorage.getItem('diaria_rerolls_fecha') || '';
-// Resetea re-rolls si es nuevo dia
+// Resetea re-rolls nuevo dia
 function resetReRollsSiEsNuevoDia(){
   let hoy = hoyStr();
   if(diariaReRollFecha !== hoy){
@@ -1188,7 +1241,7 @@ function resetReRollsSiEsNuevoDia(){
     localStorage.setItem('diaria_rerolls_fecha', hoy);
   }
 }
-// Cobra re-roll y arma otra diaria
+// Cobra re-roll otra diaria
 function hacerReRollDiaria(){
   resetReRollsSiEsNuevoDia();
   if(examenActivo || misionActiva || diariaActiva) return alert('Termina lo que estas haciendo primero.');
@@ -1202,7 +1255,7 @@ function hacerReRollDiaria(){
   alert('🔄 Re-roll ' + diariaReRolls + '/2 usado. -100 XP. ¡Nuevo mini proyecto!');
   iniciarDiaria(true);
 }
-// Inicia diaria o vuelve a niveles
+// Inicia diaria o vuelve
 function iniciarDiaria(esReRoll){
   if(window._diariaTerminada){
     window._diariaTerminada = false;
@@ -1265,7 +1318,6 @@ function checarDiaria(val){
   if(ok) sonidoGamer('bien'); else sonidoGamer('mal');
   el('msg').innerHTML += '<br><button class="btn" onclick="intentarSiguiente()" style="background:#00ff9d;color:#000;margin-top:8px">▶ SIGUIENTE</button>';
 }
-
 // Termina y premia diaria
 function terminarDiaria(){
   diariaActiva = false;
@@ -1331,6 +1383,7 @@ function iniciarExamen(){
     var pasos = construirPrestigioDinamico();
     for(var i = 0; i < pasos.length; i++) examenPreguntas.push({ n:'prestigio_dinamico', id:i });
   } else {
+    // Solo niveles acreditados en este dialecto
     var pool = ORDEN_NIVELES.filter(function(t){ return nivelesHechos.includes(t); });
     if(!pool.length) pool = ['intro','distinct','where'];
     for(var i = 0; i < examenTotal; i++){
@@ -1364,17 +1417,20 @@ function siguienteExamen(){
   el('tema').textContent = (examenEsPrestigio ? '🔥 EXAMEN DE PRESTIGIO - PROYECTO ' : '📝 EXAMEN ') + (examenIdx + 1) + '/' + examenTotal + ' - Score: ' + examenScore;
   el('contador').textContent = 'EXAMEN - Pregunta ' + (examenIdx + 1) + ' / ' + examenTotal;
   el('barra').style.width = ((examenIdx + 1) / examenTotal * 100) + '%';
-   var conceptos = [
+  var conceptos = [
     ['DISTINCT','distinct'], [' IN ','in'], ['BETWEEN','between'],
-    ['LIKE','like'], [' AS ','alias'], ['ROUND','round'],
-    ['ORDER BY','orderby'], ['LIMIT','orderby'],
+    ['ILIKE','like'], ['LIKE','like'], [' AS ','alias'],
+    ['ROUND','round'], ['ORDER BY','orderby'], ['LIMIT','orderby'],
     ['COUNT','agregados'], ['SUM(','agregados'], ['AVG(','agregados'],
     ['GROUP BY','groupby'], ['HAVING','having'],
-    ['UPPER','texto'], ['LOWER','texto'], ['CASE','case'],
-    ['CAST','cast'], ['JOIN','joins'], ['UNION','union'],
-    ['OVER','window'], ['INSERT','insert'], ['UPDATE','update'], ['DELETE','delete'],
-    ['CREATE TABLE','crear'], ['CREATE INDEX','index'], ['EXPLAIN','index'],
-    ['BEGIN','transacciones'], ['RECURSIVE','recursivo'], ['ILIKE','dialecto']
+    ['UPPER','texto'], ['LOWER','texto'], ['POSITION','texto'], ['CONCAT','texto'],
+    ['CASE','case'], ['FILTER','case'], ['CAST','cast'], ['::','cast'],
+    ['EXTRACT','fechas'], ['TO_CHAR','fechas'], ['NOW()','fechas'],
+    ['JOIN','joins'], ['UNION','union'], ['OVER','window'],
+    ['INSERT','insert'], ['UPDATE','update'], ['DELETE','delete'],
+    ['CREATE TABLE','crear'], ['IDENTITY','crear'],
+    ['CREATE INDEX','index'], ['EXPLAIN','index'],
+    ['BEGIN','transacciones'], ['RECURSIVE','recursivo']
   ];
   function conceptosOk(respTxt){
     var r = ' ' + String(respTxt).toUpperCase() + ' ';
@@ -1388,7 +1444,7 @@ function siguienteExamen(){
   var g;
   if(cur.n == 'prestigio_dinamico'){
     var paso = PRESTIGIO_DINAMICO[cur.id];
-    g = { q: paso.q, modo:'type', resp: paso.r, h:'' };
+    g = { q: campoDialecto(paso.q), modo:'type', resp: campoDialecto(paso.r), h:'' };
   } else {
     g = gen(cur.n, cur.id);
     var intentos = 0;
@@ -1412,9 +1468,9 @@ function siguienteExamen(){
 // Revisa respuesta de examen
 function checarExamen(val){
   if(respondido) return;
-  var ok = norm(val || '') === norm(respReal);
+  var ok = normJoin(val || '') === normJoin(respReal);
   respondido = true;
-  var inpE = el('msg') ? el('inpResp') : null;
+  var inpE = el('inpResp');
   if(inpE) inpE.disabled = true;
   if(ok){ examenScore++; el('msg').innerHTML = '<span class="good">✅ CORRECTA - Llevas ' + examenScore + '/' + (examenIdx + 1) + '</span>'; }
   else { el('msg').innerHTML = '<span class="bad">❌ INCORRECTA - Correcta era:<br><code>' + String(respReal).replace(/</g,'&lt;') + '</code></span>'; }
@@ -1798,10 +1854,22 @@ like: [
   {q:'TEORÍA 3/10 - ¿Qué significa _ en LIKE?', r:'Un solo caracter, una sola letra', h:'_ = 1 letra'},
   {q:'TEORÍA 4/10 - Si pides nickname LIKE N%, ¿qué traes?', r:'Los que empiezan con N', h:'N% = empieza con N'},
   {q:'TEORÍA 5/10 - ¿Qué hace NOT LIKE?', r:'Que NO se parezca', h:'NOT LIKE = que no se parezca'},
-  {q:'TEORÍA 6/10 - ¿Cuál línea está CORRECTA para los que empiezan con N?', r:"SELECT * FROM players WHERE nickname LIKE 'N%';", h:'LIKE + %'},
-  {q:'TEORÍA 7/10 - ¿Cuál línea está INCORRECTA?', r:"SELECT * FROM players WHERE nickname LIKE N%;", h:'Al texto le faltan comillas'},
+  {q:{sqlite:'TEORÍA 6/10 - En SQLite, nickname LIKE \'n%\' ¿trae a los que empiezan con N mayúscula?',
+      postgres:'TEORÍA 6/10 - En Postgres, nickname LIKE \'n%\' ¿trae a los que empiezan con N mayúscula?'},
+   r:{sqlite:'Sí, LIKE en SQLite no distingue mayúsculas',
+      postgres:'No, LIKE en Postgres sí distingue mayúsculas'},
+   h:{sqlite:'SQLite LIKE = sin distinguir', postgres:'Postgres LIKE = distingue'}},
+  {q:{sqlite:'TEORÍA 7/10 - ¿Cuál línea está INCORRECTA?',
+      postgres:'TEORÍA 7/10 - ¿Cuál línea busca sin importar mayúsculas en Postgres?'},
+   r:{sqlite:"SELECT * FROM players WHERE nickname LIKE N%;",
+      postgres:"SELECT * FROM players WHERE nickname ILIKE 'n%';"},
+   h:{sqlite:'Al texto le faltan comillas', postgres:'ILIKE = LIKE sin distinguir'}},
   {q:'TEORÍA 8/10 - ¿Cuál línea está CORRECTA para los que terminan con a?', r:"SELECT * FROM players WHERE nickname LIKE '%a';", h:'%a = termina con a'},
-  {q:'TEORÍA 9/10 - ¿Cuál línea está CORRECTA con NOT LIKE?', r:"SELECT * FROM players WHERE nickname NOT LIKE 'N%';", h:'NOT LIKE'},
+  {q:{sqlite:'TEORÍA 9/10 - ¿Cuál línea está CORRECTA con NOT LIKE?',
+      postgres:'TEORÍA 9/10 - ¿Cuál línea está CORRECTA con NOT ILIKE?'},
+   r:{sqlite:"SELECT * FROM players WHERE nickname NOT LIKE 'N%';",
+      postgres:"SELECT * FROM players WHERE nickname NOT ILIKE 'n%';"},
+   h:{sqlite:'NOT LIKE', postgres:'NOT ILIKE'}},
   {q:'TEORÍA 10/10 - ¿Cuál línea está INCORRECTA?', r:"SELECT * FROM players WHERE nickname LIKE '_ex' AND;", h:'Después de AND falta otra condición'},
   {q:"Muestra players donde <b>nickname LIKE 'N%'</b>. Tipea:", r:"SELECT * FROM players WHERE nickname LIKE 'N%'", h:'Usa LIKE', n:1},
   {q:"Muestra players donde <b>nickname LIKE '%x%'</b>. Tipea:", r:"SELECT * FROM players WHERE nickname LIKE '%x%'", h:'Usa LIKE', n:1},
@@ -1815,6 +1883,16 @@ like: [
   {q:"Muestra players donde <b>nickname LIKE '%un%'</b>. Tipea:", r:"SELECT * FROM players WHERE nickname LIKE '%un%'", h:'Contiene un', n:1},
   {q:"Muestra warriors donde <b>nickname LIKE 'B%'</b>. Tipea:", r:"SELECT * FROM warriors WHERE nickname LIKE 'B%'", h:'LIKE en warriors', n:1},
   {q:"Muestra guilds donde <b>name LIKE 'N%'</b>. Tipea:", r:"SELECT * FROM guilds WHERE name LIKE 'N%'", h:'LIKE en guilds', n:1},
+  {q:{sqlite:"Muestra players que empiecen con <b>n sin importar mayúsculas</b>. Tipea:",
+      postgres:"Muestra players donde <b>nickname ILIKE 'n%'</b>. Tipea:"},
+   r:{sqlite:"SELECT * FROM players WHERE nickname LIKE 'n%'",
+      postgres:"SELECT * FROM players WHERE nickname ILIKE 'n%'"},
+   h:{sqlite:'LIKE ya no distingue', postgres:'Usa ILIKE'}, n:1},
+  {q:{sqlite:"Muestra players que <b>NO empiecen con n</b>, sin importar mayúsculas. Tipea:",
+      postgres:"Muestra players donde <b>nickname NOT ILIKE 'n%'</b>. Tipea:"},
+   r:{sqlite:"SELECT * FROM players WHERE nickname NOT LIKE 'n%'",
+      postgres:"SELECT * FROM players WHERE nickname NOT ILIKE 'n%'"},
+   h:{sqlite:'NOT LIKE', postgres:'NOT ILIKE'}, n:1},
   {q:"Muestra <b>nickname</b> de players donde <b>nickname LIKE 'R%'</b>. Tipea:", r:"SELECT nickname FROM players WHERE nickname LIKE 'R%'", h:'Usa LIKE', n:2},
   {q:"Muestra players donde <b>nickname LIKE 'L%' AND level > 10</b>. Tipea:", r:"SELECT * FROM players WHERE nickname LIKE 'L%' AND level > 10", h:'LIKE + AND', n:2},
   {q:"Cuenta players donde <b>nickname LIKE 'N%'</b>. Tipea:", r:"SELECT COUNT(*) FROM players WHERE nickname LIKE 'N%'", h:'COUNT + LIKE', n:2},
@@ -1826,14 +1904,47 @@ like: [
   {q:"Muestra gods donde <b>nickname LIKE '%s'</b>. Tipea:", r:"SELECT * FROM gods WHERE nickname LIKE '%s'", h:'LIKE en gods', n:2},
   {q:"Muestra players donde <b>nickname NOT LIKE '%a' AND nickname IS NOT NULL</b>. Tipea:", r:"SELECT * FROM players WHERE nickname NOT LIKE '%a' AND nickname IS NOT NULL", h:'NOT LIKE + IS NOT NULL', n:2},
   {q:"Muestra <b>DISTINCT guild</b> de players donde <b>nickname LIKE 'N%'</b>. Tipea:", r:"SELECT DISTINCT guild FROM players WHERE nickname LIKE 'N%'", h:'DISTINCT + LIKE', n:2},
-  {q:"Muestra players donde <b>created_at LIKE '2024%'</b>. Tipea:", r:"SELECT * FROM players WHERE created_at LIKE '2024%'", h:'LIKE con fecha', n:2},
+  {q:{sqlite:"Muestra players donde <b>created_at LIKE '2024%'</b>. Tipea:",
+      postgres:"Muestra players de <b>2024</b> convirtiendo la fecha a texto con <b>::text</b>. Tipea:"},
+   r:{sqlite:"SELECT * FROM players WHERE created_at LIKE '2024%'",
+      postgres:"SELECT * FROM players WHERE created_at::text LIKE '2024%'"},
+   h:{sqlite:'LIKE con fecha', postgres:'created_at::text LIKE'}, n:2},
+  {q:{sqlite:"Muestra players cuyo <b>guild contenga ov</b> sin importar mayúsculas. Tipea:",
+      postgres:"Muestra players donde <b>guild ILIKE '%ov%'</b>. Tipea:"},
+   r:{sqlite:"SELECT * FROM players WHERE guild LIKE '%ov%'",
+      postgres:"SELECT * FROM players WHERE guild ILIKE '%ov%'"},
+   h:{sqlite:'LIKE ya no distingue', postgres:'Usa ILIKE'}, n:2},
+  {q:{sqlite:"Muestra <b>nickname</b> de players que <b>terminen en A</b> sin importar mayúsculas. Tipea:",
+      postgres:"Muestra <b>nickname</b> de players donde <b>nickname ILIKE '%a'</b>. Tipea:"},
+   r:{sqlite:"SELECT nickname FROM players WHERE nickname LIKE '%a'",
+      postgres:"SELECT nickname FROM players WHERE nickname ILIKE '%a'"},
+   h:{sqlite:'LIKE ya no distingue', postgres:'Usa ILIKE'}, n:2},
   {q:"Muestra players donde <b>(nickname LIKE 'N%' OR nickname LIKE 'R%') AND level > 10</b>. Tipea:", r:"SELECT * FROM players WHERE (nickname LIKE 'N%' OR nickname LIKE 'R%') AND level > 10", h:'Paréntesis + LIKE', n:3},
   {q:"Muestra <b>nickname, level, guild</b> de players donde <b>nickname LIKE '%a' AND level BETWEEN 10 AND 25</b> ORDER BY <b>level DESC</b>. Tipea:", r:"SELECT nickname, level, guild FROM players WHERE nickname LIKE '%a' AND level BETWEEN 10 AND 25 ORDER BY level DESC", h:'LIKE + BETWEEN + ORDER BY', n:3},
   {q:"Muestra players donde <b>guild LIKE 'N%' AND nickname NOT LIKE 'N%'</b>. Tipea:", r:"SELECT * FROM players WHERE guild LIKE 'N%' AND nickname NOT LIKE 'N%'", h:'LIKE + NOT LIKE', n:3},
   {q:"Cuenta players donde <b>nickname LIKE '%a' AND guild IN ('Nova', 'Rex')</b>. Tipea:", r:"SELECT COUNT(*) FROM players WHERE nickname LIKE '%a' AND guild IN ('Nova', 'Rex')", h:'COUNT + LIKE + IN', n:3},
   {q:"Muestra warriors donde <b>nickname LIKE '%a%' AND power > 50</b> ORDER BY <b>power DESC</b>. Tipea:", r:"SELECT * FROM warriors WHERE nickname LIKE '%a%' AND power > 50 ORDER BY power DESC", h:'LIKE + AND + ORDER BY', n:3},
   {q:"Muestra players donde <b>nickname LIKE '_u%'</b>. Tipea:", r:"SELECT * FROM players WHERE nickname LIKE '_u%'", h:'Segunda letra u', n:3},
-  {q:"BOSS: Muestra <b>nickname, level, guild</b> de players donde <b>(nickname LIKE 'N%' OR nickname LIKE '%a') AND level >= 15 AND guild IS NOT NULL</b> ORDER BY <b>level DESC</b> LIMIT <b>5</b>. Tipea:", r:"SELECT nickname, level, guild FROM players WHERE (nickname LIKE 'N%' OR nickname LIKE '%a') AND level >= 15 AND guild IS NOT NULL ORDER BY level DESC LIMIT 5", h:'BOSS like', n:3}
+  {q:{sqlite:"Cuenta players que empiecen con <b>l o n</b> sin importar mayúsculas. Tipea:",
+      postgres:"Cuenta players donde <b>nickname ILIKE 'l%' OR nickname ILIKE 'n%'</b>. Tipea:"},
+   r:{sqlite:"SELECT COUNT(*) FROM players WHERE nickname LIKE 'l%' OR nickname LIKE 'n%'",
+      postgres:"SELECT COUNT(*) FROM players WHERE nickname ILIKE 'l%' OR nickname ILIKE 'n%'"},
+   h:{sqlite:'LIKE + OR', postgres:'ILIKE + OR'}, n:3},
+  {q:{sqlite:"Muestra players donde <b>nickname LIKE 'n%' AND level > 10</b> ORDER BY <b>level DESC</b>. Tipea:",
+      postgres:"Muestra players donde <b>nickname ILIKE 'n%' AND level > 10</b> ORDER BY <b>level DESC</b>. Tipea:"},
+   r:{sqlite:"SELECT * FROM players WHERE nickname LIKE 'n%' AND level > 10 ORDER BY level DESC",
+      postgres:"SELECT * FROM players WHERE nickname ILIKE 'n%' AND level > 10 ORDER BY level DESC"},
+   h:{sqlite:'LIKE + AND', postgres:'ILIKE + AND'}, n:3},
+  {q:{sqlite:"Muestra <b>nickname, guild</b> de players cuyo guild empiece con <b>n</b> y nickname <b>no empiece con n</b>, sin importar mayúsculas. Tipea:",
+      postgres:"Muestra <b>nickname, guild</b> de players donde <b>guild ILIKE 'n%' AND nickname NOT ILIKE 'n%'</b>. Tipea:"},
+   r:{sqlite:"SELECT nickname, guild FROM players WHERE guild LIKE 'n%' AND nickname NOT LIKE 'n%'",
+      postgres:"SELECT nickname, guild FROM players WHERE guild ILIKE 'n%' AND nickname NOT ILIKE 'n%'"},
+   h:{sqlite:'LIKE + NOT LIKE', postgres:'ILIKE + NOT ILIKE'}, n:3},
+  {q:{sqlite:"BOSS: Muestra <b>nickname, level, guild</b> de players donde <b>(nickname LIKE 'N%' OR nickname LIKE '%a') AND level >= 15 AND guild IS NOT NULL</b> ORDER BY <b>level DESC</b> LIMIT <b>5</b>. Tipea:",
+      postgres:"BOSS: Muestra <b>nickname, level, guild</b> de players donde <b>(nickname ILIKE 'n%' OR nickname ILIKE '%a') AND level >= 15 AND guild IS NOT NULL</b> ORDER BY <b>level DESC</b> LIMIT <b>5</b>. Tipea:"},
+   r:{sqlite:"SELECT nickname, level, guild FROM players WHERE (nickname LIKE 'N%' OR nickname LIKE '%a') AND level >= 15 AND guild IS NOT NULL ORDER BY level DESC LIMIT 5",
+      postgres:"SELECT nickname, level, guild FROM players WHERE (nickname ILIKE 'n%' OR nickname ILIKE '%a') AND level >= 15 AND guild IS NOT NULL ORDER BY level DESC LIMIT 5"},
+   h:'BOSS like', n:3}
 ],
 alias: [
   {q:'TEORÍA 1/10 - ¿Qué hace AS?', r:'Le pone apodo a una columna, le cambia cómo se ve', h:'AS = apodo'},
@@ -1893,15 +2004,24 @@ math: [
   {q:'TEORÍA 3/10 - ¿Qué hace level * 2?', r:'El doble de level', h:'Multiplica'},
   {q:'TEORÍA 4/10 - ¿Qué hace level % 2?', r:'El residuo. Si es 0, es par', h:'% = residuo'},
   {q:'TEORÍA 5/10 - ¿Cómo es la estructura de una cuenta con AS?', r:'SELECT level + 10 AS bonus FROM players', h:'Cuenta + AS'},
-  {q:'TEORÍA 6/10 - ¿Cuál línea está CORRECTA para sumar 10?', r:'SELECT level + 10 AS bonus FROM players;', h:'+ + AS'},
-  {q:'TEORÍA 7/10 - ¿Cuál línea está INCORRECTA?', r:'SELECT level + FROM players;', h:'Después de + falta el número'},
-  {q:'TEORÍA 8/10 - ¿Cuál línea está CORRECTA en WHERE?', r:'SELECT * FROM players WHERE level + 5 > 20;', h:'Cuenta en WHERE'},
-  {q:'TEORÍA 9/10 - ¿Cuál línea está CORRECTA para el residuo?', r:'SELECT * FROM players WHERE level % 2 = 0;', h:'% en WHERE'},
+  {q:'TEORÍA 6/10 - Si level vale 15, ¿cuánto da level / 2?', r:'7, porque los dos son enteros y se pierde el decimal', h:'Entero entre entero = entero'},
+  {q:'TEORÍA 7/10 - ¿Cuál línea está CORRECTA pa que salga decimal?', r:'SELECT level / 2.0 AS mitad FROM players;', h:'2.0 en vez de 2'},
+  {q:{sqlite:'TEORÍA 8/10 - En SQLite, ¿qué da 10 / 0?',
+      postgres:'TEORÍA 8/10 - En Postgres, ¿qué da 10 / 0?'},
+   r:{sqlite:'NULL, no truena',
+      postgres:'Error, truena toda la consulta'},
+   h:{sqlite:'SQLite devuelve NULL', postgres:'Postgres truena'}},
+  {q:{sqlite:'TEORÍA 9/10 - ¿Cuál línea está CORRECTA para el residuo?',
+      postgres:'TEORÍA 9/10 - En Postgres, ¿qué hace level ^ 2?'},
+   r:{sqlite:'SELECT * FROM players WHERE level % 2 = 0;',
+      postgres:'Level al cuadrado, ^ es potencia'},
+   h:{sqlite:'% en WHERE', postgres:'^ = potencia'}},
   {q:'TEORÍA 10/10 - ¿Cuál línea está INCORRECTA?', r:'SELECT level / FROM players;', h:'Después de / falta el número'},
   {q:'Saca <b>level + 10 como bonus</b> de players. Tipea:', r:'SELECT level + 10 AS bonus FROM players', h:'Usa +', n:1},
   {q:'Saca <b>level - 5 como diff</b> de players. Tipea:', r:'SELECT level - 5 AS diff FROM players', h:'Usa -', n:1},
   {q:'Saca <b>level * 2 como doble</b> de players. Tipea:', r:'SELECT level * 2 AS doble FROM players', h:'Usa *', n:1},
   {q:'Saca <b>level / 2 como mitad</b> de players. Tipea:', r:'SELECT level / 2 AS mitad FROM players', h:'Usa /', n:1},
+  {q:'Saca <b>level / 2.0 como mitad</b> de players, con decimal. Tipea:', r:'SELECT level / 2.0 AS mitad FROM players', h:'2.0 pa decimal', n:1},
   {q:'Saca <b>level * 10 como score</b> de players. Tipea:', r:'SELECT level * 10 AS score FROM players', h:'Usa *', n:1},
   {q:'Saca <b>power + 20 como bonus</b> de warriors. Tipea:', r:'SELECT power + 20 AS bonus FROM warriors', h:'Usa +', n:1},
   {q:'Saca <b>score * 2 como doble</b> de matches. Tipea:', r:'SELECT score * 2 AS doble FROM matches', h:'Usa *', n:1},
@@ -1910,25 +2030,47 @@ math: [
   {q:'Muestra players donde <b>level % 2 = 0</b>. Tipea:', r:'SELECT * FROM players WHERE level % 2 = 0', h:'Pares', n:1},
   {q:'Muestra players donde <b>level % 2 = 1</b>. Tipea:', r:'SELECT * FROM players WHERE level % 2 = 1', h:'Impares', n:1},
   {q:'Muestra warriors donde <b>power - 10 > 60</b>. Tipea:', r:'SELECT * FROM warriors WHERE power - 10 > 60', h:'Cuenta en WHERE', n:1},
+  {q:{sqlite:'Saca <b>level al cuadrado como cuadrado</b> de players. Tipea:',
+      postgres:'Saca <b>level ^ 2 como cuadrado</b> de players. Tipea:'},
+   r:{sqlite:'SELECT level * level AS cuadrado FROM players',
+      postgres:'SELECT level ^ 2 AS cuadrado FROM players'},
+   h:{sqlite:'Multiplícalo por sí mismo', postgres:'^ es potencia'}, n:1},
   {q:'Saca <b>nickname, level + 10 AS bonus</b> de players. Tipea:', r:'SELECT nickname, level + 10 AS bonus FROM players', h:'Columna + cuenta', n:2},
   {q:'Saca <b>nickname, level * 2 AS doble</b> de players. Tipea:', r:'SELECT nickname, level * 2 AS doble FROM players', h:'Columna + cuenta', n:2},
   {q:'Saca <b>nickname, power + level AS total</b> de warriors. Tipea:', r:'SELECT nickname, power + level AS total FROM warriors', h:'Dos columnas sumadas', n:2},
   {q:'Muestra warriors donde <b>level + power > 100</b>. Tipea:', r:'SELECT * FROM warriors WHERE level + power > 100', h:'Dos columnas en WHERE', n:2},
   {q:'Saca <b>level + 5 como bonus, level * 2 AS doble</b> de players. Tipea:', r:'SELECT level + 5 AS bonus, level * 2 AS doble FROM players', h:'Dos cuentas', n:2},
   {q:'Saca <b>score / 10 como puntos</b> de matches. Tipea:', r:'SELECT score / 10 AS puntos FROM matches', h:'Usa /', n:2},
+  {q:'Saca <b>score / 10.0 como puntos</b> de matches, con decimal. Tipea:', r:'SELECT score / 10.0 AS puntos FROM matches', h:'10.0 pa decimal', n:2},
   {q:'Saca <b>score % 100 como resto</b> de matches. Tipea:', r:'SELECT score % 100 AS resto FROM matches', h:'Usa %', n:2},
   {q:'Muestra players donde <b>level * 10 >= 200</b>. Tipea:', r:'SELECT * FROM players WHERE level * 10 >= 200', h:'Cuenta en WHERE', n:2},
   {q:'Muestra matches donde <b>score / 2 > 80</b>. Tipea:', r:'SELECT * FROM matches WHERE score / 2 > 80', h:'Cuenta en WHERE', n:2},
   {q:'Saca <b>nickname, level % 2 AS par</b> de players. Tipea:', r:'SELECT nickname, level % 2 AS par FROM players', h:'Residuo como columna', n:2},
+  {q:{sqlite:'Saca <b>nickname, level convertido a decimal entre 2 como mitad</b> usando <b>CAST(level AS REAL)</b>. Tipea:',
+      postgres:'Saca <b>nickname, level convertido a decimal entre 2 como mitad</b> usando <b>level::numeric</b>. Tipea:'},
+   r:{sqlite:'SELECT nickname, CAST(level AS REAL) / 2 AS mitad FROM players',
+      postgres:'SELECT nickname, level::numeric / 2 AS mitad FROM players'},
+   h:{sqlite:'CAST(level AS REAL)', postgres:'level::numeric'}, n:2},
+  {q:{sqlite:'Saca <b>power al cuadrado como cuadrado</b> de warriors. Tipea:',
+      postgres:'Saca <b>power ^ 2 como cuadrado</b> de warriors. Tipea:'},
+   r:{sqlite:'SELECT power * power AS cuadrado FROM warriors',
+      postgres:'SELECT power ^ 2 AS cuadrado FROM warriors'},
+   h:{sqlite:'Multiplícalo por sí mismo', postgres:'^ es potencia'}, n:2},
   {q:'Saca <b>(level + 10) * 2 como total</b> de players. Tipea:', r:'SELECT (level + 10) * 2 AS total FROM players', h:'Paréntesis en la cuenta', n:3},
   {q:'Saca <b>nickname, (power + level) * 2 AS total</b> de warriors. Tipea:', r:'SELECT nickname, (power + level) * 2 AS total FROM warriors', h:'Paréntesis en la cuenta', n:3},
   {q:"Saca <b>nickname, level + 10 AS bonus</b> de players donde <b>guild = 'Nova'</b> ORDER BY <b>bonus DESC</b>. Tipea:", r:"SELECT nickname, level + 10 AS bonus FROM players WHERE guild = 'Nova' ORDER BY bonus DESC", h:'Cuenta + WHERE + ORDER BY', n:3},
   {q:'Muestra players donde <b>level % 2 = 0 AND level > 10</b>. Tipea:', r:'SELECT * FROM players WHERE level % 2 = 0 AND level > 10', h:'% + AND', n:3},
   {q:'Saca <b>COUNT(*) * 10 como puntos</b> de players. Tipea:', r:'SELECT COUNT(*) * 10 AS puntos FROM players', h:'Cuenta con COUNT', n:3},
   {q:'Saca <b>SUM(score) / COUNT(*) como promedio</b> de matches. Tipea:', r:'SELECT SUM(score) / COUNT(*) AS promedio FROM matches', h:'Promedio a mano', n:3},
+  {q:'Saca <b>SUM(score) * 1.0 / COUNT(*) como promedio</b> de matches, con decimal. Tipea:', r:'SELECT SUM(score) * 1.0 / COUNT(*) AS promedio FROM matches', h:'* 1.0 pa decimal', n:3},
   {q:'Saca <b>MAX(level) - MIN(level) AS rango</b> de players. Tipea:', r:'SELECT MAX(level) - MIN(level) AS rango FROM players', h:'Resta de agregados', n:3},
   {q:'Muestra warriors donde <b>power * 2 > 150 AND level > 10</b> ORDER BY <b>power DESC</b>. Tipea:', r:'SELECT * FROM warriors WHERE power * 2 > 150 AND level > 10 ORDER BY power DESC', h:'Cuenta + AND + ORDER BY', n:3},
-  {q:"BOSS: Saca <b>nickname, level, (level * 10) + 50 AS score</b> de players donde <b>level >= 15 AND guild IS NOT NULL</b> ORDER BY <b>score DESC</b> LIMIT <b>5</b>. Tipea:", r:'SELECT nickname, level, (level * 10) + 50 AS score FROM players WHERE level >= 15 AND guild IS NOT NULL ORDER BY score DESC LIMIT 5', h:'BOSS math', n:3}
+  {q:{sqlite:'Saca <b>nickname, (level * level) + 50 AS score</b> de players ORDER BY <b>score DESC</b> LIMIT <b>5</b>. Tipea:',
+      postgres:'Saca <b>nickname, (level ^ 2) + 50 AS score</b> de players ORDER BY <b>score DESC</b> LIMIT <b>5</b>. Tipea:'},
+   r:{sqlite:'SELECT nickname, (level * level) + 50 AS score FROM players ORDER BY score DESC LIMIT 5',
+      postgres:'SELECT nickname, (level ^ 2) + 50 AS score FROM players ORDER BY score DESC LIMIT 5'},
+   h:{sqlite:'level * level', postgres:'level ^ 2'}, n:3},
+  {q:'BOSS: Saca <b>nickname, level, (level * 10) + 50 AS score</b> de players donde <b>level >= 15 AND guild IS NOT NULL</b> ORDER BY <b>score DESC</b> LIMIT <b>5</b>. Tipea:', r:'SELECT nickname, level, (level * 10) + 50 AS score FROM players WHERE level >= 15 AND guild IS NOT NULL ORDER BY score DESC LIMIT 5', h:'BOSS math', n:3}
 ],
 round: [
   {q:'TEORÍA 1/10 - ¿Qué hace ROUND?', r:'Redondea, deja el número sin decimales o con los que le pidas', h:'ROUND = redondea'},
@@ -1936,8 +2078,16 @@ round: [
   {q:'TEORÍA 3/10 - ¿Cuánto es ROUND(4.2)?', r:'4, porque .2 baja', h:'Menos de .5 baja'},
   {q:'TEORÍA 4/10 - ¿Cómo es la estructura de ROUND?', r:'ROUND(columna, decimales)', h:'ROUND + paréntesis'},
   {q:'TEORÍA 5/10 - ¿Qué significa el segundo número en ROUND(4.567, 1)?', r:'Cuántos decimales quieres dejar, 1 decimal = 4.6', h:'2do número = decimales'},
-  {q:'TEORÍA 6/10 - ¿Cuál línea está CORRECTA?', r:'SELECT ROUND(4.6);', h:'ROUND con número'},
-  {q:'TEORÍA 7/10 - ¿Cuál línea está INCORRECTA?', r:'SELECT ROUND 4.6;', h:'A ROUND le faltan paréntesis'},
+  {q:{sqlite:'TEORÍA 6/10 - ¿Cuál línea está CORRECTA?',
+      postgres:'TEORÍA 6/10 - En Postgres, ¿ROUND(level / 2.0, 0) jala?'},
+   r:{sqlite:'SELECT ROUND(4.6);',
+      postgres:'No, truena: ROUND con 2 argumentos solo acepta numeric'},
+   h:{sqlite:'ROUND con número', postgres:'Hay que convertir a numeric'}},
+  {q:{sqlite:'TEORÍA 7/10 - ¿Cuál línea está INCORRECTA?',
+      postgres:'TEORÍA 7/10 - ¿Cuál línea está CORRECTA en Postgres?'},
+   r:{sqlite:'SELECT ROUND 4.6;',
+      postgres:'SELECT ROUND((level / 2.0)::numeric, 0) FROM players;'},
+   h:{sqlite:'A ROUND le faltan paréntesis', postgres:'::numeric antes de redondear'}},
   {q:'TEORÍA 8/10 - ¿Cuál línea está CORRECTA con AVG?', r:'SELECT ROUND(AVG(power), 0) FROM warriors;', h:'Primero AVG, luego ROUND'},
   {q:'TEORÍA 9/10 - ¿Cuál línea está CORRECTA con AS?', r:'SELECT ROUND(AVG(level), 2) AS promedio FROM players;', h:'ROUND + AVG + AS'},
   {q:'TEORÍA 10/10 - ¿Cuál línea está INCORRECTA?', r:'SELECT ROUND(AVG(level), AS promedio FROM players;', h:'Le falta el número de decimales'},
@@ -1945,10 +2095,22 @@ round: [
   {q:'Saca <b>ROUND(4.567, 2) como redondeo</b>. Tipea:', r:'SELECT ROUND(4.567, 2) AS redondeo', h:'2 decimales', n:1},
   {q:'Saca <b>ROUND(9.876, 0) como redondeo</b>. Tipea:', r:'SELECT ROUND(9.876, 0) AS redondeo', h:'Sin decimales', n:1},
   {q:'Saca <b>ROUND(9.876, 1) como redondeo</b>. Tipea:', r:'SELECT ROUND(9.876, 1) AS redondeo', h:'1 decimal', n:1},
-  {q:'Saca <b>ROUND(level / 2.0, 0) como mitad</b> de players. Tipea:', r:'SELECT ROUND(level / 2.0, 0) AS mitad FROM players', h:'Divide entre 2.0 pa que haya decimales', n:1},
-  {q:'Saca <b>ROUND(level / 3.0, 2) como tercio</b> de players. Tipea:', r:'SELECT ROUND(level / 3.0, 2) AS tercio FROM players', h:'ROUND con 2 decimales', n:1},
+  {q:{sqlite:'Saca <b>ROUND(level / 2.0, 0) como mitad</b> de players. Tipea:',
+      postgres:'Saca <b>ROUND((level / 2.0)::numeric, 0) como mitad</b> de players. Tipea:'},
+   r:{sqlite:'SELECT ROUND(level / 2.0, 0) AS mitad FROM players',
+      postgres:'SELECT ROUND((level / 2.0)::numeric, 0) AS mitad FROM players'},
+   h:{sqlite:'Divide entre 2.0', postgres:'::numeric o truena'}, n:1},
+  {q:{sqlite:'Saca <b>ROUND(level / 3.0, 2) como tercio</b> de players. Tipea:',
+      postgres:'Saca <b>ROUND((level / 3.0)::numeric, 2) como tercio</b> de players. Tipea:'},
+   r:{sqlite:'SELECT ROUND(level / 3.0, 2) AS tercio FROM players',
+      postgres:'SELECT ROUND((level / 3.0)::numeric, 2) AS tercio FROM players'},
+   h:{sqlite:'ROUND con 2 decimales', postgres:'::numeric o truena'}, n:1},
   {q:'Saca <b>ROUND(level * 1.5, 0) como level_final</b> de players. Tipea:', r:'SELECT ROUND(level * 1.5, 0) AS level_final FROM players', h:'ROUND + * + AS', n:1},
-  {q:'Saca <b>ROUND(score / 3.0, 2) como tercio</b> de matches. Tipea:', r:'SELECT ROUND(score / 3.0, 2) AS tercio FROM matches', h:'ROUND + /', n:1},
+  {q:{sqlite:'Saca <b>ROUND(score / 3.0, 2) como tercio</b> de matches. Tipea:',
+      postgres:'Saca <b>ROUND((score / 3.0)::numeric, 2) como tercio</b> de matches. Tipea:'},
+   r:{sqlite:'SELECT ROUND(score / 3.0, 2) AS tercio FROM matches',
+      postgres:'SELECT ROUND((score / 3.0)::numeric, 2) AS tercio FROM matches'},
+   h:{sqlite:'ROUND + /', postgres:'::numeric o truena'}, n:1},
   {q:'Saca <b>ROUND(power * 1.2, 0) como bonus</b> de warriors. Tipea:', r:'SELECT ROUND(power * 1.2, 0) AS bonus FROM warriors', h:'ROUND + *', n:1},
   {q:'Saca <b>ROUND(AVG(level), 0) como promedio</b> de players. Tipea:', r:'SELECT ROUND(AVG(level), 0) AS promedio FROM players', h:'Primero AVG, luego ROUND', n:1},
   {q:'Saca <b>ROUND(AVG(power), 0) como promedio</b> de warriors. Tipea:', r:'SELECT ROUND(AVG(power), 0) AS promedio FROM warriors', h:'ROUND(AVG()) combinado', n:1},
@@ -1956,82 +2118,252 @@ round: [
   {q:'Saca <b>ROUND(AVG(score), 1) como promedio</b> de matches. Tipea:', r:'SELECT ROUND(AVG(score), 1) AS promedio FROM matches', h:'ROUND + AVG + AS', n:1},
   {q:'Saca <b>ROUND(AVG(level), 1) como promedio</b> de warriors. Tipea:', r:'SELECT ROUND(AVG(level), 1) AS promedio FROM warriors', h:'ROUND + AVG', n:1},
   {q:'Saca <b>ROUND(AVG(level), 2) como promedio</b> de gods. Tipea:', r:'SELECT ROUND(AVG(level), 2) AS promedio FROM gods', h:'ROUND + AVG', n:1},
-  {q:'Saca <b>nickname, ROUND(level / 2.0, 1) AS mitad</b> de players. Tipea:', r:'SELECT nickname, ROUND(level / 2.0, 1) AS mitad FROM players', h:'Columna + ROUND', n:2},
-  {q:'Saca <b>nickname, ROUND(power / 3.0, 2) AS tercio</b> de warriors. Tipea:', r:'SELECT nickname, ROUND(power / 3.0, 2) AS tercio FROM warriors', h:'Columna + ROUND', n:2},
+  {q:{sqlite:'Saca <b>nickname, ROUND(level / 2.0, 1) AS mitad</b> de players. Tipea:',
+      postgres:'Saca <b>nickname, ROUND((level / 2.0)::numeric, 1) AS mitad</b> de players. Tipea:'},
+   r:{sqlite:'SELECT nickname, ROUND(level / 2.0, 1) AS mitad FROM players',
+      postgres:'SELECT nickname, ROUND((level / 2.0)::numeric, 1) AS mitad FROM players'},
+   h:{sqlite:'Columna + ROUND', postgres:'::numeric o truena'}, n:2},
+  {q:{sqlite:'Saca <b>nickname, ROUND(power / 3.0, 2) AS tercio</b> de warriors. Tipea:',
+      postgres:'Saca <b>nickname, ROUND((power / 3.0)::numeric, 2) AS tercio</b> de warriors. Tipea:'},
+   r:{sqlite:'SELECT nickname, ROUND(power / 3.0, 2) AS tercio FROM warriors',
+      postgres:'SELECT nickname, ROUND((power / 3.0)::numeric, 2) AS tercio FROM warriors'},
+   h:{sqlite:'Columna + ROUND', postgres:'::numeric o truena'}, n:2},
   {q:'Saca <b>ROUND(AVG(level), 0) como promedio</b> de players donde <b>level > 10</b>. Tipea:', r:'SELECT ROUND(AVG(level), 0) AS promedio FROM players WHERE level > 10', h:'ROUND + AVG + WHERE', n:2},
-  {q:'Saca <b>ROUND(power / 2.0, 1) como mitad</b> de warriors donde <b>power > 80</b>. Tipea:', r:'SELECT ROUND(power / 2.0, 1) AS mitad FROM warriors WHERE power > 80', h:'ROUND + / + WHERE', n:2},
+  {q:{sqlite:'Saca <b>ROUND(power / 2.0, 1) como mitad</b> de warriors donde <b>power > 80</b>. Tipea:',
+      postgres:'Saca <b>ROUND((power / 2.0)::numeric, 1) como mitad</b> de warriors donde <b>power > 80</b>. Tipea:'},
+   r:{sqlite:'SELECT ROUND(power / 2.0, 1) AS mitad FROM warriors WHERE power > 80',
+      postgres:'SELECT ROUND((power / 2.0)::numeric, 1) AS mitad FROM warriors WHERE power > 80'},
+   h:{sqlite:'ROUND + / + WHERE', postgres:'::numeric o truena'}, n:2},
   {q:'Saca <b>ROUND(AVG(power), 1) como promedio</b> de warriors donde <b>power > 50</b>. Tipea:', r:'SELECT ROUND(AVG(power), 1) AS promedio FROM warriors WHERE power > 50', h:'ROUND + AVG + AS + WHERE', n:2},
   {q:"Saca <b>ROUND(AVG(level), 2) como promedio</b> de players donde <b>guild = 'Nova'</b>. Tipea:", r:"SELECT ROUND(AVG(level), 2) AS promedio FROM players WHERE guild = 'Nova'", h:'ROUND + AVG + WHERE', n:2},
-  {q:"Saca <b>ROUND(AVG(score), 2) como promedio</b> de matches donde <b>score > 100</b>. Tipea:", r:'SELECT ROUND(AVG(score), 2) AS promedio FROM matches WHERE score > 100', h:'ROUND + AVG + WHERE', n:2},
+  {q:'Saca <b>ROUND(AVG(score), 2) como promedio</b> de matches donde <b>score > 100</b>. Tipea:', r:'SELECT ROUND(AVG(score), 2) AS promedio FROM matches WHERE score > 100', h:'ROUND + AVG + WHERE', n:2},
   {q:"Saca <b>ROUND(AVG(level), 1) como promedio</b> de players donde <b>guild IN ('Nova', 'Rex')</b>. Tipea:", r:"SELECT ROUND(AVG(level), 1) AS promedio FROM players WHERE guild IN ('Nova', 'Rex')", h:'ROUND + AVG + IN', n:2},
   {q:'Saca <b>nickname, ROUND(level * 0.5, 1) AS mitad</b> de players donde <b>level >= 20</b>. Tipea:', r:'SELECT nickname, ROUND(level * 0.5, 1) AS mitad FROM players WHERE level >= 20', h:'ROUND + * + WHERE', n:2},
-  {q:'Saca <b>ROUND(SUM(score) / COUNT(*), 2) como promedio</b> de matches. Tipea:', r:'SELECT ROUND(SUM(score) / COUNT(*), 2) AS promedio FROM matches', h:'Promedio a mano redondeado', n:2},
+  {q:'Saca <b>ROUND(SUM(score) * 1.0 / COUNT(*), 2) como promedio</b> de matches. Tipea:', r:'SELECT ROUND(SUM(score) * 1.0 / COUNT(*), 2) AS promedio FROM matches', h:'* 1.0 pa que haya decimales', n:2},
   {q:'Saca <b>nickname, ROUND(level * 1.1, 0) AS bonus</b> de players donde <b>level >= 15</b>. Tipea:', r:'SELECT nickname, ROUND(level * 1.1, 0) AS bonus FROM players WHERE level >= 15', h:'ROUND + * + WHERE', n:2},
   {q:'Saca <b>ROUND(AVG(level), 1) como promedio</b> de assassins. Tipea:', r:'SELECT ROUND(AVG(level), 1) AS promedio FROM assassins', h:'ROUND + AVG', n:2},
   {q:'Saca <b>ROUND(AVG(level), 0) como promedio</b> de champions. Tipea:', r:'SELECT ROUND(AVG(level), 0) AS promedio FROM champions', h:'ROUND + AVG', n:2},
-  {q:'Saca <b>ROUND(MAX(level) / 2.0, 1) como mitad_max</b> de players. Tipea:', r:'SELECT ROUND(MAX(level) / 2.0, 1) AS mitad_max FROM players', h:'ROUND + MAX', n:2},
+  {q:{sqlite:'Saca <b>ROUND(MAX(level) / 2.0, 1) como mitad_max</b> de players. Tipea:',
+      postgres:'Saca <b>ROUND((MAX(level) / 2.0)::numeric, 1) como mitad_max</b> de players. Tipea:'},
+   r:{sqlite:'SELECT ROUND(MAX(level) / 2.0, 1) AS mitad_max FROM players',
+      postgres:'SELECT ROUND((MAX(level) / 2.0)::numeric, 1) AS mitad_max FROM players'},
+   h:{sqlite:'ROUND + MAX', postgres:'::numeric o truena'}, n:2},
   {q:'Saca <b>guild_id, ROUND(AVG(level), 2) AS promedio</b> de players GROUP BY <b>guild_id</b>. Tipea:', r:'SELECT guild_id, ROUND(AVG(level), 2) AS promedio FROM players GROUP BY guild_id', h:'ROUND + GROUP BY', n:3},
   {q:'Saca <b>guild_id, ROUND(AVG(power), 1) AS promedio</b> de warriors GROUP BY <b>guild_id</b> ORDER BY <b>promedio DESC</b>. Tipea:', r:'SELECT guild_id, ROUND(AVG(power), 1) AS promedio FROM warriors GROUP BY guild_id ORDER BY promedio DESC', h:'ROUND + GROUP BY + ORDER BY', n:3},
   {q:'Saca <b>player_id, ROUND(AVG(score), 2) AS promedio</b> de matches GROUP BY <b>player_id</b>. Tipea:', r:'SELECT player_id, ROUND(AVG(score), 2) AS promedio FROM matches GROUP BY player_id', h:'ROUND + GROUP BY', n:3},
   {q:'Saca <b>mentor_id, ROUND(AVG(level), 2) AS promedio</b> de assassins GROUP BY <b>mentor_id</b>. Tipea:', r:'SELECT mentor_id, ROUND(AVG(level), 2) AS promedio FROM assassins GROUP BY mentor_id', h:'ROUND + GROUP BY', n:3},
   {q:'Saca <b>guild, ROUND(AVG(level), 2) AS promedio</b> de players donde <b>guild IS NOT NULL</b> GROUP BY <b>guild</b>. Tipea:', r:'SELECT guild, ROUND(AVG(level), 2) AS promedio FROM players WHERE guild IS NOT NULL GROUP BY guild', h:'ROUND + GROUP BY', n:3},
   {q:'Saca <b>player_id, COUNT(*) AS partidas, ROUND(AVG(score), 1) AS promedio</b> de matches GROUP BY <b>player_id</b> ORDER BY <b>promedio DESC</b>. Tipea:', r:'SELECT player_id, COUNT(*) AS partidas, ROUND(AVG(score), 1) AS promedio FROM matches GROUP BY player_id ORDER BY promedio DESC', h:'COUNT + ROUND + GROUP BY', n:3},
-  {q:"Saca <b>nickname, ROUND(level / 3.0, 2) AS tercio</b> de players donde <b>guild IN ('Nova', 'Rex')</b> ORDER BY <b>tercio DESC</b>. Tipea:", r:"SELECT nickname, ROUND(level / 3.0, 2) AS tercio FROM players WHERE guild IN ('Nova', 'Rex') ORDER BY tercio DESC", h:'ROUND + IN + ORDER BY', n:3},
-  {q:"Saca <b>nickname, ROUND(level * 1.5, 0) AS level_final</b> de players donde <b>level BETWEEN 15 AND 25</b> ORDER BY <b>level_final DESC</b> LIMIT <b>5</b>. Tipea:", r:'SELECT nickname, ROUND(level * 1.5, 0) AS level_final FROM players WHERE level BETWEEN 15 AND 25 ORDER BY level_final DESC LIMIT 5', h:'ROUND + BETWEEN + ORDER BY', n:3},
+  {q:{sqlite:"Saca <b>nickname, ROUND(level / 3.0, 2) AS tercio</b> de players donde <b>guild IN ('Nova', 'Rex')</b> ORDER BY <b>tercio DESC</b>. Tipea:",
+      postgres:"Saca <b>nickname, ROUND((level / 3.0)::numeric, 2) AS tercio</b> de players donde <b>guild IN ('Nova', 'Rex')</b> ORDER BY <b>tercio DESC</b>. Tipea:"},
+   r:{sqlite:"SELECT nickname, ROUND(level / 3.0, 2) AS tercio FROM players WHERE guild IN ('Nova', 'Rex') ORDER BY tercio DESC",
+      postgres:"SELECT nickname, ROUND((level / 3.0)::numeric, 2) AS tercio FROM players WHERE guild IN ('Nova', 'Rex') ORDER BY tercio DESC"},
+   h:{sqlite:'ROUND + IN + ORDER BY', postgres:'::numeric o truena'}, n:3},
+  {q:'Saca <b>nickname, ROUND(level * 1.5, 0) AS level_final</b> de players donde <b>level BETWEEN 15 AND 25</b> ORDER BY <b>level_final DESC</b> LIMIT <b>5</b>. Tipea:', r:'SELECT nickname, ROUND(level * 1.5, 0) AS level_final FROM players WHERE level BETWEEN 15 AND 25 ORDER BY level_final DESC LIMIT 5', h:'ROUND + BETWEEN + ORDER BY', n:3},
   {q:'Saca <b>guild_id, COUNT(*) AS total, ROUND(AVG(power), 2) AS promedio</b> de warriors donde <b>guild_id IS NOT NULL</b> GROUP BY <b>guild_id</b> HAVING <b>COUNT(*) > 1</b>. Tipea:', r:'SELECT guild_id, COUNT(*) AS total, ROUND(AVG(power), 2) AS promedio FROM warriors WHERE guild_id IS NOT NULL GROUP BY guild_id HAVING COUNT(*) > 1', h:'ROUND + GROUP BY + HAVING', n:3},
-  {q:'Saca <b>ROUND(COUNT(*) * 100.0 / (SELECT COUNT(*) FROM players), 2) como porcentaje</b> de players donde <b>level > 10</b>. Tipea:', r:'SELECT ROUND(COUNT(*) * 100.0 / (SELECT COUNT(*) FROM players), 2) AS porcentaje FROM players WHERE level > 10', h:'Porcentaje redondeado', n:3},
+  {q:{sqlite:'Saca <b>ROUND(COUNT(*) * 100.0 / (SELECT COUNT(*) FROM players), 2) como porcentaje</b> de players donde <b>level > 10</b>. Tipea:',
+      postgres:'Saca <b>ROUND((COUNT(*) * 100.0 / (SELECT COUNT(*) FROM players))::numeric, 2) como porcentaje</b> de players donde <b>level > 10</b>. Tipea:'},
+   r:{sqlite:'SELECT ROUND(COUNT(*) * 100.0 / (SELECT COUNT(*) FROM players), 2) AS porcentaje FROM players WHERE level > 10',
+      postgres:'SELECT ROUND((COUNT(*) * 100.0 / (SELECT COUNT(*) FROM players))::numeric, 2) AS porcentaje FROM players WHERE level > 10'},
+   h:{sqlite:'Porcentaje redondeado', postgres:'::numeric o truena'}, n:3},
   {q:"BOSS: Saca <b>guild, COUNT(*) AS total, ROUND(AVG(level), 2) AS promedio</b> de players donde <b>guild IS NOT NULL</b> GROUP BY <b>guild</b> HAVING <b>COUNT(*) > 2</b> ORDER BY <b>promedio DESC</b>. Tipea:", r:'SELECT guild, COUNT(*) AS total, ROUND(AVG(level), 2) AS promedio FROM players WHERE guild IS NOT NULL GROUP BY guild HAVING COUNT(*) > 2 ORDER BY promedio DESC', h:'BOSS round', n:3}
 ],
 fechas: [
-   {q:"TEORÍA 1/10 - ¿Cómo se escribe una fecha en SQL?",r:"Entre comillas y en orden año-mes-día: '2024-01-01'",o:["Entre comillas y en orden año-mes-día: '2024-01-01'","Sin comillas, nomás los números: 2024-01-01","Entre comillas pero día-mes-año: '01-01-2024'","Entre paréntesis: (2024-01-01)"],h:"Fecha con comillas, año primero"},
-  {q:"TEORÍA 2/10 - ¿Qué hace strftime con %Y?",r:"Saca el año de la fecha, como texto",o:["Saca el año de la fecha, como texto","Saca el mes de la fecha, como texto","Saca el día de la fecha, como texto","Saca la hora de la fecha, como texto"],h:"%Y año"},
-  {q:"TEORÍA 3/10 - ¿Qué hace strftime con %m?",r:"Saca el mes de la fecha, como texto",o:["Saca el mes de la fecha, como texto","Saca el año de la fecha, como texto","Saca el día de la fecha, como texto","Saca los minutos de la hora, como texto"],h:"%m mes"},
-  {q:"TEORÍA 4/10 - ¿Qué hace strftime con %d?",r:"Saca el día del mes, como texto",o:["Saca el día del mes, como texto","Saca el mes de la fecha, como texto","Saca el año de la fecha, como texto","Saca el nombre del día, como lunes o martes"],h:"%d día"},
+  {q:"TEORÍA 1/10 - ¿Cómo se escribe una fecha en SQL?",r:"Entre comillas y en orden año-mes-día: '2024-01-01'",o:["Entre comillas y en orden año-mes-día: '2024-01-01'","Sin comillas, nomás los números: 2024-01-01","Entre comillas pero día-mes-año: '01-01-2024'","Entre paréntesis: (2024-01-01)"],h:"Fecha con comillas, año primero"},
+  {q:{sqlite:"TEORÍA 2/10 - ¿Qué hace strftime con %Y?",
+      postgres:"TEORÍA 2/10 - ¿Qué hace EXTRACT(YEAR FROM fecha)?"},
+   r:{sqlite:"Saca el año de la fecha, como texto",
+      postgres:"Saca el año de la fecha, como número"},
+   o:{sqlite:["Saca el año de la fecha, como texto","Saca el mes de la fecha, como texto","Saca el día de la fecha, como texto","Saca la hora de la fecha, como texto"],
+      postgres:["Saca el año de la fecha, como número","Saca el mes de la fecha, como número","Saca el día de la fecha, como número","Saca la hora de la fecha, como número"]},
+   h:{sqlite:"%Y año", postgres:"EXTRACT YEAR"}},
+  {q:{sqlite:"TEORÍA 3/10 - ¿Qué hace strftime con %m?",
+      postgres:"TEORÍA 3/10 - ¿Qué hace EXTRACT(MONTH FROM fecha)?"},
+   r:{sqlite:"Saca el mes de la fecha, como texto",
+      postgres:"Saca el mes de la fecha, como número"},
+   o:{sqlite:["Saca el mes de la fecha, como texto","Saca el año de la fecha, como texto","Saca el día de la fecha, como texto","Saca los minutos de la hora, como texto"],
+      postgres:["Saca el mes de la fecha, como número","Saca el año de la fecha, como número","Saca el día de la fecha, como número","Saca los minutos de la hora, como número"]},
+   h:{sqlite:"%m mes", postgres:"EXTRACT MONTH"}},
+  {q:{sqlite:"TEORÍA 4/10 - ¿Qué hace strftime con %d?",
+      postgres:"TEORÍA 4/10 - ¿Qué hace EXTRACT(DAY FROM fecha)?"},
+   r:{sqlite:"Saca el día del mes, como texto",
+      postgres:"Saca el día del mes, como número"},
+   o:{sqlite:["Saca el día del mes, como texto","Saca el mes de la fecha, como texto","Saca el año de la fecha, como texto","Saca el nombre del día, como lunes o martes"],
+      postgres:["Saca el día del mes, como número","Saca el mes de la fecha, como número","Saca el año de la fecha, como número","Saca el nombre del día, como lunes o martes"]},
+   h:{sqlite:"%d día", postgres:"EXTRACT DAY"}},
   {q:"TEORÍA 5/10 - ¿Qué da CURRENT_DATE?",r:"La fecha de hoy, sin la hora",o:["La fecha de hoy, sin la hora","La hora de ahorita, sin la fecha","La fecha y la hora juntas","La fecha de mañana"],h:"CURRENT_DATE"},
   {q:"TEORÍA 6/10 - ¿Qué da CURRENT_TIME?",r:"La hora de ahorita, sin la fecha",o:["La hora de ahorita, sin la fecha","La fecha de hoy, sin la hora","La fecha y la hora juntas","Cuánto tiempo lleva abierta la tabla"],h:"CURRENT_TIME"},
-  {q:"TEORÍA 7/10 - ¿Qué da datetime('now')?",r:"La fecha y la hora de ahorita, juntas",o:["La fecha y la hora de ahorita, juntas","Nomás la fecha de hoy","Nomás la hora de ahorita","La fecha convertida a número de días"],h:"datetime('now')"},
-  {q:"TEORÍA 8/10 - ¿Para qué sirve julianday?",r:"Convierte la fecha a número, pa poder restar y saber cuántos días pasaron",o:["Convierte la fecha a número, pa poder restar y saber cuántos días pasaron","Saca el año de una fecha","Escribe la fecha en un formato más bonito","Da la fecha y hora de ahorita"],h:"julianday resta días"},
+  {q:{sqlite:"TEORÍA 7/10 - ¿Qué da datetime('now')?",
+      postgres:"TEORÍA 7/10 - ¿Qué da NOW()?"},
+   r:"La fecha y la hora de ahorita, juntas",
+   o:["La fecha y la hora de ahorita, juntas","Nomás la fecha de hoy","Nomás la hora de ahorita","La fecha convertida a número de días"],
+   h:{sqlite:"datetime('now')", postgres:"NOW()"}},
+  {q:{sqlite:"TEORÍA 8/10 - ¿Para qué sirve julianday?",
+      postgres:"TEORÍA 8/10 - ¿Cómo sabes cuántos días pasaron desde created_at?"},
+   r:{sqlite:"Convierte la fecha a número, pa poder restar y saber cuántos días pasaron",
+      postgres:"Restas directo: CURRENT_DATE - created_at y te da los días"},
+   o:{sqlite:["Convierte la fecha a número, pa poder restar y saber cuántos días pasaron","Saca el año de una fecha","Escribe la fecha en un formato más bonito","Da la fecha y hora de ahorita"],
+      postgres:["Restas directo: CURRENT_DATE - created_at y te da los días","Con julianday, igual que en SQLite","Con strftime y %d","No se puede, las fechas no se restan"]},
+   h:{sqlite:"julianday resta días", postgres:"Fecha menos fecha"}},
   {q:"TEORÍA 9/10 - ¿Cuál es el ERROR al comparar una fecha?",r:"Escribirla sin comillas, porque SQL lo toma como una resta: 2024 menos 1 menos 1",o:["Escribirla sin comillas, porque SQL lo toma como una resta: 2024 menos 1 menos 1","Escribirla entre comillas simples","Compararla con mayor que o menor que","Poner primero el año y al final el día"],h:"Sin comillas es resta"},
-  {q:"TEORÍA 10/10 - ¿Cuál NO existe en SQLite?",r:"La función YEAR, esa es de MySQL; en SQLite el año se saca con strftime y %Y",o:["La función YEAR, esa es de MySQL; en SQLite el año se saca con strftime y %Y","Sacar el año con strftime y %Y","Pedir la fecha de hoy con CURRENT_DATE","Pedir fecha y hora con datetime('now')"],h:"YEAR es MySQL"},
-  {q:"Muestra * de matches donde <b>strftime('%Y', fecha) = '2024'</b>. Tipea:",r:"SELECT * FROM matches WHERE strftime('%Y', fecha) = '2024'",h:"%Y",n:1},
-  {q:"Muestra * de players donde <b>strftime('%Y', created_at) = '2024'</b>. Tipea:",r:"SELECT * FROM players WHERE strftime('%Y', created_at) = '2024'",h:"%Y",n:1},
+  {q:{sqlite:"TEORÍA 10/10 - ¿Cuál NO existe en SQLite?",
+      postgres:"TEORÍA 10/10 - ¿Cuál NO existe en Postgres?"},
+   r:{sqlite:"La función YEAR, esa es de MySQL; en SQLite el año se saca con strftime y %Y",
+      postgres:"strftime, esa es de SQLite; en Postgres el año se saca con EXTRACT"},
+   o:{sqlite:["La función YEAR, esa es de MySQL; en SQLite el año se saca con strftime y %Y","Sacar el año con strftime y %Y","Pedir la fecha de hoy con CURRENT_DATE","Pedir fecha y hora con datetime('now')"],
+      postgres:["strftime, esa es de SQLite; en Postgres el año se saca con EXTRACT","Sacar el año con EXTRACT(YEAR FROM fecha)","Pedir la fecha de hoy con CURRENT_DATE","Pedir fecha y hora con NOW()"]},
+   h:{sqlite:"YEAR es MySQL", postgres:"strftime es SQLite"}},
+  {q:{sqlite:"Muestra * de matches donde <b>strftime('%Y', fecha) = '2024'</b>. Tipea:",
+      postgres:"Muestra * de matches donde <b>EXTRACT(YEAR FROM fecha) = 2024</b>. Tipea:"},
+   r:{sqlite:"SELECT * FROM matches WHERE strftime('%Y', fecha) = '2024'",
+      postgres:"SELECT * FROM matches WHERE EXTRACT(YEAR FROM fecha) = 2024"},
+   h:{sqlite:"%Y", postgres:"EXTRACT YEAR, sin comillas"},n:1},
+  {q:{sqlite:"Muestra * de players donde <b>strftime('%Y', created_at) = '2024'</b>. Tipea:",
+      postgres:"Muestra * de players donde <b>EXTRACT(YEAR FROM created_at) = 2024</b>. Tipea:"},
+   r:{sqlite:"SELECT * FROM players WHERE strftime('%Y', created_at) = '2024'",
+      postgres:"SELECT * FROM players WHERE EXTRACT(YEAR FROM created_at) = 2024"},
+   h:{sqlite:"%Y", postgres:"EXTRACT YEAR"},n:1},
   {q:"Muestra * de players donde <b>created_at > '2024-01-01'</b>. Tipea:",r:"SELECT * FROM players WHERE created_at > '2024-01-01'",h:"Comillas",n:1},
   {q:"Muestra * de players donde <b>created_at < '2024-06-01'</b>. Tipea:",r:"SELECT * FROM players WHERE created_at < '2024-06-01'",h:"Comillas",n:1},
   {q:"Muestra * de matches donde <b>fecha > '2024-06-01'</b>. Tipea:",r:"SELECT * FROM matches WHERE fecha > '2024-06-01'",h:"Comillas",n:1},
   {q:"Muestra * de matches donde <b>fecha < '2024-06-01'</b>. Tipea:",r:"SELECT * FROM matches WHERE fecha < '2024-06-01'",h:"Comillas",n:1},
-  {q:"Muestra <b>strftime('%Y', created_at) AS ano</b> de players. Tipea:",r:"SELECT strftime('%Y', created_at) AS ano FROM players",h:"%Y",n:1},
-  {q:"Muestra <b>strftime('%m', created_at) AS mes</b> de players. Tipea:",r:"SELECT strftime('%m', created_at) AS mes FROM players",h:"%m",n:1},
-  {q:"Muestra <b>strftime('%d', created_at) AS dia</b> de players. Tipea:",r:"SELECT strftime('%d', created_at) AS dia FROM players",h:"%d",n:1},
+  {q:{sqlite:"Muestra <b>strftime('%Y', created_at) AS ano</b> de players. Tipea:",
+      postgres:"Muestra <b>EXTRACT(YEAR FROM created_at) AS ano</b> de players. Tipea:"},
+   r:{sqlite:"SELECT strftime('%Y', created_at) AS ano FROM players",
+      postgres:"SELECT EXTRACT(YEAR FROM created_at) AS ano FROM players"},
+   h:{sqlite:"%Y", postgres:"EXTRACT YEAR"},n:1},
+  {q:{sqlite:"Muestra <b>strftime('%m', created_at) AS mes</b> de players. Tipea:",
+      postgres:"Muestra <b>EXTRACT(MONTH FROM created_at) AS mes</b> de players. Tipea:"},
+   r:{sqlite:"SELECT strftime('%m', created_at) AS mes FROM players",
+      postgres:"SELECT EXTRACT(MONTH FROM created_at) AS mes FROM players"},
+   h:{sqlite:"%m", postgres:"EXTRACT MONTH"},n:1},
+  {q:{sqlite:"Muestra <b>strftime('%d', created_at) AS dia</b> de players. Tipea:",
+      postgres:"Muestra <b>EXTRACT(DAY FROM created_at) AS dia</b> de players. Tipea:"},
+   r:{sqlite:"SELECT strftime('%d', created_at) AS dia FROM players",
+      postgres:"SELECT EXTRACT(DAY FROM created_at) AS dia FROM players"},
+   h:{sqlite:"%d", postgres:"EXTRACT DAY"},n:1},
   {q:"Muestra <b>CURRENT_DATE AS hoy</b>. Tipea:",r:"SELECT CURRENT_DATE AS hoy",h:"CURRENT_DATE",n:1},
   {q:"Muestra <b>CURRENT_TIME AS hora</b>. Tipea:",r:"SELECT CURRENT_TIME AS hora",h:"CURRENT_TIME",n:1},
-  {q:"Muestra <b>datetime('now') AS ahora</b>. Tipea:",r:"SELECT datetime('now') AS ahora",h:"datetime",n:1},
-  {q:"Muestra <b>date('now') AS hoy</b>. Tipea:",r:"SELECT date('now') AS hoy",h:"date",n:1},
-  {q:"Muestra <b>time('now') AS hora</b>. Tipea:",r:"SELECT time('now') AS hora",h:"time",n:1},
-  {q:"Muestra <b>nickname, strftime('%Y', created_at) AS ano</b> de players. Tipea:",r:"SELECT nickname, strftime('%Y', created_at) AS ano FROM players",h:"nickname + %Y",n:2},
-  {q:"Muestra <b>player_id, strftime('%m', fecha) AS mes</b> de matches. Tipea:",r:"SELECT player_id, strftime('%m', fecha) AS mes FROM matches",h:"player_id + %m",n:2},
-  {q:"Muestra * de matches donde <b>strftime('%m', fecha) = '01'</b>. Tipea:",r:"SELECT * FROM matches WHERE strftime('%m', fecha) = '01'",h:"'01'",n:2},
-  {q:"Muestra * de matches donde <b>strftime('%m', fecha) = '06'</b>. Tipea:",r:"SELECT * FROM matches WHERE strftime('%m', fecha) = '06'",h:"'06'",n:2},
-  {q:"Muestra * de players donde <b>strftime('%m', created_at) = '12'</b>. Tipea:",r:"SELECT * FROM players WHERE strftime('%m', created_at) = '12'",h:"'12'",n:2},
-  {q:"Muestra * de players donde <b>strftime('%d', created_at) = '15'</b>. Tipea:",r:"SELECT * FROM players WHERE strftime('%d', created_at) = '15'",h:"%d",n:2},
-  {q:"Muestra * de matches donde <b>strftime('%d', fecha) = '15'</b>. Tipea:",r:"SELECT * FROM matches WHERE strftime('%d', fecha) = '15'",h:"%d",n:2},
+  {q:{sqlite:"Muestra <b>datetime('now') AS ahora</b>. Tipea:",
+      postgres:"Muestra <b>NOW() AS ahora</b>. Tipea:"},
+   r:{sqlite:"SELECT datetime('now') AS ahora",
+      postgres:"SELECT NOW() AS ahora"},
+   h:{sqlite:"datetime", postgres:"NOW()"},n:1},
+  {q:{sqlite:"Muestra <b>date('now') AS hoy</b>. Tipea:",
+      postgres:"Muestra <b>CURRENT_DATE AS hoy</b>. Tipea:"},
+   r:{sqlite:"SELECT date('now') AS hoy",
+      postgres:"SELECT CURRENT_DATE AS hoy"},
+   h:{sqlite:"date", postgres:"CURRENT_DATE"},n:1},
+  {q:{sqlite:"Muestra <b>time('now') AS hora</b>. Tipea:",
+      postgres:"Muestra <b>CURRENT_TIME AS hora</b>. Tipea:"},
+   r:{sqlite:"SELECT time('now') AS hora",
+      postgres:"SELECT CURRENT_TIME AS hora"},
+   h:{sqlite:"time", postgres:"CURRENT_TIME"},n:1},
+  {q:{sqlite:"Muestra <b>nickname, strftime('%Y', created_at) AS ano</b> de players. Tipea:",
+      postgres:"Muestra <b>nickname, EXTRACT(YEAR FROM created_at) AS ano</b> de players. Tipea:"},
+   r:{sqlite:"SELECT nickname, strftime('%Y', created_at) AS ano FROM players",
+      postgres:"SELECT nickname, EXTRACT(YEAR FROM created_at) AS ano FROM players"},
+   h:{sqlite:"nickname + %Y", postgres:"nickname + EXTRACT"},n:2},
+  {q:{sqlite:"Muestra <b>player_id, strftime('%m', fecha) AS mes</b> de matches. Tipea:",
+      postgres:"Muestra <b>player_id, EXTRACT(MONTH FROM fecha) AS mes</b> de matches. Tipea:"},
+   r:{sqlite:"SELECT player_id, strftime('%m', fecha) AS mes FROM matches",
+      postgres:"SELECT player_id, EXTRACT(MONTH FROM fecha) AS mes FROM matches"},
+   h:{sqlite:"player_id + %m", postgres:"player_id + EXTRACT"},n:2},
+  {q:{sqlite:"Muestra * de matches donde <b>strftime('%m', fecha) = '01'</b>. Tipea:",
+      postgres:"Muestra * de matches donde <b>EXTRACT(MONTH FROM fecha) = 1</b>. Tipea:"},
+   r:{sqlite:"SELECT * FROM matches WHERE strftime('%m', fecha) = '01'",
+      postgres:"SELECT * FROM matches WHERE EXTRACT(MONTH FROM fecha) = 1"},
+   h:{sqlite:"'01' con comillas", postgres:"1 sin comillas"},n:2},
+  {q:{sqlite:"Muestra * de matches donde <b>strftime('%m', fecha) = '06'</b>. Tipea:",
+      postgres:"Muestra * de matches donde <b>EXTRACT(MONTH FROM fecha) = 6</b>. Tipea:"},
+   r:{sqlite:"SELECT * FROM matches WHERE strftime('%m', fecha) = '06'",
+      postgres:"SELECT * FROM matches WHERE EXTRACT(MONTH FROM fecha) = 6"},
+   h:{sqlite:"'06' con comillas", postgres:"6 sin comillas"},n:2},
+  {q:{sqlite:"Muestra * de players donde <b>strftime('%m', created_at) = '12'</b>. Tipea:",
+      postgres:"Muestra * de players donde <b>EXTRACT(MONTH FROM created_at) = 12</b>. Tipea:"},
+   r:{sqlite:"SELECT * FROM players WHERE strftime('%m', created_at) = '12'",
+      postgres:"SELECT * FROM players WHERE EXTRACT(MONTH FROM created_at) = 12"},
+   h:{sqlite:"'12' con comillas", postgres:"12 sin comillas"},n:2},
+  {q:{sqlite:"Muestra * de players donde <b>strftime('%d', created_at) = '15'</b>. Tipea:",
+      postgres:"Muestra * de players donde <b>EXTRACT(DAY FROM created_at) = 15</b>. Tipea:"},
+   r:{sqlite:"SELECT * FROM players WHERE strftime('%d', created_at) = '15'",
+      postgres:"SELECT * FROM players WHERE EXTRACT(DAY FROM created_at) = 15"},
+   h:{sqlite:"%d", postgres:"EXTRACT DAY"},n:2},
+  {q:{sqlite:"Muestra * de matches donde <b>strftime('%d', fecha) = '15'</b>. Tipea:",
+      postgres:"Muestra * de matches donde <b>EXTRACT(DAY FROM fecha) = 15</b>. Tipea:"},
+   r:{sqlite:"SELECT * FROM matches WHERE strftime('%d', fecha) = '15'",
+      postgres:"SELECT * FROM matches WHERE EXTRACT(DAY FROM fecha) = 15"},
+   h:{sqlite:"%d", postgres:"EXTRACT DAY"},n:2},
   {q:"Muestra * de matches donde <b>fecha BETWEEN '2024-01-01' AND '2024-12-31'</b>. Tipea:",r:"SELECT * FROM matches WHERE fecha BETWEEN '2024-01-01' AND '2024-12-31'",h:"BETWEEN",n:2},
   {q:"Muestra * de players donde <b>created_at BETWEEN '2024-01-01' AND '2024-06-30'</b>. Tipea:",r:"SELECT * FROM players WHERE created_at BETWEEN '2024-01-01' AND '2024-06-30'",h:"BETWEEN",n:2},
-  {q:"Muestra * de matches donde <b>strftime('%Y', fecha) = '2024' AND score > 100</b>. Tipea:",r:"SELECT * FROM matches WHERE strftime('%Y', fecha) = '2024' AND score > 100",h:"%Y + AND",n:2},
-  {q:"Muestra * de players donde <b>strftime('%Y', created_at) = '2024' AND level > 10</b>. Tipea:",r:"SELECT * FROM players WHERE strftime('%Y', created_at) = '2024' AND level > 10",h:"%Y + AND",n:2},
-  {q:"Muestra <b>nickname, created_at</b> de players donde <b>strftime('%m', created_at) = '01'</b>. Tipea:",r:"SELECT nickname, created_at FROM players WHERE strftime('%m', created_at) = '01'",h:"nickname + %m",n:2},
+  {q:{sqlite:"Muestra * de matches donde <b>strftime('%Y', fecha) = '2024' AND score > 100</b>. Tipea:",
+      postgres:"Muestra * de matches donde <b>EXTRACT(YEAR FROM fecha) = 2024 AND score > 100</b>. Tipea:"},
+   r:{sqlite:"SELECT * FROM matches WHERE strftime('%Y', fecha) = '2024' AND score > 100",
+      postgres:"SELECT * FROM matches WHERE EXTRACT(YEAR FROM fecha) = 2024 AND score > 100"},
+   h:{sqlite:"%Y + AND", postgres:"EXTRACT + AND"},n:2},
+  {q:{sqlite:"Muestra * de players donde <b>strftime('%Y', created_at) = '2024' AND level > 10</b>. Tipea:",
+      postgres:"Muestra * de players donde <b>EXTRACT(YEAR FROM created_at) = 2024 AND level > 10</b>. Tipea:"},
+   r:{sqlite:"SELECT * FROM players WHERE strftime('%Y', created_at) = '2024' AND level > 10",
+      postgres:"SELECT * FROM players WHERE EXTRACT(YEAR FROM created_at) = 2024 AND level > 10"},
+   h:{sqlite:"%Y + AND", postgres:"EXTRACT + AND"},n:2},
+  {q:{sqlite:"Muestra <b>nickname, created_at</b> de players donde <b>strftime('%m', created_at) = '01'</b>. Tipea:",
+      postgres:"Muestra <b>nickname, created_at</b> de players donde <b>EXTRACT(MONTH FROM created_at) = 1</b>. Tipea:"},
+   r:{sqlite:"SELECT nickname, created_at FROM players WHERE strftime('%m', created_at) = '01'",
+      postgres:"SELECT nickname, created_at FROM players WHERE EXTRACT(MONTH FROM created_at) = 1"},
+   h:{sqlite:"nickname + %m", postgres:"nickname + EXTRACT"},n:2},
   {q:"Muestra <b>player_id, fecha, score</b> de matches donde <b>fecha >= '2024-01-01'</b>. Tipea:",r:"SELECT player_id, fecha, score FROM matches WHERE fecha >= '2024-01-01'",h:"Columnas + fecha",n:2},
   {q:"Muestra * de players donde <b>created_at <= CURRENT_DATE</b>. Tipea:",r:"SELECT * FROM players WHERE created_at <= CURRENT_DATE",h:"CURRENT_DATE",n:2},
-  {q:"Muestra <b>nickname, date(created_at) AS dia_registro</b> de players. Tipea:",r:"SELECT nickname, date(created_at) AS dia_registro FROM players",h:"date()",n:2},
-  {q:"Muestra <b>player_id, date(fecha) AS dia_partida</b> de matches. Tipea:",r:"SELECT player_id, date(fecha) AS dia_partida FROM matches",h:"date()",n:2},
-  {q:"Muestra <b>nickname, strftime('%Y-%m', created_at) AS ano_mes</b> de players. Tipea:",r:"SELECT nickname, strftime('%Y-%m', created_at) AS ano_mes FROM players",h:"%Y-%m",n:2},
-  {q:"Muestra <b>nickname, julianday('now') - julianday(created_at) AS dias</b> de players. Tipea:",r:"SELECT nickname, julianday('now') - julianday(created_at) AS dias FROM players",h:"julianday resta",n:3},
-  {q:"Muestra <b>player_id, julianday('now') - julianday(fecha) AS dias</b> de matches. Tipea:",r:"SELECT player_id, julianday('now') - julianday(fecha) AS dias FROM matches",h:"julianday resta",n:3},
-  {q:"Muestra <b>nickname, CAST(julianday('now') - julianday(created_at) AS INTEGER) AS dias</b> de players. Tipea:",r:"SELECT nickname, CAST(julianday('now') - julianday(created_at) AS INTEGER) AS dias FROM players",h:"julianday entero",n:3},
-  {q:"Muestra * de players donde <b>julianday('now') - julianday(created_at) > 365</b>. Tipea:",r:"SELECT * FROM players WHERE julianday('now') - julianday(created_at) > 365",h:"Más de un año",n:3},
-  {q:"Muestra <b>strftime('%Y', fecha) AS ano, COUNT(*) AS total</b> de matches GROUP BY <b>ano</b>. Tipea:",r:"SELECT strftime('%Y', fecha) AS ano, COUNT(*) AS total FROM matches GROUP BY ano",h:"%Y + GROUP BY",n:3},
-  {q:"Muestra <b>strftime('%m', fecha) AS mes, COUNT(*) AS total</b> de matches GROUP BY <b>mes</b> ORDER BY <b>mes ASC</b>. Tipea:",r:"SELECT strftime('%m', fecha) AS mes, COUNT(*) AS total FROM matches GROUP BY mes ORDER BY mes ASC",h:"%m + GROUP BY",n:3},
+  {q:{sqlite:"Muestra <b>nickname, date(created_at) AS dia_registro</b> de players. Tipea:",
+      postgres:"Muestra <b>nickname, created_at::date AS dia_registro</b> de players. Tipea:"},
+   r:{sqlite:"SELECT nickname, date(created_at) AS dia_registro FROM players",
+      postgres:"SELECT nickname, created_at::date AS dia_registro FROM players"},
+   h:{sqlite:"date()", postgres:"::date"},n:2},
+  {q:{sqlite:"Muestra <b>player_id, date(fecha) AS dia_partida</b> de matches. Tipea:",
+      postgres:"Muestra <b>player_id, fecha::date AS dia_partida</b> de matches. Tipea:"},
+   r:{sqlite:"SELECT player_id, date(fecha) AS dia_partida FROM matches",
+      postgres:"SELECT player_id, fecha::date AS dia_partida FROM matches"},
+   h:{sqlite:"date()", postgres:"::date"},n:2},
+  {q:{sqlite:"Muestra <b>nickname, strftime('%Y-%m', created_at) AS ano_mes</b> de players. Tipea:",
+      postgres:"Muestra <b>nickname, TO_CHAR(created_at, 'YYYY-MM') AS ano_mes</b> de players. Tipea:"},
+   r:{sqlite:"SELECT nickname, strftime('%Y-%m', created_at) AS ano_mes FROM players",
+      postgres:"SELECT nickname, TO_CHAR(created_at, 'YYYY-MM') AS ano_mes FROM players"},
+   h:{sqlite:"%Y-%m", postgres:"TO_CHAR YYYY-MM"},n:2},
+  {q:{sqlite:"Muestra <b>nickname, julianday('now') - julianday(created_at) AS dias</b> de players. Tipea:",
+      postgres:"Muestra <b>nickname, CURRENT_DATE - created_at AS dias</b> de players. Tipea:"},
+   r:{sqlite:"SELECT nickname, julianday('now') - julianday(created_at) AS dias FROM players",
+      postgres:"SELECT nickname, CURRENT_DATE - created_at AS dias FROM players"},
+   h:{sqlite:"julianday resta", postgres:"Fecha menos fecha"},n:3},
+  {q:{sqlite:"Muestra <b>player_id, julianday('now') - julianday(fecha) AS dias</b> de matches. Tipea:",
+      postgres:"Muestra <b>player_id, CURRENT_DATE - fecha AS dias</b> de matches. Tipea:"},
+   r:{sqlite:"SELECT player_id, julianday('now') - julianday(fecha) AS dias FROM matches",
+      postgres:"SELECT player_id, CURRENT_DATE - fecha AS dias FROM matches"},
+   h:{sqlite:"julianday resta", postgres:"Fecha menos fecha"},n:3},
+  {q:{sqlite:"Muestra <b>nickname, CAST(julianday('now') - julianday(created_at) AS INTEGER) AS dias</b> de players. Tipea:",
+      postgres:"Muestra <b>nickname, CURRENT_DATE - created_at AS dias</b> de players, ya sale entero. Tipea:"},
+   r:{sqlite:"SELECT nickname, CAST(julianday('now') - julianday(created_at) AS INTEGER) AS dias FROM players",
+      postgres:"SELECT nickname, CURRENT_DATE - created_at AS dias FROM players"},
+   h:{sqlite:"julianday entero", postgres:"Ya sale entero"},n:3},
+  {q:{sqlite:"Muestra * de players donde <b>julianday('now') - julianday(created_at) > 365</b>. Tipea:",
+      postgres:"Muestra * de players donde <b>CURRENT_DATE - created_at > 365</b>. Tipea:"},
+   r:{sqlite:"SELECT * FROM players WHERE julianday('now') - julianday(created_at) > 365",
+      postgres:"SELECT * FROM players WHERE CURRENT_DATE - created_at > 365"},
+   h:"Más de un año",n:3},
+  {q:{sqlite:"Muestra <b>strftime('%Y', fecha) AS ano, COUNT(*) AS total</b> de matches GROUP BY <b>ano</b>. Tipea:",
+      postgres:"Muestra <b>EXTRACT(YEAR FROM fecha) AS ano, COUNT(*) AS total</b> de matches GROUP BY <b>ano</b>. Tipea:"},
+   r:{sqlite:"SELECT strftime('%Y', fecha) AS ano, COUNT(*) AS total FROM matches GROUP BY ano",
+      postgres:"SELECT EXTRACT(YEAR FROM fecha) AS ano, COUNT(*) AS total FROM matches GROUP BY ano"},
+   h:{sqlite:"%Y + GROUP BY", postgres:"EXTRACT + GROUP BY"},n:3},
+  {q:{sqlite:"Muestra <b>strftime('%m', fecha) AS mes, COUNT(*) AS total</b> de matches GROUP BY <b>mes</b> ORDER BY <b>mes ASC</b>. Tipea:",
+      postgres:"Muestra <b>EXTRACT(MONTH FROM fecha) AS mes, COUNT(*) AS total</b> de matches GROUP BY <b>mes</b> ORDER BY <b>mes ASC</b>. Tipea:"},
+   r:{sqlite:"SELECT strftime('%m', fecha) AS mes, COUNT(*) AS total FROM matches GROUP BY mes ORDER BY mes ASC",
+      postgres:"SELECT EXTRACT(MONTH FROM fecha) AS mes, COUNT(*) AS total FROM matches GROUP BY mes ORDER BY mes ASC"},
+   h:{sqlite:"%m + GROUP BY", postgres:"EXTRACT + GROUP BY"},n:3},
   {q:"Muestra <b>nickname, created_at</b> de players ORDER BY <b>created_at ASC</b> LIMIT <b>5</b>. Tipea:",r:"SELECT nickname, created_at FROM players ORDER BY created_at ASC LIMIT 5",h:"Los primeros registrados",n:3},
-  {q:"BOSS: Muestra <b>nickname, CAST(julianday('now') - julianday(created_at) AS INTEGER) AS dias</b> de players donde <b>strftime('%Y', created_at) = '2024'</b> ORDER BY <b>dias DESC</b>. Tipea:",r:"SELECT nickname, CAST(julianday('now') - julianday(created_at) AS INTEGER) AS dias FROM players WHERE strftime('%Y', created_at) = '2024' ORDER BY dias DESC",h:"BOSS fechas",n:3}
+  {q:{sqlite:"BOSS: Muestra <b>nickname, CAST(julianday('now') - julianday(created_at) AS INTEGER) AS dias</b> de players donde <b>strftime('%Y', created_at) = '2024'</b> ORDER BY <b>dias DESC</b>. Tipea:",
+      postgres:"BOSS: Muestra <b>nickname, CURRENT_DATE - created_at AS dias</b> de players donde <b>EXTRACT(YEAR FROM created_at) = 2024</b> ORDER BY <b>dias DESC</b>. Tipea:"},
+   r:{sqlite:"SELECT nickname, CAST(julianday('now') - julianday(created_at) AS INTEGER) AS dias FROM players WHERE strftime('%Y', created_at) = '2024' ORDER BY dias DESC",
+      postgres:"SELECT nickname, CURRENT_DATE - created_at AS dias FROM players WHERE EXTRACT(YEAR FROM created_at) = 2024 ORDER BY dias DESC"},
+   h:"BOSS fechas",n:3}
 ],
 groupby: [
   {q:"TEORÍA 1/10 - ¿Qué hace <b>GROUP BY</b>?",r:"Junta las filas que tienen el mismo valor en un grupo",o:["Junta las filas que tienen el mismo valor en un grupo","Ordena las filas de mayor a menor","Filtra las filas que no cumplen una condición","Borra las filas repetidas"],h:"Junta iguales en grupo"},
@@ -2093,7 +2425,13 @@ having: [
   {q:"TEORÍA 5/10 - ¿Se puede WHERE y HAVING juntos?",r:"Sí, WHERE primero, HAVING después de GROUP BY",o:["Sí, WHERE primero, HAVING después de GROUP BY","No, es uno o el otro","Sí, pero HAVING va antes de WHERE","Solo si no usas GROUP BY"],h:"Los dos"},
   {q:"TEORÍA 6/10 - ¿Cuál está CORRECTA?",r:"SELECT guild_id, COUNT(*) FROM warriors GROUP BY guild_id HAVING COUNT(*) > 2;",o:["SELECT guild_id, COUNT(*) FROM warriors GROUP BY guild_id HAVING COUNT(*) > 2;","SELECT guild_id, COUNT(*) FROM warriors HAVING COUNT(*) > 2 GROUP BY guild_id;","SELECT guild_id, COUNT(*) FROM warriors WHERE COUNT(*) > 2 GROUP BY guild_id;","SELECT guild_id, COUNT(*) HAVING COUNT(*) > 2 FROM warriors GROUP BY guild_id;"],h:"HAVING después"},
   {q:"TEORÍA 7/10 - ¿Cuál está INCORRECTA?",r:"SELECT guild_id, COUNT(*) FROM warriors WHERE COUNT(*) > 2 GROUP BY guild_id;",o:["SELECT guild_id, COUNT(*) FROM warriors WHERE COUNT(*) > 2 GROUP BY guild_id;","SELECT guild_id, COUNT(*) FROM warriors GROUP BY guild_id HAVING COUNT(*) > 2;","SELECT guild_id, AVG(power) FROM warriors GROUP BY guild_id HAVING AVG(power) > 60;","SELECT guild_id, COUNT(*) FROM warriors WHERE power > 50 GROUP BY guild_id HAVING COUNT(*) > 1;"],h:"COUNT no va en WHERE"},
-  {q:"TEORÍA 8/10 - ¿Cuál está CORRECTA con AVG?",r:"SELECT guild_id, AVG(power) FROM warriors GROUP BY guild_id HAVING AVG(power) > 60;",o:["SELECT guild_id, AVG(power) FROM warriors GROUP BY guild_id HAVING AVG(power) > 60;","SELECT guild_id, AVG(power) FROM warriors WHERE AVG(power) > 60 GROUP BY guild_id;","SELECT guild_id, AVG(power) FROM warriors GROUP BY guild_id HAVING power > 60;","SELECT guild_id, AVG(power) FROM warriors HAVING AVG(power) > 60 GROUP BY guild_id;"],h:"HAVING + AVG"},
+  {q:{sqlite:"TEORÍA 8/10 - ¿Cuál está CORRECTA con AVG?",
+      postgres:"TEORÍA 8/10 - ¿HAVING total > 1 jala en Postgres si total es alias de COUNT(*)?"},
+   r:{sqlite:"SELECT guild_id, AVG(power) FROM warriors GROUP BY guild_id HAVING AVG(power) > 60;",
+      postgres:"No, el alias no existe en HAVING, hay que repetir COUNT(*) > 1"},
+   o:{sqlite:["SELECT guild_id, AVG(power) FROM warriors GROUP BY guild_id HAVING AVG(power) > 60;","SELECT guild_id, AVG(power) FROM warriors WHERE AVG(power) > 60 GROUP BY guild_id;","SELECT guild_id, AVG(power) FROM warriors GROUP BY guild_id HAVING power > 60;","SELECT guild_id, AVG(power) FROM warriors HAVING AVG(power) > 60 GROUP BY guild_id;"],
+      postgres:["No, el alias no existe en HAVING, hay que repetir COUNT(*) > 1","Sí, jala igual que en SQLite","Sí, pero nomás si el alias va en MAYÚSCULAS","Sí, pero nomás con COUNT, no con AVG"]},
+   h:{sqlite:"HAVING + AVG", postgres:"Repite el agregado"}},
   {q:"TEORÍA 9/10 - ¿Cuál está CORRECTA con WHERE + HAVING?",r:"SELECT guild_id, COUNT(*) FROM warriors WHERE power > 50 GROUP BY guild_id HAVING COUNT(*) > 1;",o:["SELECT guild_id, COUNT(*) FROM warriors WHERE power > 50 GROUP BY guild_id HAVING COUNT(*) > 1;","SELECT guild_id, COUNT(*) FROM warriors HAVING COUNT(*) > 1 WHERE power > 50 GROUP BY guild_id;","SELECT guild_id, COUNT(*) FROM warriors WHERE COUNT(*) > 1 GROUP BY guild_id HAVING power > 50;","SELECT guild_id, COUNT(*) FROM warriors GROUP BY guild_id WHERE power > 50 HAVING COUNT(*) > 1;"],h:"WHERE + HAVING"},
   {q:"TEORÍA 10/10 - ¿Cuál está INCORRECTA?",r:"SELECT guild_id, COUNT(*) FROM warriors HAVING COUNT(*) > 2;",o:["SELECT guild_id, COUNT(*) FROM warriors HAVING COUNT(*) > 2;","SELECT guild_id, COUNT(*) FROM warriors GROUP BY guild_id HAVING COUNT(*) > 2;","SELECT guild_id, COUNT(*) FROM warriors GROUP BY guild_id HAVING COUNT(*) >= 2;","SELECT guild_id, SUM(power) FROM warriors GROUP BY guild_id HAVING SUM(power) > 100;"],h:"Falta GROUP BY"},
   {q:"Muestra <b>guild_id, COUNT(*)</b> de warriors GROUP BY <b>guild_id</b> HAVING <b>COUNT(*) > 1</b>. Tipea:",r:"SELECT guild_id, COUNT(*) FROM warriors GROUP BY guild_id HAVING COUNT(*) > 1",h:"HAVING",n:1},
@@ -2112,7 +2450,11 @@ having: [
   {q:"Muestra <b>guild_id, COUNT(*)</b> de assassins donde <b>level > 10</b> GROUP BY <b>guild_id</b> HAVING <b>COUNT(*) > 1</b>. Tipea:",r:"SELECT guild_id, COUNT(*) FROM assassins WHERE level > 10 GROUP BY guild_id HAVING COUNT(*) > 1",h:"WHERE + HAVING",n:2},
   {q:"Muestra <b>player_id, COUNT(*)</b> de matches donde <b>score > 100</b> GROUP BY <b>player_id</b> HAVING <b>COUNT(*) > 1</b>. Tipea:",r:"SELECT player_id, COUNT(*) FROM matches WHERE score > 100 GROUP BY player_id HAVING COUNT(*) > 1",h:"WHERE + HAVING",n:2},
   {q:"Muestra <b>guild_id, COUNT(*) AS total</b> de warriors GROUP BY <b>guild_id</b> HAVING <b>COUNT(*) > 1</b>. Tipea:",r:"SELECT guild_id, COUNT(*) AS total FROM warriors GROUP BY guild_id HAVING COUNT(*) > 1",h:"HAVING + AS",n:2},
-  {q:"Muestra <b>guild_id, COUNT(*) AS total</b> de assassins GROUP BY <b>guild_id</b> HAVING <b>total > 1</b>. Tipea:",r:"SELECT guild_id, COUNT(*) AS total FROM assassins GROUP BY guild_id HAVING total > 1",h:"HAVING alias",n:2},
+  {q:{sqlite:"Muestra <b>guild_id, COUNT(*) AS total</b> de assassins GROUP BY <b>guild_id</b> HAVING <b>total > 1</b>. Tipea:",
+      postgres:"Muestra <b>guild_id, COUNT(*) AS total</b> de assassins GROUP BY <b>guild_id</b> HAVING <b>COUNT(*) > 1</b>, sin usar el alias. Tipea:"},
+   r:{sqlite:"SELECT guild_id, COUNT(*) AS total FROM assassins GROUP BY guild_id HAVING total > 1",
+      postgres:"SELECT guild_id, COUNT(*) AS total FROM assassins GROUP BY guild_id HAVING COUNT(*) > 1"},
+   h:{sqlite:"HAVING alias", postgres:"Repite COUNT(*)"},n:2},
   {q:"Muestra <b>guild_id, COUNT(*)</b> de warriors GROUP BY <b>guild_id</b> HAVING <b>COUNT(*) BETWEEN 2 AND 10</b>. Tipea:",r:"SELECT guild_id, COUNT(*) FROM warriors GROUP BY guild_id HAVING COUNT(*) BETWEEN 2 AND 10",h:"HAVING BETWEEN",n:2},
   {q:"Muestra <b>guild_id, COUNT(*)</b> de warriors GROUP BY <b>guild_id</b> HAVING <b>COUNT(*) > 1 AND AVG(power) > 50</b>. Tipea:",r:"SELECT guild_id, COUNT(*) FROM warriors GROUP BY guild_id HAVING COUNT(*) > 1 AND AVG(power) > 50",h:"HAVING + AND",n:2},
   {q:"Muestra <b>guild_id, COUNT(*)</b> de assassins GROUP BY <b>guild_id</b> HAVING <b>COUNT(*) > 1 AND AVG(level) > 15</b>. Tipea:",r:"SELECT guild_id, COUNT(*) FROM assassins GROUP BY guild_id HAVING COUNT(*) > 1 AND AVG(level) > 15",h:"HAVING + AND",n:2},
@@ -2127,11 +2469,23 @@ having: [
   {q:"Muestra <b>guild_id, AVG(power) AS prom</b> de warriors GROUP BY <b>guild_id</b> HAVING <b>AVG(power) > 60</b> ORDER BY <b>prom DESC</b>. Tipea:",r:"SELECT guild_id, AVG(power) AS prom FROM warriors GROUP BY guild_id HAVING AVG(power) > 60 ORDER BY prom DESC",h:"HAVING + ORDER",n:3},
   {q:"Muestra <b>mentor_id, COUNT(*) AS alumnos</b> de assassins GROUP BY <b>mentor_id</b> HAVING <b>COUNT(*) > 1</b> ORDER BY <b>alumnos DESC</b>. Tipea:",r:"SELECT mentor_id, COUNT(*) AS alumnos FROM assassins GROUP BY mentor_id HAVING COUNT(*) > 1 ORDER BY alumnos DESC",h:"Mentor + ORDER",n:3},
   {q:"Muestra <b>guild_id, AVG(level) AS prom</b> de players GROUP BY <b>guild_id</b> HAVING <b>AVG(level) > 10</b> ORDER BY <b>prom DESC</b>. Tipea:",r:"SELECT guild_id, AVG(level) AS prom FROM players GROUP BY guild_id HAVING AVG(level) > 10 ORDER BY prom DESC",h:"HAVING + ORDER",n:3},
-  {q:"Muestra <b>strftime('%Y', fecha) AS ano, COUNT(*) AS total</b> de matches GROUP BY <b>ano</b> HAVING <b>COUNT(*) > 5</b>. Tipea:",r:"SELECT strftime('%Y', fecha) AS ano, COUNT(*) AS total FROM matches GROUP BY ano HAVING COUNT(*) > 5",h:"Fecha + HAVING",n:3},
-  {q:"Muestra <b>guild_id, COUNT(*) AS total</b> de warriors GROUP BY <b>guild_id</b> HAVING <b>total > 1</b> ORDER BY <b>total DESC</b> LIMIT <b>3</b>. Tipea:",r:"SELECT guild_id, COUNT(*) AS total FROM warriors GROUP BY guild_id HAVING total > 1 ORDER BY total DESC LIMIT 3",h:"HAVING + ORDER + LIMIT",n:3},
+  {q:{sqlite:"Muestra <b>strftime('%Y', fecha) AS ano, COUNT(*) AS total</b> de matches GROUP BY <b>ano</b> HAVING <b>COUNT(*) > 5</b>. Tipea:",
+      postgres:"Muestra <b>EXTRACT(YEAR FROM fecha) AS ano, COUNT(*) AS total</b> de matches GROUP BY <b>ano</b> HAVING <b>COUNT(*) > 5</b>. Tipea:"},
+   r:{sqlite:"SELECT strftime('%Y', fecha) AS ano, COUNT(*) AS total FROM matches GROUP BY ano HAVING COUNT(*) > 5",
+      postgres:"SELECT EXTRACT(YEAR FROM fecha) AS ano, COUNT(*) AS total FROM matches GROUP BY ano HAVING COUNT(*) > 5"},
+   h:{sqlite:"Fecha + HAVING", postgres:"EXTRACT + HAVING"},n:3},
+  {q:{sqlite:"Muestra <b>guild_id, COUNT(*) AS total</b> de warriors GROUP BY <b>guild_id</b> HAVING <b>total > 1</b> ORDER BY <b>total DESC</b> LIMIT <b>3</b>. Tipea:",
+      postgres:"Muestra <b>guild_id, COUNT(*) AS total</b> de warriors GROUP BY <b>guild_id</b> HAVING <b>COUNT(*) > 1</b> ORDER BY <b>total DESC</b> LIMIT <b>3</b>. Tipea:"},
+   r:{sqlite:"SELECT guild_id, COUNT(*) AS total FROM warriors GROUP BY guild_id HAVING total > 1 ORDER BY total DESC LIMIT 3",
+      postgres:"SELECT guild_id, COUNT(*) AS total FROM warriors GROUP BY guild_id HAVING COUNT(*) > 1 ORDER BY total DESC LIMIT 3"},
+   h:{sqlite:"HAVING + ORDER + LIMIT", postgres:"Alias sí en ORDER BY"},n:3},
   {q:"Muestra <b>guild_id, level, COUNT(*)</b> de assassins GROUP BY <b>guild_id, level</b> HAVING <b>COUNT(*) > 1</b>. Tipea:",r:"SELECT guild_id, level, COUNT(*) FROM assassins GROUP BY guild_id, level HAVING COUNT(*) > 1",h:"GROUP doble",n:3},
   {q:"Muestra <b>guild_id, COUNT(DISTINCT nickname)</b> de assassins GROUP BY <b>guild_id</b> HAVING <b>COUNT(DISTINCT nickname) > 1</b>. Tipea:",r:"SELECT guild_id, COUNT(DISTINCT nickname) FROM assassins GROUP BY guild_id HAVING COUNT(DISTINCT nickname) > 1",h:"DISTINCT + HAVING",n:3},
-  {q:"Muestra <b>player_id, SUM(score) AS total</b> de matches GROUP BY <b>player_id</b> HAVING <b>total > 200</b> ORDER BY <b>total DESC</b> LIMIT <b>5</b>. Tipea:",r:"SELECT player_id, SUM(score) AS total FROM matches GROUP BY player_id HAVING total > 200 ORDER BY total DESC LIMIT 5",h:"HAVING + ORDER + LIMIT",n:3},
+  {q:{sqlite:"Muestra <b>player_id, SUM(score) AS total</b> de matches GROUP BY <b>player_id</b> HAVING <b>total > 200</b> ORDER BY <b>total DESC</b> LIMIT <b>5</b>. Tipea:",
+      postgres:"Muestra <b>player_id, SUM(score) AS total</b> de matches GROUP BY <b>player_id</b> HAVING <b>SUM(score) > 200</b> ORDER BY <b>total DESC</b> LIMIT <b>5</b>. Tipea:"},
+   r:{sqlite:"SELECT player_id, SUM(score) AS total FROM matches GROUP BY player_id HAVING total > 200 ORDER BY total DESC LIMIT 5",
+      postgres:"SELECT player_id, SUM(score) AS total FROM matches GROUP BY player_id HAVING SUM(score) > 200 ORDER BY total DESC LIMIT 5"},
+   h:{sqlite:"HAVING + ORDER + LIMIT", postgres:"Repite SUM(score)"},n:3},
   {q:"Muestra <b>guild_id, COUNT(*) AS total, AVG(level) AS prom</b> de players donde <b>level > 10</b> GROUP BY <b>guild_id</b> HAVING <b>COUNT(*) > 2 AND AVG(level) > 15</b> ORDER BY <b>total DESC</b> LIMIT <b>3</b>. Tipea:",r:"SELECT guild_id, COUNT(*) AS total, AVG(level) AS prom FROM players WHERE level > 10 GROUP BY guild_id HAVING COUNT(*) > 2 AND AVG(level) > 15 ORDER BY total DESC LIMIT 3",h:"WHERE + HAVING + AND",n:3},
   {q:"Muestra <b>player_id, COUNT(*) AS partidas, SUM(score) AS total</b> de matches GROUP BY <b>player_id</b> HAVING <b>COUNT(*) BETWEEN 2 AND 5 AND SUM(score) > 300</b> ORDER BY <b>total DESC</b>. Tipea:",r:"SELECT player_id, COUNT(*) AS partidas, SUM(score) AS total FROM matches GROUP BY player_id HAVING COUNT(*) BETWEEN 2 AND 5 AND SUM(score) > 300 ORDER BY total DESC",h:"BETWEEN + AND",n:3},
   {q:"Muestra <b>mentor_id, COUNT(*) AS alumnos, MAX(level) AS maximo</b> de assassins donde <b>level > 10</b> GROUP BY <b>mentor_id</b> HAVING <b>COUNT(*) > 1 AND MAX(level) > 20</b> ORDER BY <b>alumnos DESC</b> LIMIT <b>3</b>. Tipea:",r:"SELECT mentor_id, COUNT(*) AS alumnos, MAX(level) AS maximo FROM assassins WHERE level > 10 GROUP BY mentor_id HAVING COUNT(*) > 1 AND MAX(level) > 20 ORDER BY alumnos DESC LIMIT 3",h:"Mentor + MAX",n:3},
@@ -2141,18 +2495,46 @@ texto: [
   {q:"TEORÍA 1/10 - ¿Qué hace <b>UPPER</b>?",r:"Convierte el texto a MAYÚSCULAS",o:["Convierte el texto a MAYÚSCULAS","Convierte el texto a minúsculas","Cuenta cuántas letras tiene el texto","Quita los espacios de los lados del texto"],h:"UPPER = MAYÚSCULAS"},
   {q:"TEORÍA 2/10 - ¿Qué hace <b>LOWER</b>?",r:"Convierte el texto a minúsculas",o:["Convierte el texto a minúsculas","Convierte el texto a MAYÚSCULAS","Cuenta cuántas letras tiene el texto","Corta el texto y deja nomás el inicio"],h:"LOWER = minúsculas"},
   {q:"TEORÍA 3/10 - ¿Qué hace <b>LENGTH</b>?",r:"Cuenta cuántas letras o caracteres tiene el texto",o:["Cuenta cuántas letras o caracteres tiene el texto","Convierte el texto a MAYÚSCULAS","Quita los espacios de los lados del texto","Une dos textos en uno solo"],h:"LENGTH = largo"},
-  {q:"TEORÍA 4/10 - ¿Cómo se unen dos textos en SQLite?",r:"Con el símbolo || entre los dos textos",o:["Con el símbolo || entre los dos textos","Con el signo + entre los dos textos","Con la función CONCAT","Con una coma entre los dos textos"],h:"|| une, CONCAT no existe en SQLite"},
+  {q:{sqlite:"TEORÍA 4/10 - ¿Cómo se unen dos textos en SQLite?",
+      postgres:"TEORÍA 4/10 - ¿Cómo se unen dos textos en Postgres?"},
+   r:{sqlite:"Con el símbolo || entre los dos textos",
+      postgres:"Con || o con CONCAT, los dos jalan"},
+   o:{sqlite:["Con el símbolo || entre los dos textos","Con el signo + entre los dos textos","Con la función CONCAT","Con una coma entre los dos textos"],
+      postgres:["Con || o con CONCAT, los dos jalan","Nomás con el signo +","Nomás con una coma","No se pueden unir textos"]},
+   h:{sqlite:"|| une, CONCAT no existe en SQLite", postgres:"|| y CONCAT"}},
   {q:"TEORÍA 5/10 - ¿Qué hace <b>TRIM</b>?",r:"Quita los espacios sobrantes de los lados del texto",o:["Quita los espacios sobrantes de los lados del texto","Quita todas las letras repetidas del texto","Corta el texto a la mitad","Convierte el texto a minúsculas"],h:"TRIM = quita espacios"},
   {q:"TEORÍA 6/10 - ¿Qué hace SUBSTR con 1 y 3, o sea empezar en 1 y tomar 3?",r:"Saca las primeras 3 letras del texto",o:["Saca las primeras 3 letras del texto","Saca las últimas 3 letras del texto","Borra las primeras 3 letras y deja el resto","Repite el texto 3 veces"],h:"SUBSTR corta"},
-  {q:"TEORÍA 7/10 - ¿Cómo se usa bien una función de texto como UPPER?",r:"El nombre de la función y la columna entre paréntesis",o:["El nombre de la función y la columna entre paréntesis","El nombre de la función y la columna sin paréntesis, nomás separados por un espacio","La columna primero y la función después, entre paréntesis","La función entre comillas y la columna sin nada"],h:"Función + paréntesis"},
-  {q:"TEORÍA 8/10 - ¿Cuál es el ERROR al usar UPPER?",r:"Escribir la función sin paréntesis, nomás el nombre y luego la columna",o:["Escribir la función sin paréntesis, nomás el nombre y luego la columna","Escribir la función en MAYÚSCULAS","Usar UPPER en una columna de texto","Poner la columna entre los paréntesis de la función"],h:"A UPPER le faltan paréntesis"},
+  {q:{sqlite:"TEORÍA 7/10 - ¿Cómo se usa bien una función de texto como UPPER?",
+      postgres:"TEORÍA 7/10 - ¿Qué pasa si unes nickname || guild y guild es NULL?"},
+   r:{sqlite:"El nombre de la función y la columna entre paréntesis",
+      postgres:"Todo sale NULL, el NULL se come el texto completo"},
+   o:{sqlite:["El nombre de la función y la columna entre paréntesis","El nombre de la función y la columna sin paréntesis, nomás separados por un espacio","La columna primero y la función después, entre paréntesis","La función entre comillas y la columna sin nada"],
+      postgres:["Todo sale NULL, el NULL se come el texto completo","Sale nomás el nickname","Sale el nickname con un espacio al final","Truena la consulta"]},
+   h:{sqlite:"Función + paréntesis", postgres:"|| con NULL da NULL"}},
+  {q:{sqlite:"TEORÍA 8/10 - ¿Cuál es el ERROR al usar UPPER?",
+      postgres:"TEORÍA 8/10 - ¿Cómo unes nickname y guild sin que un NULL te borre todo?"},
+   r:{sqlite:"Escribir la función sin paréntesis, nomás el nombre y luego la columna",
+      postgres:"Con CONCAT(nickname, guild), CONCAT ignora los NULL"},
+   o:{sqlite:["Escribir la función sin paréntesis, nomás el nombre y luego la columna","Escribir la función en MAYÚSCULAS","Usar UPPER en una columna de texto","Poner la columna entre los paréntesis de la función"],
+      postgres:["Con CONCAT(nickname, guild), CONCAT ignora los NULL","Con nickname + guild","Con nickname, guild nomás separados por coma","No se puede, siempre sale NULL"]},
+   h:{sqlite:"A UPPER le faltan paréntesis", postgres:"CONCAT ignora NULL"}},
   {q:"TEORÍA 9/10 - ¿Para qué juntas LOWER con LIKE?",r:"Pa buscar sin importar si el texto está en mayúsculas o minúsculas",o:["Pa buscar sin importar si el texto está en mayúsculas o minúsculas","Pa ordenar los resultados de la A a la Z","Pa contar cuántos textos empiezan con esa letra","Pa convertir el resultado a MAYÚSCULAS"],h:"LOWER + LIKE"},
-  {q:"TEORÍA 10/10 - ¿Cuál NO existe en SQLite?",r:"La función CONCAT, esa es de MySQL; en SQLite se une con ||",o:["La función CONCAT, esa es de MySQL; en SQLite se une con ||","Unir dos textos con el símbolo ||","Convertir a MAYÚSCULAS con UPPER","Contar letras con LENGTH"],h:"CONCAT es MySQL, aquí es ||"},
+  {q:{sqlite:"TEORÍA 10/10 - ¿Cuál NO existe en SQLite?",
+      postgres:"TEORÍA 10/10 - ¿Cuál NO existe en Postgres?"},
+   r:{sqlite:"La función CONCAT, esa es de MySQL; en SQLite se une con ||",
+      postgres:"La función INSTR, esa es de SQLite; en Postgres es POSITION o STRPOS"},
+   o:{sqlite:["La función CONCAT, esa es de MySQL; en SQLite se une con ||","Unir dos textos con el símbolo ||","Convertir a MAYÚSCULAS con UPPER","Contar letras con LENGTH"],
+      postgres:["La función INSTR, esa es de SQLite; en Postgres es POSITION o STRPOS","Unir dos textos con CONCAT","Convertir a MAYÚSCULAS con UPPER","Contar letras con LENGTH"]},
+   h:{sqlite:"CONCAT es MySQL, aquí es ||", postgres:"INSTR es SQLite"}},
   {q:"Muestra <b>UPPER(nickname)</b> de players. Tipea:",r:"SELECT UPPER(nickname) FROM players",h:"UPPER",n:1},
   {q:"Muestra <b>LOWER(nickname)</b> de players. Tipea:",r:"SELECT LOWER(nickname) FROM players",h:"LOWER",n:1},
   {q:"Muestra <b>UPPER(nickname)</b> de warriors. Tipea:",r:"SELECT UPPER(nickname) FROM warriors",h:"UPPER",n:1},
   {q:"Muestra <b>LOWER(nickname)</b> de assassins. Tipea:",r:"SELECT LOWER(nickname) FROM assassins",h:"LOWER",n:1},
-  {q:"Muestra <b>UPPER(nickname)</b> de champions. Tipea:",r:"SELECT UPPER(nickname) FROM champions",h:"UPPER",n:1},
+  {q:{sqlite:"Muestra <b>UPPER(nickname)</b> de champions. Tipea:",
+      postgres:"Muestra <b>INITCAP(nickname)</b> de champions. Tipea:"},
+   r:{sqlite:"SELECT UPPER(nickname) FROM champions",
+      postgres:"SELECT INITCAP(nickname) FROM champions"},
+   h:{sqlite:"UPPER", postgres:"INITCAP primera mayúscula"},n:1},
   {q:"Muestra <b>UPPER(nickname)</b> de gods. Tipea:",r:"SELECT UPPER(nickname) FROM gods",h:"UPPER",n:1},
   {q:"Muestra <b>TRIM(nickname)</b> de players. Tipea:",r:"SELECT TRIM(nickname) FROM players",h:"TRIM",n:1},
   {q:"Muestra <b>SUBSTR(nickname, 1, 3)</b> de players. Tipea:",r:"SELECT SUBSTR(nickname, 1, 3) FROM players",h:"SUBSTR",n:1},
@@ -2167,6 +2549,11 @@ texto: [
   {q:"Muestra <b>nickname || ' nivel ' || level AS ficha</b> de players. Tipea:",r:"SELECT nickname || ' nivel ' || level AS ficha FROM players",h:"|| + AS",n:2},
   {q:"Muestra <b>nickname || ' - ' || power AS ficha</b> de warriors. Tipea:",r:"SELECT nickname || ' - ' || power AS ficha FROM warriors",h:"|| une",n:2},
   {q:"Muestra <b>'Jugador: ' || nickname AS ficha</b> de players. Tipea:",r:"SELECT 'Jugador: ' || nickname AS ficha FROM players",h:"Texto + ||",n:2},
+  {q:{sqlite:"Muestra <b>nickname || ' - ' || guild AS ficha</b> de players. Tipea:",
+      postgres:"Muestra <b>CONCAT(nickname, ' - ', guild) AS ficha</b> de players, pa que un NULL no borre todo. Tipea:"},
+   r:{sqlite:"SELECT nickname || ' - ' || guild AS ficha FROM players",
+      postgres:"SELECT CONCAT(nickname, ' - ', guild) AS ficha FROM players"},
+   h:{sqlite:"|| une", postgres:"CONCAT ignora NULL"},n:2},
   {q:"Muestra * de players donde <b>LOWER(nickname) LIKE 'n%'</b>. Tipea:",r:"SELECT * FROM players WHERE LOWER(nickname) LIKE 'n%'",h:"LOWER + LIKE",n:2},
   {q:"Muestra * de players donde <b>UPPER(nickname) LIKE 'N%'</b>. Tipea:",r:"SELECT * FROM players WHERE UPPER(nickname) LIKE 'N%'",h:"UPPER + LIKE",n:2},
   {q:"Muestra * de players donde <b>LENGTH(nickname) > 3</b>. Tipea:",r:"SELECT * FROM players WHERE LENGTH(nickname) > 3",h:"LENGTH + WHERE",n:2},
@@ -2186,7 +2573,11 @@ texto: [
   {q:"Muestra * de assassins donde <b>LOWER(nickname) LIKE '%a%'</b>. Tipea:",r:"SELECT * FROM assassins WHERE LOWER(nickname) LIKE '%a%'",h:"LOWER + LIKE",n:3},
   {q:"Muestra <b>nickname, UPPER(nickname) AS mayus, LOWER(nickname) AS minus</b> de players. Tipea:",r:"SELECT nickname, UPPER(nickname) AS mayus, LOWER(nickname) AS minus FROM players",h:"UPPER + LOWER",n:3},
   {q:"Muestra <b>REPLACE(nickname, 'a', '@') AS alias</b> de players. Tipea:",r:"SELECT REPLACE(nickname, 'a', '@') AS alias FROM players",h:"REPLACE",n:3},
-  {q:"Muestra <b>nickname, INSTR(nickname, 'a') AS pos</b> de players. Tipea:",r:"SELECT nickname, INSTR(nickname, 'a') AS pos FROM players",h:"INSTR",n:3},
+  {q:{sqlite:"Muestra <b>nickname, INSTR(nickname, 'a') AS pos</b> de players. Tipea:",
+      postgres:"Muestra <b>nickname, POSITION('a' IN nickname) AS pos</b> de players. Tipea:"},
+   r:{sqlite:"SELECT nickname, INSTR(nickname, 'a') AS pos FROM players",
+      postgres:"SELECT nickname, POSITION('a' IN nickname) AS pos FROM players"},
+   h:{sqlite:"INSTR", postgres:"POSITION con IN"},n:3},
   {q:"BOSS: Muestra <b>UPPER(nickname) || ' - NIVEL ' || level AS ficha, LENGTH(nickname) AS largo</b> de players donde <b>level > 10</b> ORDER BY <b>largo DESC</b> LIMIT <b>5</b>. Tipea:",r:"SELECT UPPER(nickname) || ' - NIVEL ' || level AS ficha, LENGTH(nickname) AS largo FROM players WHERE level > 10 ORDER BY largo DESC LIMIT 5",h:"BOSS texto",n:3}
 ],
 case: [
@@ -2194,11 +2585,23 @@ case: [
   {q:"TEORÍA 2/10 - ¿Cómo es la estructura de CASE?",r:"Primero la condición con WHEN, luego el valor con THEN, el de respaldo con ELSE y se cierra con END",o:["Primero la condición con WHEN, luego el valor con THEN, el de respaldo con ELSE y se cierra con END","Primero el valor con THEN, luego la condición con WHEN y se cierra con ELSE","Nomás la condición y el valor, sin cerrar con nada","Primero ELSE, luego WHEN y al final THEN"],h:"WHEN - THEN - ELSE - END"},
   {q:"TEORÍA 3/10 - ¿CASE filtra filas?",r:"No, nomás etiqueta cada fila; pa filtrar se usa WHERE",o:["No, nomás etiqueta cada fila; pa filtrar se usa WHERE","Sí, quita las filas que no cumplen la condición","Sí, pero nomás si lleva ELSE","Nomás filtra si va junto a GROUP BY"],h:"CASE no filtra"},
   {q:"TEORÍA 4/10 - ¿Qué hace END en CASE?",r:"Cierra el CASE, sin END no jala",o:["Cierra el CASE, sin END no jala","Marca dónde empieza la condición","Es el valor que sale cuando no se cumple nada","Ordena el resultado al final"],h:"END cierra"},
-  {q:"TEORÍA 5/10 - ¿Qué hace IIF con una condición y dos valores?",r:"Lo mismo que CASE con una condición, pero en corto: si se cumple da el primer valor y si no, el segundo",o:["Lo mismo que CASE con una condición, pero en corto: si se cumple da el primer valor y si no, el segundo","Lo mismo que CASE pero con tres o más condiciones","Cuenta cuántas filas cumplen la condición","Filtra las filas que no cumplen la condición"],h:"IIF = CASE corto"},
+  {q:{sqlite:"TEORÍA 5/10 - ¿Qué hace IIF con una condición y dos valores?",
+      postgres:"TEORÍA 5/10 - ¿Existe IIF en Postgres?"},
+   r:{sqlite:"Lo mismo que CASE con una condición, pero en corto: si se cumple da el primer valor y si no, el segundo",
+      postgres:"No, IIF es de SQLite; en Postgres toca CASE completo"},
+   o:{sqlite:["Lo mismo que CASE con una condición, pero en corto: si se cumple da el primer valor y si no, el segundo","Lo mismo que CASE pero con tres o más condiciones","Cuenta cuántas filas cumplen la condición","Filtra las filas que no cumplen la condición"],
+      postgres:["No, IIF es de SQLite; en Postgres toca CASE completo","Sí, y se usa igual que en SQLite","Sí, pero nomás con números","Sí, pero se escribe IF con una sola I"]},
+   h:{sqlite:"IIF = CASE corto", postgres:"Sin IIF, CASE completo"}},
   {q:"TEORÍA 6/10 - ¿Qué lleva un CASE bien hecho para etiquetar por nivel?",r:"La condición con WHEN, la etiqueta con THEN, la otra etiqueta con ELSE, el cierre con END y un nombre con AS",o:["La condición con WHEN, la etiqueta con THEN, la otra etiqueta con ELSE, el cierre con END y un nombre con AS","Nomás la condición y la etiqueta, sin ELSE ni END","La etiqueta primero y la condición después, sin cerrar","El nombre con AS primero y luego la condición"],h:"CASE completo"},
   {q:"TEORÍA 7/10 - ¿Cuál es el ERROR más común en CASE?",r:"Olvidar el END que lo cierra",o:["Olvidar el END que lo cierra","Poner las etiquetas entre comillas","Usar ELSE pa el valor de respaldo","Darle un nombre a la columna con AS"],h:"Falta END"},
   {q:"TEORÍA 8/10 - ¿Cómo haces un CASE con 3 opciones, tipo alto, medio y bajo?",r:"Con dos WHEN en orden de mayor a menor y el ELSE pa los que no entren en ninguno",o:["Con dos WHEN en orden de mayor a menor y el ELSE pa los que no entren en ninguno","Con tres ELSE, uno por cada opción","Con un solo WHEN y tres THEN seguidos","Poniendo primero el nivel más bajo, pa que agarre a todos"],h:"CASE con 3, de mayor a menor"},
-  {q:"TEORÍA 9/10 - ¿Para qué juntas COUNT con CASE?",r:"Pa contar nomás las filas que cumplen la condición, sin quitar las demás del resultado",o:["Pa contar nomás las filas que cumplen la condición, sin quitar las demás del resultado","Pa filtrar la tabla y dejar nomás los que cumplen","Pa ordenar el conteo de mayor a menor","Pa contar las letras de la etiqueta"],h:"COUNT + CASE"},
+  {q:{sqlite:"TEORÍA 9/10 - ¿Para qué juntas COUNT con CASE?",
+      postgres:"TEORÍA 9/10 - ¿Qué hace COUNT(*) FILTER (WHERE level > 15)?"},
+   r:{sqlite:"Pa contar nomás las filas que cumplen la condición, sin quitar las demás del resultado",
+      postgres:"Cuenta nomás las filas que cumplen, es el atajo de COUNT con CASE"},
+   o:{sqlite:["Pa contar nomás las filas que cumplen la condición, sin quitar las demás del resultado","Pa filtrar la tabla y dejar nomás los que cumplen","Pa ordenar el conteo de mayor a menor","Pa contar las letras de la etiqueta"],
+      postgres:["Cuenta nomás las filas que cumplen, es el atajo de COUNT con CASE","Filtra la tabla y deja nomás los que cumplen","Ordena el conteo de mayor a menor","Cuenta las letras de la etiqueta"]},
+   h:{sqlite:"COUNT + CASE", postgres:"FILTER es atajo"}},
   {q:"TEORÍA 10/10 - ¿Cuál es OTRO error en CASE?",r:"Poner la condición sin WHEN, directo después de CASE",o:["Poner la condición sin WHEN, directo después de CASE","Cerrar el CASE con END","Poner cada condición con su WHEN","Usar ELSE pa los que no cumplen ninguna"],h:"Falta WHEN"},
   {q:"Muestra <b>nickname, CASE WHEN level > 15 THEN 'PRO' ELSE 'NOVATO' END AS rango</b> de players. Tipea:",r:"SELECT nickname, CASE WHEN level > 15 THEN 'PRO' ELSE 'NOVATO' END AS rango FROM players",h:"CASE",n:1},
   {q:"Muestra <b>nickname, CASE WHEN level > 15 THEN 'PRO' ELSE 'NOVATO' END AS rango</b> de assassins. Tipea:",r:"SELECT nickname, CASE WHEN level > 15 THEN 'PRO' ELSE 'NOVATO' END AS rango FROM assassins",h:"CASE assassins",n:1},
@@ -2209,19 +2612,39 @@ case: [
   {q:"Muestra <b>nickname, CASE WHEN mentor_id IS NULL THEN 'SIN MENTOR' ELSE 'CON MENTOR' END AS estado</b> de assassins. Tipea:",r:"SELECT nickname, CASE WHEN mentor_id IS NULL THEN 'SIN MENTOR' ELSE 'CON MENTOR' END AS estado FROM assassins",h:"CASE IS NULL",n:1},
   {q:"Muestra <b>nickname, CASE WHEN guild_id IS NULL THEN 'SIN GREMIO' ELSE 'CON GREMIO' END AS estado</b> de players. Tipea:",r:"SELECT nickname, CASE WHEN guild_id IS NULL THEN 'SIN GREMIO' ELSE 'CON GREMIO' END AS estado FROM players",h:"CASE IS NULL",n:1},
   {q:"Muestra <b>nickname, CASE WHEN level > 15 THEN 'PRO' END AS rango</b> de players, sin ELSE. Tipea:",r:"SELECT nickname, CASE WHEN level > 15 THEN 'PRO' END AS rango FROM players",h:"CASE sin ELSE",n:1},
-   {q:"Muestra <b>*</b> de players donde <b>level > 15</b>. Tipea:",r:"SELECT * FROM players WHERE level > 15",h:"WHERE filtra",n:1},
+  {q:"Muestra <b>*</b> de players donde <b>level > 15</b>. Tipea:",r:"SELECT * FROM players WHERE level > 15",h:"WHERE filtra",n:1},
   {q:"Muestra <b>nickname, CASE WHEN level >= 20 THEN 'MAX' WHEN level >= 10 THEN 'MEDIO' ELSE 'BAJO' END AS nivel_txt</b> de players. Tipea:",r:"SELECT nickname, CASE WHEN level >= 20 THEN 'MAX' WHEN level >= 10 THEN 'MEDIO' ELSE 'BAJO' END AS nivel_txt FROM players",h:"CASE con 3",n:2},
   {q:"Muestra <b>nickname, CASE WHEN level >= 20 THEN 'MAX' WHEN level >= 10 THEN 'MEDIO' ELSE 'BAJO' END AS nivel_txt</b> de champions. Tipea:",r:"SELECT nickname, CASE WHEN level >= 20 THEN 'MAX' WHEN level >= 10 THEN 'MEDIO' ELSE 'BAJO' END AS nivel_txt FROM champions",h:"CASE champions",n:2},
   {q:"Muestra <b>nickname, CASE WHEN power >= 100 THEN 'BOSS' WHEN power >= 50 THEN 'FUERTE' ELSE 'DEBIL' END AS tipo</b> de warriors. Tipea:",r:"SELECT nickname, CASE WHEN power >= 100 THEN 'BOSS' WHEN power >= 50 THEN 'FUERTE' ELSE 'DEBIL' END AS tipo FROM warriors",h:"CASE con 3",n:2},
   {q:"Muestra <b>player_id, CASE WHEN score >= 200 THEN 'EPICO' WHEN score >= 100 THEN 'WIN' ELSE 'LOSE' END AS resultado</b> de matches. Tipea:",r:"SELECT player_id, CASE WHEN score >= 200 THEN 'EPICO' WHEN score >= 100 THEN 'WIN' ELSE 'LOSE' END AS resultado FROM matches",h:"CASE con 3",n:2},
   {q:"Muestra <b>nickname, CASE WHEN guild_id = 1 THEN 'UNO' WHEN guild_id = 2 THEN 'DOS' ELSE 'OTRO' END AS gremio</b> de warriors. Tipea:",r:"SELECT nickname, CASE WHEN guild_id = 1 THEN 'UNO' WHEN guild_id = 2 THEN 'DOS' ELSE 'OTRO' END AS gremio FROM warriors",h:"CASE con 3",n:2},
-  {q:"Muestra <b>nickname, IIF(level > 15, 'PRO', 'NOVATO') AS rango</b> de players. Tipea:",r:"SELECT nickname, IIF(level > 15, 'PRO', 'NOVATO') AS rango FROM players",h:"IIF corto",n:2},
-  {q:"Muestra <b>nickname, IIF(power > 80, 'FUERTE', 'DEBIL') AS fuerza</b> de warriors. Tipea:",r:"SELECT nickname, IIF(power > 80, 'FUERTE', 'DEBIL') AS fuerza FROM warriors",h:"IIF power",n:2},
-  {q:"Muestra <b>COUNT(CASE WHEN level > 15 THEN 1 END) AS pros</b> de players. Tipea:",r:"SELECT COUNT(CASE WHEN level > 15 THEN 1 END) AS pros FROM players",h:"COUNT + CASE",n:2},
+  {q:{sqlite:"Muestra <b>nickname, IIF(level > 15, 'PRO', 'NOVATO') AS rango</b> de players. Tipea:",
+      postgres:"Muestra <b>nickname, CASE WHEN level > 15 THEN 'PRO' ELSE 'NOVATO' END AS rango</b> de players, sin IIF. Tipea:"},
+   r:{sqlite:"SELECT nickname, IIF(level > 15, 'PRO', 'NOVATO') AS rango FROM players",
+      postgres:"SELECT nickname, CASE WHEN level > 15 THEN 'PRO' ELSE 'NOVATO' END AS rango FROM players"},
+   h:{sqlite:"IIF corto", postgres:"CASE completo"},n:2},
+  {q:{sqlite:"Muestra <b>nickname, IIF(power > 80, 'FUERTE', 'DEBIL') AS fuerza</b> de warriors. Tipea:",
+      postgres:"Muestra <b>nickname, CASE WHEN power > 80 THEN 'FUERTE' ELSE 'DEBIL' END AS fuerza</b> de warriors, sin IIF. Tipea:"},
+   r:{sqlite:"SELECT nickname, IIF(power > 80, 'FUERTE', 'DEBIL') AS fuerza FROM warriors",
+      postgres:"SELECT nickname, CASE WHEN power > 80 THEN 'FUERTE' ELSE 'DEBIL' END AS fuerza FROM warriors"},
+   h:{sqlite:"IIF power", postgres:"CASE completo"},n:2},
+  {q:{sqlite:"Muestra <b>COUNT(CASE WHEN level > 15 THEN 1 END) AS pros</b> de players. Tipea:",
+      postgres:"Muestra <b>COUNT(*) FILTER (WHERE level > 15) AS pros</b> de players. Tipea:"},
+   r:{sqlite:"SELECT COUNT(CASE WHEN level > 15 THEN 1 END) AS pros FROM players",
+      postgres:"SELECT COUNT(*) FILTER (WHERE level > 15) AS pros FROM players"},
+   h:{sqlite:"COUNT + CASE", postgres:"COUNT + FILTER"},n:2},
   {q:"Muestra <b>SUM(CASE WHEN guild_id = 1 THEN 1 ELSE 0 END) AS total_guild1</b> de players. Tipea:",r:"SELECT SUM(CASE WHEN guild_id = 1 THEN 1 ELSE 0 END) AS total_guild1 FROM players",h:"SUM + CASE",n:2},
-  {q:"Muestra <b>COUNT(CASE WHEN score > 100 THEN 1 END) AS wins</b> de matches. Tipea:",r:"SELECT COUNT(CASE WHEN score > 100 THEN 1 END) AS wins FROM matches",h:"COUNT + CASE",n:2},
+  {q:{sqlite:"Muestra <b>COUNT(CASE WHEN score > 100 THEN 1 END) AS wins</b> de matches. Tipea:",
+      postgres:"Muestra <b>COUNT(*) FILTER (WHERE score > 100) AS wins</b> de matches. Tipea:"},
+   r:{sqlite:"SELECT COUNT(CASE WHEN score > 100 THEN 1 END) AS wins FROM matches",
+      postgres:"SELECT COUNT(*) FILTER (WHERE score > 100) AS wins FROM matches"},
+   h:{sqlite:"COUNT + CASE", postgres:"COUNT + FILTER"},n:2},
   {q:"Muestra <b>SUM(CASE WHEN level >= 20 THEN 1 ELSE 0 END) AS maximos</b> de champions. Tipea:",r:"SELECT SUM(CASE WHEN level >= 20 THEN 1 ELSE 0 END) AS maximos FROM champions",h:"SUM + CASE",n:2},
-  {q:"Muestra <b>COUNT(CASE WHEN guild_id IS NULL THEN 1 END) AS sin_gremio</b> de players. Tipea:",r:"SELECT COUNT(CASE WHEN guild_id IS NULL THEN 1 END) AS sin_gremio FROM players",h:"COUNT sin gremio",n:2},
+  {q:{sqlite:"Muestra <b>COUNT(CASE WHEN guild_id IS NULL THEN 1 END) AS sin_gremio</b> de players. Tipea:",
+      postgres:"Muestra <b>COUNT(*) FILTER (WHERE guild_id IS NULL) AS sin_gremio</b> de players. Tipea:"},
+   r:{sqlite:"SELECT COUNT(CASE WHEN guild_id IS NULL THEN 1 END) AS sin_gremio FROM players",
+      postgres:"SELECT COUNT(*) FILTER (WHERE guild_id IS NULL) AS sin_gremio FROM players"},
+   h:{sqlite:"COUNT sin gremio", postgres:"FILTER sin gremio"},n:2},
   {q:"Muestra <b>nickname, level, CASE WHEN level > 15 THEN 'PRO' ELSE 'NOVATO' END AS rango</b> de players ORDER BY <b>level DESC</b>. Tipea:",r:"SELECT nickname, level, CASE WHEN level > 15 THEN 'PRO' ELSE 'NOVATO' END AS rango FROM players ORDER BY level DESC",h:"CASE + ORDER",n:2},
   {q:"Muestra <b>nickname, CASE WHEN level > 10 THEN level * 2 ELSE level END AS puntos</b> de players. Tipea:",r:"SELECT nickname, CASE WHEN level > 10 THEN level * 2 ELSE level END AS puntos FROM players",h:"CASE con cálculo",n:2},
   {q:"Muestra <b>nickname, CASE WHEN LENGTH(nickname) > 5 THEN 'LARGO' ELSE 'CORTO' END AS largo</b> de players. Tipea:",r:"SELECT nickname, CASE WHEN LENGTH(nickname) > 5 THEN 'LARGO' ELSE 'CORTO' END AS largo FROM players",h:"CASE + LENGTH",n:2},
@@ -2229,14 +2652,34 @@ case: [
   {q:"Muestra <b>nickname, CASE WHEN nickname LIKE 'N%' THEN 'N' ELSE 'OTRA' END AS inicial</b> de players. Tipea:",r:"SELECT nickname, CASE WHEN nickname LIKE 'N%' THEN 'N' ELSE 'OTRA' END AS inicial FROM players",h:"CASE LIKE",n:2},
   {q:"Muestra <b>nickname, CASE WHEN mentor_id IS NOT NULL THEN 'CON MENTOR' ELSE 'SOLO' END AS estado</b> de assassins. Tipea:",r:"SELECT nickname, CASE WHEN mentor_id IS NOT NULL THEN 'CON MENTOR' ELSE 'SOLO' END AS estado FROM assassins",h:"CASE IS NOT NULL",n:2},
   {q:"Muestra <b>guild_id, CASE WHEN COUNT(*) > 1 THEN 'GRANDE' ELSE 'CHICO' END AS tamano</b> de warriors GROUP BY <b>guild_id</b>. Tipea:",r:"SELECT guild_id, CASE WHEN COUNT(*) > 1 THEN 'GRANDE' ELSE 'CHICO' END AS tamano FROM warriors GROUP BY guild_id",h:"CASE + GROUP BY",n:3},
-  {q:"Muestra <b>guild_id, COUNT(CASE WHEN level > 15 THEN 1 END) AS pros</b> de assassins GROUP BY <b>guild_id</b>. Tipea:",r:"SELECT guild_id, COUNT(CASE WHEN level > 15 THEN 1 END) AS pros FROM assassins GROUP BY guild_id",h:"GROUP + CASE",n:3},
+  {q:{sqlite:"Muestra <b>guild_id, COUNT(CASE WHEN level > 15 THEN 1 END) AS pros</b> de assassins GROUP BY <b>guild_id</b>. Tipea:",
+      postgres:"Muestra <b>guild_id, COUNT(*) FILTER (WHERE level > 15) AS pros</b> de assassins GROUP BY <b>guild_id</b>. Tipea:"},
+   r:{sqlite:"SELECT guild_id, COUNT(CASE WHEN level > 15 THEN 1 END) AS pros FROM assassins GROUP BY guild_id",
+      postgres:"SELECT guild_id, COUNT(*) FILTER (WHERE level > 15) AS pros FROM assassins GROUP BY guild_id"},
+   h:{sqlite:"GROUP + CASE", postgres:"GROUP + FILTER"},n:3},
   {q:"Muestra <b>guild_id, SUM(CASE WHEN power > 80 THEN 1 ELSE 0 END) AS fuertes</b> de warriors GROUP BY <b>guild_id</b>. Tipea:",r:"SELECT guild_id, SUM(CASE WHEN power > 80 THEN 1 ELSE 0 END) AS fuertes FROM warriors GROUP BY guild_id",h:"GROUP + CASE",n:3},
-  {q:"Muestra <b>guild_id, AVG(CASE WHEN power > 50 THEN power END) AS prom_fuertes</b> de warriors GROUP BY <b>guild_id</b>. Tipea:",r:"SELECT guild_id, AVG(CASE WHEN power > 50 THEN power END) AS prom_fuertes FROM warriors GROUP BY guild_id",h:"AVG + CASE",n:3},
+  {q:{sqlite:"Muestra <b>guild_id, AVG(CASE WHEN power > 50 THEN power END) AS prom_fuertes</b> de warriors GROUP BY <b>guild_id</b>. Tipea:",
+      postgres:"Muestra <b>guild_id, AVG(power) FILTER (WHERE power > 50) AS prom_fuertes</b> de warriors GROUP BY <b>guild_id</b>. Tipea:"},
+   r:{sqlite:"SELECT guild_id, AVG(CASE WHEN power > 50 THEN power END) AS prom_fuertes FROM warriors GROUP BY guild_id",
+      postgres:"SELECT guild_id, AVG(power) FILTER (WHERE power > 50) AS prom_fuertes FROM warriors GROUP BY guild_id"},
+   h:{sqlite:"AVG + CASE", postgres:"AVG + FILTER"},n:3},
   {q:"Muestra <b>nickname, CASE WHEN mentor_id IS NULL THEN 'SIN MENTOR' ELSE 'CON MENTOR' END AS estado, level</b> de assassins ORDER BY <b>level DESC</b>. Tipea:",r:"SELECT nickname, CASE WHEN mentor_id IS NULL THEN 'SIN MENTOR' ELSE 'CON MENTOR' END AS estado, level FROM assassins ORDER BY level DESC",h:"CASE IS NULL + ORDER",n:3},
-  {q:"Muestra <b>nickname, CASE WHEN julianday('now') - julianday(created_at) > 30 THEN 'VIEJO' ELSE 'NUEVO' END AS antiguedad</b> de players. Tipea:",r:"SELECT nickname, CASE WHEN julianday('now') - julianday(created_at) > 30 THEN 'VIEJO' ELSE 'NUEVO' END AS antiguedad FROM players",h:"CASE + JULIANDAY",n:3},
-  {q:"Muestra <b>player_id, CASE WHEN julianday('now') - julianday(fecha) > 30 THEN 'INACTIVO' ELSE 'ACTIVO' END AS estado</b> de matches. Tipea:",r:"SELECT player_id, CASE WHEN julianday('now') - julianday(fecha) > 30 THEN 'INACTIVO' ELSE 'ACTIVO' END AS estado FROM matches",h:"CASE + JULIANDAY",n:3},
+  {q:{sqlite:"Muestra <b>nickname, CASE WHEN julianday('now') - julianday(created_at) > 30 THEN 'VIEJO' ELSE 'NUEVO' END AS antiguedad</b> de players. Tipea:",
+      postgres:"Muestra <b>nickname, CASE WHEN CURRENT_DATE - created_at > 30 THEN 'VIEJO' ELSE 'NUEVO' END AS antiguedad</b> de players. Tipea:"},
+   r:{sqlite:"SELECT nickname, CASE WHEN julianday('now') - julianday(created_at) > 30 THEN 'VIEJO' ELSE 'NUEVO' END AS antiguedad FROM players",
+      postgres:"SELECT nickname, CASE WHEN CURRENT_DATE - created_at > 30 THEN 'VIEJO' ELSE 'NUEVO' END AS antiguedad FROM players"},
+   h:{sqlite:"CASE + JULIANDAY", postgres:"CASE + resta fechas"},n:3},
+  {q:{sqlite:"Muestra <b>player_id, CASE WHEN julianday('now') - julianday(fecha) > 30 THEN 'INACTIVO' ELSE 'ACTIVO' END AS estado</b> de matches. Tipea:",
+      postgres:"Muestra <b>player_id, CASE WHEN CURRENT_DATE - fecha > 30 THEN 'INACTIVO' ELSE 'ACTIVO' END AS estado</b> de matches. Tipea:"},
+   r:{sqlite:"SELECT player_id, CASE WHEN julianday('now') - julianday(fecha) > 30 THEN 'INACTIVO' ELSE 'ACTIVO' END AS estado FROM matches",
+      postgres:"SELECT player_id, CASE WHEN CURRENT_DATE - fecha > 30 THEN 'INACTIVO' ELSE 'ACTIVO' END AS estado FROM matches"},
+   h:{sqlite:"CASE + JULIANDAY", postgres:"CASE + resta fechas"},n:3},
   {q:"Muestra <b>nickname, level, CASE WHEN level > 15 THEN 'PRO' ELSE 'NOVATO' END AS rango</b> de assassins ORDER BY <b>level DESC</b> LIMIT <b>5</b>. Tipea:",r:"SELECT nickname, level, CASE WHEN level > 15 THEN 'PRO' ELSE 'NOVATO' END AS rango FROM assassins ORDER BY level DESC LIMIT 5",h:"CASE + LIMIT",n:3},
-  {q:"Muestra <b>COUNT(*) AS total, SUM(CASE WHEN level > 15 THEN 1 ELSE 0 END) AS pros</b> de players. Tipea:",r:"SELECT COUNT(*) AS total, SUM(CASE WHEN level > 15 THEN 1 ELSE 0 END) AS pros FROM players",h:"COUNT + SUM CASE",n:3},
+  {q:{sqlite:"Muestra <b>COUNT(*) AS total, SUM(CASE WHEN level > 15 THEN 1 ELSE 0 END) AS pros</b> de players. Tipea:",
+      postgres:"Muestra <b>COUNT(*) AS total, COUNT(*) FILTER (WHERE level > 15) AS pros</b> de players. Tipea:"},
+   r:{sqlite:"SELECT COUNT(*) AS total, SUM(CASE WHEN level > 15 THEN 1 ELSE 0 END) AS pros FROM players",
+      postgres:"SELECT COUNT(*) AS total, COUNT(*) FILTER (WHERE level > 15) AS pros FROM players"},
+   h:{sqlite:"COUNT + SUM CASE", postgres:"COUNT + FILTER"},n:3},
   {q:"Muestra <b>nickname, level</b> de players ORDER BY <b>CASE WHEN level >= 20 THEN 0 WHEN level >= 10 THEN 1 ELSE 2 END, level DESC</b>. Tipea:",r:"SELECT nickname, level FROM players ORDER BY CASE WHEN level >= 20 THEN 0 WHEN level >= 10 THEN 1 ELSE 2 END, level DESC",h:"CASE en ORDER BY",n:3},
   {q:"Muestra <b>nickname, guild_id</b> de players ORDER BY <b>CASE WHEN guild_id IS NULL THEN 1 ELSE 0 END, nickname ASC</b>. Tipea:",r:"SELECT nickname, guild_id FROM players ORDER BY CASE WHEN guild_id IS NULL THEN 1 ELSE 0 END, nickname ASC",h:"Sin gremio al final",n:3},
   {q:"BOSS: Muestra <b>nickname, level, CASE WHEN level >= 20 THEN 'MAX' WHEN level >= 10 THEN 'MEDIO' ELSE 'BAJO' END AS rango</b> de players ORDER BY <b>level DESC</b> LIMIT <b>5</b>. Tipea:",r:"SELECT nickname, level, CASE WHEN level >= 20 THEN 'MAX' WHEN level >= 10 THEN 'MEDIO' ELSE 'BAJO' END AS rango FROM players ORDER BY level DESC LIMIT 5",h:"BOSS CASE",n:3}
@@ -2245,16 +2688,40 @@ case: [
   {q:"TEORÍA 1/10 - Tablas: players(id, nickname, level, guild_id, created_at), warriors(id, nickname, level, power, guild_id), assassins(id, nickname, level, mentor_id, guild_id), champions(id, nickname, level), guilds(id, name), matches(id, player_id, score, fecha). ¿Qué es NULL?",r:"Dato vacío, no es cero ni texto vacío",h:"NULL = vacío"},
   {q:"TEORÍA 2/10 - ¿Qué hace COALESCE(guild_id, 0)?",r:"Si guild_id es NULL, pon 0",h:"COALESCE si es NULL"},
   {q:"TEORÍA 3/10 - ¿Qué hace NULLIF(level, 0)?",r:"Si level es 0 regresa NULL, si no regresa level",h:"NULLIF inverso de COALESCE"},
-  {q:"TEORÍA 4/10 - ¿Qué hace CAST(level AS TEXT)?",r:"Convierte el número a texto",h:"CAST a TEXT"},
+  {q:{sqlite:"TEORÍA 4/10 - ¿Qué hace CAST(level AS TEXT)?",
+      postgres:"TEORÍA 4/10 - ¿Qué hace level::text?"},
+   r:{sqlite:"Convierte el número a texto",
+      postgres:"Convierte el número a texto, :: es el atajo de CAST"},
+   h:{sqlite:"CAST a TEXT", postgres:":: es CAST corto"}},
   {q:"TEORÍA 5/10 - ¿Qué hace CAST(score AS INTEGER)?",r:"Convierte a número entero",h:"CAST a INTEGER"},
-  {q:"TEORÍA 6/10 - ¿Qué hace CAST(score AS REAL)?",r:"Convierte a número con decimales",h:"CAST a REAL"},
-  {q:"TEORÍA 7/10 - ¿Cuál está CORRECTA?",r:"SELECT CAST(level AS TEXT) FROM players;",h:"CAST con AS"},
+  {q:{sqlite:"TEORÍA 6/10 - ¿Qué hace CAST(score AS REAL)?",
+      postgres:"TEORÍA 6/10 - ¿Qué hace score::numeric?"},
+   r:{sqlite:"Convierte a número con decimales",
+      postgres:"Convierte a número con decimales, y ese sí lo acepta ROUND"},
+   h:{sqlite:"CAST a REAL", postgres:"::numeric pa ROUND"}},
+  {q:{sqlite:"TEORÍA 7/10 - ¿Cuál está CORRECTA?",
+      postgres:"TEORÍA 7/10 - ¿Cuál está CORRECTA en Postgres?"},
+   r:{sqlite:"SELECT CAST(level AS TEXT) FROM players;",
+      postgres:"SELECT level::text FROM players;"},
+   h:{sqlite:"CAST con AS", postgres:"::text"}},
   {q:"TEORÍA 8/10 - ¿Cuál está INCORRECTA?",r:"SELECT CAST(level TEXT) FROM players;",h:"Falta AS"},
-  {q:"TEORÍA 9/10 - ¿Cuál está CORRECTA con COALESCE?",r:"SELECT COALESCE(guild_id, 0) AS gremio FROM players;",h:"COALESCE + AS"},
+  {q:{sqlite:"TEORÍA 9/10 - ¿Cuál está CORRECTA con COALESCE?",
+      postgres:"TEORÍA 9/10 - ¿COALESCE(fecha, 'SIN FECHA') jala en Postgres?"},
+   r:{sqlite:"SELECT COALESCE(guild_id, 0) AS gremio FROM players;",
+      postgres:"No, fecha es fecha y 'SIN FECHA' es texto, hay que poner fecha::text"},
+   h:{sqlite:"COALESCE + AS", postgres:"Mismo tipo o truena"}},
   {q:"TEORÍA 10/10 - ¿Cuál está INCORRECTA para buscar NULL?",r:"SELECT * FROM players WHERE guild_id = NULL;",h:"NULL se busca con IS NULL"},
-  {q:"Muestra <b>CAST(level AS TEXT) AS nivel_txt</b> de players. Tipea:",r:"SELECT CAST(level AS TEXT) AS nivel_txt FROM players",h:"CAST TEXT",n:1},
+  {q:{sqlite:"Muestra <b>CAST(level AS TEXT) AS nivel_txt</b> de players. Tipea:",
+      postgres:"Muestra <b>level::text AS nivel_txt</b> de players. Tipea:"},
+   r:{sqlite:"SELECT CAST(level AS TEXT) AS nivel_txt FROM players",
+      postgres:"SELECT level::text AS nivel_txt FROM players"},
+   h:{sqlite:"CAST TEXT", postgres:"::text"},n:1},
   {q:"Muestra <b>CAST(level AS TEXT) AS nivel_txt</b> de assassins. Tipea:",r:"SELECT CAST(level AS TEXT) AS nivel_txt FROM assassins",h:"CAST TEXT",n:1},
-  {q:"Muestra <b>CAST(score AS REAL) AS score_real</b> de matches. Tipea:",r:"SELECT CAST(score AS REAL) AS score_real FROM matches",h:"CAST REAL",n:1},
+  {q:{sqlite:"Muestra <b>CAST(score AS REAL) AS score_real</b> de matches. Tipea:",
+      postgres:"Muestra <b>score::numeric AS score_real</b> de matches. Tipea:"},
+   r:{sqlite:"SELECT CAST(score AS REAL) AS score_real FROM matches",
+      postgres:"SELECT score::numeric AS score_real FROM matches"},
+   h:{sqlite:"CAST REAL", postgres:"::numeric"},n:1},
   {q:"Muestra <b>CAST(power AS REAL) AS power_real</b> de warriors. Tipea:",r:"SELECT CAST(power AS REAL) AS power_real FROM warriors",h:"CAST REAL",n:1},
   {q:"Muestra <b>COALESCE(guild_id, 0) AS gremio</b> de players. Tipea:",r:"SELECT COALESCE(guild_id, 0) AS gremio FROM players",h:"COALESCE",n:1},
   {q:"Muestra <b>COALESCE(guild_id, 0) AS gremio</b> de assassins. Tipea:",r:"SELECT COALESCE(guild_id, 0) AS gremio FROM assassins",h:"COALESCE",n:1},
@@ -2267,32 +2734,76 @@ case: [
   {q:"Muestra * de players donde <b>guild_id IS NULL</b>. Tipea:",r:"SELECT * FROM players WHERE guild_id IS NULL",h:"IS NULL",n:1},
   {q:"Muestra * de players donde <b>guild_id IS NOT NULL</b>. Tipea:",r:"SELECT * FROM players WHERE guild_id IS NOT NULL",h:"IS NOT NULL",n:1},
   {q:"Muestra * de assassins donde <b>mentor_id IS NULL</b>. Tipea:",r:"SELECT * FROM assassins WHERE mentor_id IS NULL",h:"IS NULL mentor",n:1},
-  {q:"Muestra <b>nickname || ' Nv.' || CAST(level AS TEXT) AS ficha</b> de players. Tipea:",r:"SELECT nickname || ' Nv.' || CAST(level AS TEXT) AS ficha FROM players",h:"CAST + ||",n:2},
+  {q:{sqlite:"Muestra <b>nickname || ' Nv.' || CAST(level AS TEXT) AS ficha</b> de players. Tipea:",
+      postgres:"Muestra <b>nickname || ' Nv.' || level::text AS ficha</b> de players. Tipea:"},
+   r:{sqlite:"SELECT nickname || ' Nv.' || CAST(level AS TEXT) AS ficha FROM players",
+      postgres:"SELECT nickname || ' Nv.' || level::text AS ficha FROM players"},
+   h:{sqlite:"CAST + ||", postgres:"::text + ||"},n:2},
   {q:"Muestra <b>nickname || ' - ' || CAST(guild_id AS TEXT) AS ficha</b> de assassins. Tipea:",r:"SELECT nickname || ' - ' || CAST(guild_id AS TEXT) AS ficha FROM assassins",h:"CAST + ||",n:2},
   {q:"Muestra <b>nickname, COALESCE(guild_id, 0) AS gremio</b> de players ORDER BY <b>gremio ASC</b>. Tipea:",r:"SELECT nickname, COALESCE(guild_id, 0) AS gremio FROM players ORDER BY gremio ASC",h:"COALESCE + ORDER",n:2},
-  {q:"Muestra <b>CAST(guild_id AS TEXT) AS gremio_txt</b> de players. Tipea:",r:"SELECT CAST(guild_id AS TEXT) AS gremio_txt FROM players",h:"CAST guild_id",n:2},
+  {q:{sqlite:"Muestra <b>CAST(guild_id AS TEXT) AS gremio_txt</b> de players. Tipea:",
+      postgres:"Muestra <b>guild_id::text AS gremio_txt</b> de players. Tipea:"},
+   r:{sqlite:"SELECT CAST(guild_id AS TEXT) AS gremio_txt FROM players",
+      postgres:"SELECT guild_id::text AS gremio_txt FROM players"},
+   h:{sqlite:"CAST guild_id", postgres:"::text"},n:2},
   {q:"Muestra <b>CAST(score AS TEXT) || ' pts' AS puntos</b> de matches. Tipea:",r:"SELECT CAST(score AS TEXT) || ' pts' AS puntos FROM matches",h:"CAST + ||",n:2},
   {q:"Muestra <b>name || ' #' || CAST(id AS TEXT) AS ficha</b> de guilds. Tipea:",r:"SELECT name || ' #' || CAST(id AS TEXT) AS ficha FROM guilds",h:"CAST guilds",n:2},
-  {q:"Muestra <b>player_id, COALESCE(fecha, 'SIN FECHA') AS fecha_txt</b> de matches. Tipea:",r:"SELECT player_id, COALESCE(fecha, 'SIN FECHA') AS fecha_txt FROM matches",h:"COALESCE fecha",n:2},
-  {q:"Muestra <b>nickname, COALESCE(created_at, 'SIN FECHA') AS registro</b> de players. Tipea:",r:"SELECT nickname, COALESCE(created_at, 'SIN FECHA') AS registro FROM players",h:"COALESCE fecha",n:2},
-  {q:"Muestra <b>CAST(level AS REAL) / 10 AS nivel_real</b> de champions. Tipea:",r:"SELECT CAST(level AS REAL) / 10 AS nivel_real FROM champions",h:"CAST REAL divide",n:2},
+  {q:{sqlite:"Muestra <b>player_id, COALESCE(fecha, 'SIN FECHA') AS fecha_txt</b> de matches. Tipea:",
+      postgres:"Muestra <b>player_id, COALESCE(fecha::text, 'SIN FECHA') AS fecha_txt</b> de matches. Tipea:"},
+   r:{sqlite:"SELECT player_id, COALESCE(fecha, 'SIN FECHA') AS fecha_txt FROM matches",
+      postgres:"SELECT player_id, COALESCE(fecha::text, 'SIN FECHA') AS fecha_txt FROM matches"},
+   h:{sqlite:"COALESCE fecha", postgres:"fecha::text primero"},n:2},
+  {q:{sqlite:"Muestra <b>nickname, COALESCE(created_at, 'SIN FECHA') AS registro</b> de players. Tipea:",
+      postgres:"Muestra <b>nickname, COALESCE(created_at::text, 'SIN FECHA') AS registro</b> de players. Tipea:"},
+   r:{sqlite:"SELECT nickname, COALESCE(created_at, 'SIN FECHA') AS registro FROM players",
+      postgres:"SELECT nickname, COALESCE(created_at::text, 'SIN FECHA') AS registro FROM players"},
+   h:{sqlite:"COALESCE fecha", postgres:"created_at::text primero"},n:2},
+  {q:{sqlite:"Muestra <b>CAST(level AS REAL) / 10 AS nivel_real</b> de champions. Tipea:",
+      postgres:"Muestra <b>level::numeric / 10 AS nivel_real</b> de champions. Tipea:"},
+   r:{sqlite:"SELECT CAST(level AS REAL) / 10 AS nivel_real FROM champions",
+      postgres:"SELECT level::numeric / 10 AS nivel_real FROM champions"},
+   h:{sqlite:"CAST REAL divide", postgres:"::numeric divide"},n:2},
   {q:"Muestra * de players donde <b>COALESCE(level, 0) > 10</b>. Tipea:",r:"SELECT * FROM players WHERE COALESCE(level, 0) > 10",h:"COALESCE + WHERE",n:2},
   {q:"Muestra * de assassins donde <b>COALESCE(mentor_id, 0) = 0</b>. Tipea:",r:"SELECT * FROM assassins WHERE COALESCE(mentor_id, 0) = 0",h:"COALESCE + WHERE",n:2},
   {q:"Muestra <b>nickname, CAST(level AS REAL) / NULLIF(level, 0) AS division</b> de players. Tipea:",r:"SELECT nickname, CAST(level AS REAL) / NULLIF(level, 0) AS division FROM players",h:"NULLIF división segura",n:2},
-  {q:"Muestra <b>nickname, CAST(julianday('now') - julianday(created_at) AS INTEGER) AS dias</b> de players. Tipea:",r:"SELECT nickname, CAST(julianday('now') - julianday(created_at) AS INTEGER) AS dias FROM players",h:"CAST + JULIANDAY",n:3},
-  {q:"Muestra <b>player_id, CAST(julianday('now') - julianday(fecha) AS INTEGER) AS dias</b> de matches. Tipea:",r:"SELECT player_id, CAST(julianday('now') - julianday(fecha) AS INTEGER) AS dias FROM matches",h:"CAST + JULIANDAY",n:3},
-  {q:"Muestra <b>nickname, CAST(julianday('now') - julianday(created_at) AS INTEGER) AS dias</b> de players ORDER BY <b>dias DESC</b>. Tipea:",r:"SELECT nickname, CAST(julianday('now') - julianday(created_at) AS INTEGER) AS dias FROM players ORDER BY dias DESC",h:"JULIANDAY + ORDER",n:3},
+  {q:{sqlite:"Muestra <b>nickname, CAST(julianday('now') - julianday(created_at) AS INTEGER) AS dias</b> de players. Tipea:",
+      postgres:"Muestra <b>nickname, CURRENT_DATE - created_at AS dias</b> de players. Tipea:"},
+   r:{sqlite:"SELECT nickname, CAST(julianday('now') - julianday(created_at) AS INTEGER) AS dias FROM players",
+      postgres:"SELECT nickname, CURRENT_DATE - created_at AS dias FROM players"},
+   h:{sqlite:"CAST + JULIANDAY", postgres:"Resta fechas"},n:3},
+  {q:{sqlite:"Muestra <b>player_id, CAST(julianday('now') - julianday(fecha) AS INTEGER) AS dias</b> de matches. Tipea:",
+      postgres:"Muestra <b>player_id, CURRENT_DATE - fecha AS dias</b> de matches. Tipea:"},
+   r:{sqlite:"SELECT player_id, CAST(julianday('now') - julianday(fecha) AS INTEGER) AS dias FROM matches",
+      postgres:"SELECT player_id, CURRENT_DATE - fecha AS dias FROM matches"},
+   h:{sqlite:"CAST + JULIANDAY", postgres:"Resta fechas"},n:3},
+  {q:{sqlite:"Muestra <b>nickname, CAST(julianday('now') - julianday(created_at) AS INTEGER) AS dias</b> de players ORDER BY <b>dias DESC</b>. Tipea:",
+      postgres:"Muestra <b>nickname, CURRENT_DATE - created_at AS dias</b> de players ORDER BY <b>dias DESC</b>. Tipea:"},
+   r:{sqlite:"SELECT nickname, CAST(julianday('now') - julianday(created_at) AS INTEGER) AS dias FROM players ORDER BY dias DESC",
+      postgres:"SELECT nickname, CURRENT_DATE - created_at AS dias FROM players ORDER BY dias DESC"},
+   h:{sqlite:"JULIANDAY + ORDER", postgres:"Resta + ORDER"},n:3},
   {q:"Muestra <b>AVG(CAST(level AS REAL)) AS prom</b> de players. Tipea:",r:"SELECT AVG(CAST(level AS REAL)) AS prom FROM players",h:"AVG + CAST",n:3},
-  {q:"Muestra <b>ROUND(AVG(CAST(score AS REAL)), 2) AS prom</b> de matches. Tipea:",r:"SELECT ROUND(AVG(CAST(score AS REAL)), 2) AS prom FROM matches",h:"ROUND + CAST",n:3},
+  {q:{sqlite:"Muestra <b>ROUND(AVG(CAST(score AS REAL)), 2) AS prom</b> de matches. Tipea:",
+      postgres:"Muestra <b>ROUND(AVG(score::numeric), 2) AS prom</b> de matches. Tipea:"},
+   r:{sqlite:"SELECT ROUND(AVG(CAST(score AS REAL)), 2) AS prom FROM matches",
+      postgres:"SELECT ROUND(AVG(score::numeric), 2) AS prom FROM matches"},
+   h:{sqlite:"ROUND + CAST", postgres:"::numeric pa ROUND"},n:3},
   {q:"Muestra <b>guild_id, AVG(COALESCE(level, 0)) AS prom</b> de players GROUP BY <b>guild_id</b>. Tipea:",r:"SELECT guild_id, AVG(COALESCE(level, 0)) AS prom FROM players GROUP BY guild_id",h:"GROUP + COALESCE",n:3},
   {q:"Muestra <b>guild_id, SUM(COALESCE(power, 0)) AS total</b> de warriors GROUP BY <b>guild_id</b>. Tipea:",r:"SELECT guild_id, SUM(COALESCE(power, 0)) AS total FROM warriors GROUP BY guild_id",h:"GROUP + COALESCE",n:3},
   {q:"Muestra <b>COALESCE(TRIM(nickname), 'SIN NOMBRE') AS limpio</b> de players. Tipea:",r:"SELECT COALESCE(TRIM(nickname), 'SIN NOMBRE') AS limpio FROM players",h:"COALESCE + TRIM",n:3},
   {q:"Muestra <b>UPPER(COALESCE(nickname, 'sin nombre')) AS nombre</b> de assassins. Tipea:",r:"SELECT UPPER(COALESCE(nickname, 'sin nombre')) AS nombre FROM assassins",h:"UPPER + COALESCE",n:3},
   {q:"Muestra <b>nickname, CASE WHEN COALESCE(level, 0) > 15 THEN 'PRO' ELSE 'NOVATO' END AS rango</b> de players. Tipea:",r:"SELECT nickname, CASE WHEN COALESCE(level, 0) > 15 THEN 'PRO' ELSE 'NOVATO' END AS rango FROM players",h:"CASE + COALESCE",n:3},
   {q:"Muestra <b>COUNT(*) AS total, COUNT(guild_id) AS con_gremio</b> de players. Tipea:",r:"SELECT COUNT(*) AS total, COUNT(guild_id) AS con_gremio FROM players",h:"COUNT ignora NULL",n:3},
-  {q:"Muestra <b>nickname || ' Nv.' || CAST(COALESCE(level, 1) AS TEXT) AS ficha</b> de players. Tipea:",r:"SELECT nickname || ' Nv.' || CAST(COALESCE(level, 1) AS TEXT) AS ficha FROM players",h:"CAST + COALESCE",n:3},
+  {q:{sqlite:"Muestra <b>nickname || ' Nv.' || CAST(COALESCE(level, 1) AS TEXT) AS ficha</b> de players. Tipea:",
+      postgres:"Muestra <b>nickname || ' Nv.' || COALESCE(level, 1)::text AS ficha</b> de players. Tipea:"},
+   r:{sqlite:"SELECT nickname || ' Nv.' || CAST(COALESCE(level, 1) AS TEXT) AS ficha FROM players",
+      postgres:"SELECT nickname || ' Nv.' || COALESCE(level, 1)::text AS ficha FROM players"},
+   h:{sqlite:"CAST + COALESCE", postgres:"COALESCE + ::text"},n:3},
   {q:"Muestra <b>COALESCE(NULLIF(TRIM(nickname), ''), 'SIN NOMBRE') AS nombre</b> de players. Tipea:",r:"SELECT COALESCE(NULLIF(TRIM(nickname), ''), 'SIN NOMBRE') AS nombre FROM players",h:"NULLIF + COALESCE",n:3},
-  {q:"BOSS: Muestra <b>COALESCE(TRIM(nickname), 'SIN NOMBRE') AS nombre, CAST(julianday('now') - julianday(created_at) AS INTEGER) AS dias</b> de players ORDER BY <b>dias DESC</b> LIMIT <b>5</b>. Tipea:",r:"SELECT COALESCE(TRIM(nickname), 'SIN NOMBRE') AS nombre, CAST(julianday('now') - julianday(created_at) AS INTEGER) AS dias FROM players ORDER BY dias DESC LIMIT 5",h:"BOSS CAST",n:3}
+  {q:{sqlite:"BOSS: Muestra <b>COALESCE(TRIM(nickname), 'SIN NOMBRE') AS nombre, CAST(julianday('now') - julianday(created_at) AS INTEGER) AS dias</b> de players ORDER BY <b>dias DESC</b> LIMIT <b>5</b>. Tipea:",
+      postgres:"BOSS: Muestra <b>COALESCE(TRIM(nickname), 'SIN NOMBRE') AS nombre, CURRENT_DATE - created_at AS dias</b> de players ORDER BY <b>dias DESC</b> LIMIT <b>5</b>. Tipea:"},
+   r:{sqlite:"SELECT COALESCE(TRIM(nickname), 'SIN NOMBRE') AS nombre, CAST(julianday('now') - julianday(created_at) AS INTEGER) AS dias FROM players ORDER BY dias DESC LIMIT 5",
+      postgres:"SELECT COALESCE(TRIM(nickname), 'SIN NOMBRE') AS nombre, CURRENT_DATE - created_at AS dias FROM players ORDER BY dias DESC LIMIT 5"},
+   h:"BOSS CAST",n:3}
 ],
 joins: [
   {q:"TEORÍA 1/10 - Tablas: players(id, nickname, level, guild_id, referido_id, created_at), matches(id, player_id, score, fecha), guilds(id, name), warriors(id, nickname, level, power, guild_id). ¿Qué hace JOIN?",r:"Junta 2 tablas en una sola",h:"JOIN = junta"},
@@ -2606,11 +3117,23 @@ insert: [
   {q:"TEORÍA 3/10 - ¿Las columnas y valores tienen que coincidir?",r:"Sí, mismo número y mismo orden",h:"Mismo número"},
   {q:"TEORÍA 4/10 - ¿Texto, números y NULL en VALUES?",r:"Texto con comillas simples, números y NULL sin comillas",h:"'Nuevo', 1, NULL"},
   {q:"TEORÍA 5/10 - ¿Cómo metes varios de golpe?",r:"VALUES ('Uno', 1), ('Dos', 2)",h:"Varios VALUES"},
-  {q:"TEORÍA 6/10 - ¿Cuál está CORRECTA?",r:"INSERT INTO players (nickname, level) VALUES ('Nuevo', 1);",h:"2 columnas 2 valores"},
+  {q:{sqlite:"TEORÍA 6/10 - ¿Cuál está CORRECTA?",
+      postgres:"TEORÍA 6/10 - Si no metes el id en el INSERT, ¿qué pasa en Postgres?"},
+   r:{sqlite:"INSERT INTO players (nickname, level) VALUES ('Nuevo', 1);",
+      postgres:"Se llena solo si la columna es IDENTITY, si no truena"},
+   h:{sqlite:"2 columnas 2 valores", postgres:"IDENTITY llena el id"}},
   {q:"TEORÍA 7/10 - ¿Cuál está INCORRECTA?",r:"INSERT INTO players (nickname, level) VALUES ('Nuevo');",h:"Falta un valor"},
   {q:"TEORÍA 8/10 - ¿Cuál está CORRECTA copiando con SELECT?",r:"INSERT INTO champions (nickname, level) SELECT nickname, level FROM players WHERE level > 15;",h:"INSERT SELECT"},
-  {q:"TEORÍA 9/10 - ¿Cuál está INCORRECTA?",r:"INSERT players (nickname, level) VALUES ('Nuevo', 1);",h:"Falta INTO"},
-  {q:"TEORÍA 10/10 - ¿Cuál está INCORRECTA?",r:"INSERT INTO players (nickname, level) VALUE ('Nuevo', 1);",h:"Es VALUES con S"},
+  {q:{sqlite:"TEORÍA 9/10 - ¿Cuál está INCORRECTA?",
+      postgres:"TEORÍA 9/10 - ¿Para qué sirve RETURNING id al final del INSERT?"},
+   r:{sqlite:"INSERT players (nickname, level) VALUES ('Nuevo', 1);",
+      postgres:"Te devuelve el id que se acaba de crear, sin hacer otro SELECT"},
+   h:{sqlite:"Falta INTO", postgres:"RETURNING devuelve el id"}},
+  {q:{sqlite:"TEORÍA 10/10 - ¿Cuál está INCORRECTA?",
+      postgres:"TEORÍA 10/10 - ¿Qué hace ON CONFLICT (id) DO NOTHING?"},
+   r:{sqlite:"INSERT INTO players (nickname, level) VALUE ('Nuevo', 1);",
+      postgres:"Si ese id ya existe, no mete nada y no truena"},
+   h:{sqlite:"Es VALUES con S", postgres:"DO NOTHING no truena"}},
   {q:"Mete player con <b>nickname 'Nuevo', level 1</b>. Tipea:",r:"INSERT INTO players (nickname, level) VALUES ('Nuevo', 1)",h:"INSERT players",n:1},
   {q:"Mete warrior con <b>nickname 'Boss', power 999</b>. Tipea:",r:"INSERT INTO warriors (nickname, power) VALUES ('Boss', 999)",h:"INSERT warriors",n:1},
   {q:"Mete assassin con <b>nickname 'Sombra', level 1</b>. Tipea:",r:"INSERT INTO assassins (nickname, level) VALUES ('Sombra', 1)",h:"INSERT assassins",n:1},
@@ -2630,6 +3153,7 @@ insert: [
   {q:"Mete match con <b>player_id 1, score 100, fecha '2024-01-01'</b>. Tipea:",r:"INSERT INTO matches (player_id, score, fecha) VALUES (1, 100, '2024-01-01')",h:"Con fecha",n:2},
   {q:"Mete player con <b>nickname 'Noob', level 1, guild_id 2</b>. Tipea:",r:"INSERT INTO players (nickname, level, guild_id) VALUES ('Noob', 1, 2)",h:"3 columnas",n:2},
   {q:"Mete player con <b>nickname 'Nuevo', level 1, created_at '2024-01-01'</b>. Tipea:",r:"INSERT INTO players (nickname, level, created_at) VALUES ('Nuevo', 1, '2024-01-01')",h:"Con created_at",n:2},
+  {q:"Mete player con <b>nickname 'Hoy', level 1, created_at CURRENT_DATE</b>. Tipea:",r:"INSERT INTO players (nickname, level, created_at) VALUES ('Hoy', 1, CURRENT_DATE)",h:"Fecha de hoy",n:2},
   {q:"Mete assassin con <b>nickname 'Aprendiz', level 2, mentor_id 1</b>. Tipea:",r:"INSERT INTO assassins (nickname, level, mentor_id) VALUES ('Aprendiz', 2, 1)",h:"Con mentor",n:2},
   {q:"Mete player con <b>nickname 'Veterano', level 25, guild_id 1</b>. Tipea:",r:"INSERT INTO players (nickname, level, guild_id) VALUES ('Veterano', 25, 1)",h:"3 columnas",n:2},
   {q:"Mete match con <b>player_id 2, score 200, fecha '2024-06-01'</b>. Tipea:",r:"INSERT INTO matches (player_id, score, fecha) VALUES (2, 200, '2024-06-01')",h:"Con fecha",n:2},
@@ -2648,6 +3172,8 @@ insert: [
   {q:"Copia a warriors <b>nickname, level, guild_id</b> de assassins donde <b>level > 15</b>. Tipea:",r:"INSERT INTO warriors (nickname, level, guild_id) SELECT nickname, level, guild_id FROM assassins WHERE level > 15",h:"INSERT SELECT",n:3},
   {q:"Mete player con <b>nickname 'Nuevo', level 1</b> RETURNING <b>id</b>. Tipea:",r:"INSERT INTO players (nickname, level) VALUES ('Nuevo', 1) RETURNING id",h:"RETURNING",n:3},
   {q:"Mete guild con <b>name 'Dragon'</b> RETURNING <b>id, name</b>. Tipea:",r:"INSERT INTO guilds (name) VALUES ('Dragon') RETURNING id, name",h:"RETURNING",n:3},
+  {q:"Mete guild con <b>id 1, name 'Nova'</b> y si ya existe ese id, <b>no hagas nada</b> con ON CONFLICT. Tipea:",r:"INSERT INTO guilds (id, name) VALUES (1, 'Nova') ON CONFLICT (id) DO NOTHING",h:"ON CONFLICT DO NOTHING",n:3},
+  {q:"Mete guild con <b>id 1, name 'Nova2'</b> y si ya existe, <b>actualiza el name</b> con ON CONFLICT DO UPDATE. Tipea:",r:"INSERT INTO guilds (id, name) VALUES (1, 'Nova2') ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name",h:"ON CONFLICT DO UPDATE",n:3},
   {q:"Mete player con <b>nickname 'Final', level 30, guild_id 1, referido_id NULL, created_at '2024-12-31'</b>. Tipea:",r:"INSERT INTO players (nickname, level, guild_id, referido_id, created_at) VALUES ('Final', 30, 1, NULL, '2024-12-31')",h:"5 columnas",n:3},
   {q:"BOSS: Mete assassin con <b>nickname 'Maestro', level 30, mentor_id NULL, guild_id 1</b> RETURNING <b>id</b>. Tipea:",r:"INSERT INTO assassins (nickname, level, mentor_id, guild_id) VALUES ('Maestro', 30, NULL, 1) RETURNING id",h:"BOSS INSERT",n:3}
 ],
@@ -2763,9 +3289,17 @@ sucios: [
   {q:"TEORÍA 3/10 - ¿Cómo encuentras vacíos y espacios?",r:"WHERE TRIM(nickname) = ''",h:"TRIM vacío"},
   {q:"TEORÍA 4/10 - ¿Cómo encuentras duplicados?",r:"GROUP BY nickname HAVING COUNT(*) > 1",h:"Duplicados"},
   {q:"TEORÍA 5/10 - ¿Orden para limpiar?",r:"Primero SELECT para ver, luego UPDATE o DELETE",h:"Ver antes de tocar"},
-  {q:"TEORÍA 6/10 - ¿Cuál está CORRECTA buscando NULL?",r:"SELECT * FROM players WHERE nickname IS NULL;",h:"IS NULL"},
+  {q:{sqlite:"TEORÍA 6/10 - ¿Cuál está CORRECTA buscando NULL?",
+      postgres:"TEORÍA 6/10 - ¿Qué hace nickname IS DISTINCT FROM TRIM(nickname)?"},
+   r:{sqlite:"SELECT * FROM players WHERE nickname IS NULL;",
+      postgres:"Compara tratando NULL como valor, no se te escapan los NULL"},
+   h:{sqlite:"IS NULL", postgres:"IS DISTINCT FROM"}},
   {q:"TEORÍA 7/10 - ¿Cuál está INCORRECTA?",r:"SELECT * FROM players WHERE nickname = NULL;",h:"NULL va con IS"},
-  {q:"TEORÍA 8/10 - ¿Cuál está CORRECTA limpiando nombre?",r:"SELECT LOWER(TRIM(nickname)) AS nombre FROM players;",h:"LOWER TRIM"},
+  {q:{sqlite:"TEORÍA 8/10 - ¿Cuál está CORRECTA limpiando nombre?",
+      postgres:"TEORÍA 8/10 - ¿Cómo encuentras nombres con números en Postgres?"},
+   r:{sqlite:"SELECT LOWER(TRIM(nickname)) AS nombre FROM players;",
+      postgres:"WHERE nickname ~ '[0-9]', el ~ es expresión regular"},
+   h:{sqlite:"LOWER TRIM", postgres:"~ es regex"}},
   {q:"TEORÍA 9/10 - ¿Cuál está CORRECTA buscando duplicados?",r:"SELECT nickname, COUNT(*) AS total FROM players GROUP BY nickname HAVING COUNT(*) > 1;",h:"Duplicados"},
   {q:"TEORÍA 10/10 - ¿Cuál está INCORRECTA?",r:"DELETE FROM players WHERE nickname = '' OR nickname = NULL;",h:"NULL va con IS NULL"},
   {q:"Muestra * de players donde <b>nickname IS NULL</b>. Tipea:",r:"SELECT * FROM players WHERE nickname IS NULL",h:"Buscar NULL",n:1},
@@ -2776,18 +3310,31 @@ sucios: [
   {q:"Muestra * de players donde <b>created_at IS NULL</b>. Tipea:",r:"SELECT * FROM players WHERE created_at IS NULL",h:"Sin fecha",n:1},
   {q:"Muestra <b>TRIM(nickname) AS nombre</b> de players. Tipea:",r:"SELECT TRIM(nickname) AS nombre FROM players",h:"TRIM",n:1},
   {q:"Muestra <b>LOWER(TRIM(nickname)) AS nombre</b> de players. Tipea:",r:"SELECT LOWER(TRIM(nickname)) AS nombre FROM players",h:"LOWER TRIM",n:1},
-  {q:"Muestra <b>UPPER(TRIM(nickname)) AS nombre</b> de champions. Tipea:",r:"SELECT UPPER(TRIM(nickname)) AS nombre FROM champions",h:"UPPER TRIM",n:1},
+  {q:{sqlite:"Muestra <b>UPPER(TRIM(nickname)) AS nombre</b> de champions. Tipea:",
+      postgres:"Muestra <b>INITCAP(TRIM(nickname)) AS nombre</b> de champions. Tipea:"},
+   r:{sqlite:"SELECT UPPER(TRIM(nickname)) AS nombre FROM champions",
+      postgres:"SELECT INITCAP(TRIM(nickname)) AS nombre FROM champions"},
+   h:{sqlite:"UPPER TRIM", postgres:"INITCAP TRIM"},n:1},
   {q:"Muestra <b>COALESCE(nickname, 'SIN NOMBRE') AS nombre</b> de players. Tipea:",r:"SELECT COALESCE(nickname, 'SIN NOMBRE') AS nombre FROM players",h:"COALESCE",n:1},
   {q:"Muestra <b>COALESCE(level, 1) AS level</b> de players. Tipea:",r:"SELECT COALESCE(level, 1) AS level FROM players",h:"COALESCE level",n:1},
   {q:"Muestra <b>COALESCE(guild_id, 0) AS guild_id</b> de assassins. Tipea:",r:"SELECT COALESCE(guild_id, 0) AS guild_id FROM assassins",h:"COALESCE guild",n:1},
   {q:"Muestra * de players donde <b>TRIM(nickname) = ''</b>. Tipea:",r:"SELECT * FROM players WHERE TRIM(nickname) = ''",h:"Vacíos",n:2},
   {q:"Muestra * de players donde <b>nickname IS NULL OR TRIM(nickname) = ''</b>. Tipea:",r:"SELECT * FROM players WHERE nickname IS NULL OR TRIM(nickname) = ''",h:"NULL o vacío",n:2},
-  {q:"Muestra * de players donde <b>nickname <> TRIM(nickname)</b>. Tipea:",r:"SELECT * FROM players WHERE nickname <> TRIM(nickname)",h:"Con espacios",n:2},
+  {q:{sqlite:"Muestra * de players donde <b>nickname <> TRIM(nickname)</b>. Tipea:",
+      postgres:"Muestra * de players donde <b>nickname IS DISTINCT FROM TRIM(nickname)</b>. Tipea:"},
+   r:{sqlite:"SELECT * FROM players WHERE nickname <> TRIM(nickname)",
+      postgres:"SELECT * FROM players WHERE nickname IS DISTINCT FROM TRIM(nickname)"},
+   h:{sqlite:"Con espacios", postgres:"IS DISTINCT FROM"},n:2},
   {q:"Muestra * de guilds donde <b>name IS NULL OR TRIM(name) = ''</b>. Tipea:",r:"SELECT * FROM guilds WHERE name IS NULL OR TRIM(name) = ''",h:"Gremios sucios",n:2},
   {q:"Muestra * de matches donde <b>score IS NULL OR score < 0</b>. Tipea:",r:"SELECT * FROM matches WHERE score IS NULL OR score < 0",h:"Score sucio",n:2},
   {q:"Muestra * de players donde <b>level < 0 OR level > 100</b>. Tipea:",r:"SELECT * FROM players WHERE level < 0 OR level > 100",h:"Level imposible",n:2},
   {q:"Muestra * de warriors donde <b>power IS NULL OR power < 0</b>. Tipea:",r:"SELECT * FROM warriors WHERE power IS NULL OR power < 0",h:"Power sucio",n:2},
   {q:"Muestra * de players donde <b>LENGTH(TRIM(nickname)) < 3</b>. Tipea:",r:"SELECT * FROM players WHERE LENGTH(TRIM(nickname)) < 3",h:"Nombres cortos",n:2},
+  {q:{sqlite:"Muestra * de players donde <b>nickname GLOB '*[0-9]*'</b>, o sea con números. Tipea:",
+      postgres:"Muestra * de players donde <b>nickname ~ '[0-9]'</b>, o sea con números. Tipea:"},
+   r:{sqlite:"SELECT * FROM players WHERE nickname GLOB '*[0-9]*'",
+      postgres:"SELECT * FROM players WHERE nickname ~ '[0-9]'"},
+   h:{sqlite:"GLOB busca patrón", postgres:"~ es regex"},n:2},
   {q:"Muestra <b>nickname, COUNT(*) AS total</b> de players GROUP BY <b>nickname</b> HAVING <b>COUNT(*) > 1</b>. Tipea:",r:"SELECT nickname, COUNT(*) AS total FROM players GROUP BY nickname HAVING COUNT(*) > 1",h:"Duplicados",n:2},
   {q:"Muestra <b>name, COUNT(*) AS total</b> de guilds GROUP BY <b>name</b> HAVING <b>COUNT(*) > 1</b>. Tipea:",r:"SELECT name, COUNT(*) AS total FROM guilds GROUP BY name HAVING COUNT(*) > 1",h:"Gremios duplicados",n:2},
   {q:"Muestra <b>COUNT(*) AS sucios</b> de players donde <b>nickname IS NULL OR TRIM(nickname) = '' OR level IS NULL</b>. Tipea:",r:"SELECT COUNT(*) AS sucios FROM players WHERE nickname IS NULL OR TRIM(nickname) = '' OR level IS NULL",h:"Contar sucios",n:2},
@@ -2804,6 +3351,11 @@ sucios: [
   {q:"Borra players donde <b>nickname IS NULL OR TRIM(nickname) = ''</b>. Tipea:",r:"DELETE FROM players WHERE nickname IS NULL OR TRIM(nickname) = ''",h:"Borrar sucios",n:3},
   {q:"Borra matches donde <b>player_id NOT IN (SELECT id FROM players)</b>. Tipea:",r:"DELETE FROM matches WHERE player_id NOT IN (SELECT id FROM players)",h:"Borrar huérfanos",n:3},
   {q:"Borra duplicados de players dejando el id menor: donde <b>id NOT IN (SELECT MIN(id) FROM players GROUP BY LOWER(TRIM(nickname)))</b>. Tipea:",r:"DELETE FROM players WHERE id NOT IN (SELECT MIN(id) FROM players GROUP BY LOWER(TRIM(nickname)))",h:"Borrar duplicados",n:3},
+  {q:{sqlite:"Muestra <b>MIN(id) AS id, LOWER(TRIM(nickname)) AS nombre</b> de players GROUP BY <b>LOWER(TRIM(nickname))</b>. Tipea:",
+      postgres:"Muestra <b>DISTINCT ON (LOWER(TRIM(nickname))) id, nickname</b> de players ORDER BY <b>LOWER(TRIM(nickname)), id ASC</b>. Tipea:"},
+   r:{sqlite:"SELECT MIN(id) AS id, LOWER(TRIM(nickname)) AS nombre FROM players GROUP BY LOWER(TRIM(nickname))",
+      postgres:"SELECT DISTINCT ON (LOWER(TRIM(nickname))) id, nickname FROM players ORDER BY LOWER(TRIM(nickname)), id ASC"},
+   h:{sqlite:"MIN por grupo", postgres:"DISTINCT ON"},n:3},
   {q:"CTE <b>limpios</b> con <b>LOWER(TRIM(nickname)) AS nombre, COALESCE(level, 1) AS level, guild_id</b> de players donde <b>nickname IS NOT NULL AND TRIM(nickname) <> ''</b>, luego muestra * de limpios ORDER BY <b>level DESC</b>. Tipea:",r:"WITH limpios AS (SELECT LOWER(TRIM(nickname)) AS nombre, COALESCE(level, 1) AS level, guild_id FROM players WHERE nickname IS NOT NULL AND TRIM(nickname) <> '') SELECT * FROM limpios ORDER BY level DESC",h:"CTE limpio",n:3},
   {q:"Muestra <b>CASE WHEN nickname IS NULL THEN 'SIN NOMBRE' WHEN TRIM(nickname) = '' THEN 'VACIO' ELSE TRIM(nickname) END AS nombre</b> de players. Tipea:",r:"SELECT CASE WHEN nickname IS NULL THEN 'SIN NOMBRE' WHEN TRIM(nickname) = '' THEN 'VACIO' ELSE TRIM(nickname) END AS nombre FROM players",h:"CASE limpieza",n:3},
   {q:"Muestra <b>DISTINCT LOWER(TRIM(nickname)) AS nombre</b> de players donde <b>nickname IS NOT NULL</b> ORDER BY <b>nombre ASC</b>. Tipea:",r:"SELECT DISTINCT LOWER(TRIM(nickname)) AS nombre FROM players WHERE nickname IS NOT NULL ORDER BY nombre ASC",h:"DISTINCT limpio",n:3},
@@ -2816,25 +3368,104 @@ sucios: [
   {q:"TEORÍA 4/10 - ¿Qué hace NOT NULL?",r:"Esa columna es obligatoria, no puede ir vacía",h:"NOT NULL obligatorio"},
   {q:"TEORÍA 5/10 - ¿Qué hace DEFAULT 1?",r:"Si no pones valor, se pone 1 solo",h:"DEFAULT valor solo"},
   {q:"TEORÍA 6/10 - ¿Qué hace UNIQUE?",r:"Ese valor no se puede repetir, como el nickname",h:"UNIQUE no repite"},
-  {q:"TEORÍA 7/10 - ¿Cuál está CORRECTA?",r:"CREATE TABLE guilds (id INTEGER PRIMARY KEY, name TEXT);",h:"CREATE con PRIMARY KEY"},
+  {q:{sqlite:"TEORÍA 7/10 - ¿Cuál está CORRECTA?",
+      postgres:"TEORÍA 7/10 - ¿Cómo haces que el id se llene solo en Postgres?"},
+   r:{sqlite:"CREATE TABLE guilds (id INTEGER PRIMARY KEY, name TEXT);",
+      postgres:"id INTEGER GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY"},
+   h:{sqlite:"CREATE con PRIMARY KEY", postgres:"IDENTITY llena el id"}},
   {q:"TEORÍA 8/10 - ¿Cuál está INCORRECTA?",r:"CREATE TABLE guilds id INTEGER, name TEXT;",h:"Faltan paréntesis"},
   {q:"TEORÍA 9/10 - ¿Qué hace ALTER TABLE players ADD COLUMN power INTEGER?",r:"Agrega una columna nueva a una tabla que ya existe",h:"ALTER agrega columna"},
-  {q:"TEORÍA 10/10 - ¿Qué hace DROP TABLE guilds?",r:"Borra la tabla completa con todo y datos",h:"DROP borra todo"},
+  {q:{sqlite:"TEORÍA 10/10 - ¿Qué hace DROP TABLE guilds?",
+      postgres:"TEORÍA 10/10 - ¿Qué tipo usas pa una fecha en Postgres?"},
+   r:{sqlite:"Borra la tabla completa con todo y datos",
+      postgres:"DATE, no TEXT, si no pierdes las funciones de fecha"},
+   h:{sqlite:"DROP borra todo", postgres:"DATE no TEXT"}},
   {q:"Crea tabla <b>guilds</b> con <b>id INTEGER, name TEXT</b>. Tipea:",r:"CREATE TABLE guilds (id INTEGER, name TEXT)",h:"CREATE base",n:1},
-  {q:"Crea <b>guilds</b> con <b>id INTEGER PRIMARY KEY, name TEXT</b>. Tipea:",r:"CREATE TABLE guilds (id INTEGER PRIMARY KEY, name TEXT)",h:"PRIMARY KEY",n:1},
+  {q:{sqlite:"Crea <b>guilds</b> con <b>id INTEGER PRIMARY KEY, name TEXT</b>. Tipea:",
+      postgres:"Crea <b>guilds</b> con <b>id INTEGER GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY, name TEXT</b>. Tipea:"},
+   r:{sqlite:"CREATE TABLE guilds (id INTEGER PRIMARY KEY, name TEXT)",
+      postgres:"CREATE TABLE guilds (id INTEGER GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY, name TEXT)"},
+   h:{sqlite:"PRIMARY KEY", postgres:"IDENTITY"},n:1},
   {q:"Crea <b>players</b> con <b>id INTEGER PRIMARY KEY, nickname TEXT NOT NULL</b>. Tipea:",r:"CREATE TABLE players (id INTEGER PRIMARY KEY, nickname TEXT NOT NULL)",h:"NOT NULL",n:1},
   {q:"Crea <b>players</b> con id PRIMARY KEY, nickname TEXT, <b>level INTEGER DEFAULT 1</b>. Tipea:",r:"CREATE TABLE players (id INTEGER PRIMARY KEY, nickname TEXT, level INTEGER DEFAULT 1)",h:"DEFAULT 1",n:1},
   {q:"Crea <b>players</b> con id PRIMARY KEY, <b>nickname TEXT UNIQUE</b>. Tipea:",r:"CREATE TABLE players (id INTEGER PRIMARY KEY, nickname TEXT UNIQUE)",h:"UNIQUE",n:1},
   {q:"Crea <b>matches</b> con id PRIMARY KEY, player_id INTEGER, score INTEGER. Tipea:",r:"CREATE TABLE matches (id INTEGER PRIMARY KEY, player_id INTEGER, score INTEGER)",h:"CREATE matches",n:1},
+  {q:"Crea <b>warriors</b> con id PRIMARY KEY, nickname TEXT, power INTEGER. Tipea:",r:"CREATE TABLE warriors (id INTEGER PRIMARY KEY, nickname TEXT, power INTEGER)",h:"CREATE warriors",n:1},
+  {q:"Crea <b>gods</b> con id PRIMARY KEY, nickname TEXT NOT NULL, level INTEGER. Tipea:",r:"CREATE TABLE gods (id INTEGER PRIMARY KEY, nickname TEXT NOT NULL, level INTEGER)",h:"CREATE gods",n:1},
+  {q:{sqlite:"Crea <b>players</b> con id PRIMARY KEY, nickname TEXT, <b>created_at TEXT</b>. Tipea:",
+      postgres:"Crea <b>players</b> con id PRIMARY KEY, nickname TEXT, <b>created_at DATE</b>. Tipea:"},
+   r:{sqlite:"CREATE TABLE players (id INTEGER PRIMARY KEY, nickname TEXT, created_at TEXT)",
+      postgres:"CREATE TABLE players (id INTEGER PRIMARY KEY, nickname TEXT, created_at DATE)"},
+   h:{sqlite:"Fecha como TEXT", postgres:"Fecha como DATE"},n:1},
+  {q:{sqlite:"Crea <b>players</b> con id PRIMARY KEY, nickname TEXT, <b>activo INTEGER DEFAULT 1</b>. Tipea:",
+      postgres:"Crea <b>players</b> con id PRIMARY KEY, nickname TEXT, <b>activo BOOLEAN DEFAULT TRUE</b>. Tipea:"},
+   r:{sqlite:"CREATE TABLE players (id INTEGER PRIMARY KEY, nickname TEXT, activo INTEGER DEFAULT 1)",
+      postgres:"CREATE TABLE players (id INTEGER PRIMARY KEY, nickname TEXT, activo BOOLEAN DEFAULT TRUE)"},
+   h:{sqlite:"Sin BOOLEAN, 1 y 0", postgres:"BOOLEAN TRUE FALSE"},n:1},
   {q:"Crea <b>players</b> con id PRIMARY KEY, nickname TEXT, <b>guild_id INTEGER REFERENCES guilds(id)</b>. Tipea:",r:"CREATE TABLE players (id INTEGER PRIMARY KEY, nickname TEXT, guild_id INTEGER REFERENCES guilds(id))",h:"REFERENCES",n:2},
   {q:"Crea <b>assassins</b> con id PRIMARY KEY, nickname TEXT, <b>mentor_id INTEGER REFERENCES assassins(id)</b>. Tipea:",r:"CREATE TABLE assassins (id INTEGER PRIMARY KEY, nickname TEXT, mentor_id INTEGER REFERENCES assassins(id))",h:"Se apunta a sí misma",n:2},
   {q:"Crea <b>players</b> solo si no existe con <b>CREATE TABLE IF NOT EXISTS</b>, id PRIMARY KEY, nickname TEXT. Tipea:",r:"CREATE TABLE IF NOT EXISTS players (id INTEGER PRIMARY KEY, nickname TEXT)",h:"IF NOT EXISTS",n:2},
   {q:"Agrega columna <b>power INTEGER</b> a players. Tipea:",r:"ALTER TABLE players ADD COLUMN power INTEGER",h:"ALTER ADD",n:2},
   {q:"Borra la tabla <b>guilds</b>. Tipea:",r:"DROP TABLE guilds",h:"DROP",n:2},
   {q:"Borra <b>matches</b> solo si existe con <b>DROP TABLE IF EXISTS</b>. Tipea:",r:"DROP TABLE IF EXISTS matches",h:"DROP IF EXISTS",n:2},
+  {q:"Agrega columna <b>email TEXT</b> a players. Tipea:",r:"ALTER TABLE players ADD COLUMN email TEXT",h:"ALTER ADD",n:2},
+  {q:"Quita la columna <b>power</b> de players con ALTER. Tipea:",r:"ALTER TABLE players DROP COLUMN power",h:"ALTER DROP COLUMN",n:2},
+  {q:"Renombra la tabla <b>players</b> a <b>jugadores</b>. Tipea:",r:"ALTER TABLE players RENAME TO jugadores",h:"RENAME TO",n:2},
+  {q:{sqlite:"Crea <b>players</b> con id PRIMARY KEY, nickname TEXT, <b>created_at TEXT DEFAULT CURRENT_DATE</b>. Tipea:",
+      postgres:"Crea <b>players</b> con id PRIMARY KEY, nickname TEXT, <b>created_at DATE DEFAULT CURRENT_DATE</b>. Tipea:"},
+   r:{sqlite:"CREATE TABLE players (id INTEGER PRIMARY KEY, nickname TEXT, created_at TEXT DEFAULT CURRENT_DATE)",
+      postgres:"CREATE TABLE players (id INTEGER PRIMARY KEY, nickname TEXT, created_at DATE DEFAULT CURRENT_DATE)"},
+   h:"DEFAULT fecha hoy",n:2},
+  {q:{sqlite:"Crea <b>players</b> con id PRIMARY KEY, <b>nickname TEXT</b>, level INTEGER. Tipea:",
+      postgres:"Crea <b>players</b> con id PRIMARY KEY, <b>nickname VARCHAR(50)</b>, level INTEGER. Tipea:"},
+   r:{sqlite:"CREATE TABLE players (id INTEGER PRIMARY KEY, nickname TEXT, level INTEGER)",
+      postgres:"CREATE TABLE players (id INTEGER PRIMARY KEY, nickname VARCHAR(50), level INTEGER)"},
+   h:{sqlite:"TEXT sin límite", postgres:"VARCHAR con límite"},n:2},
+  {q:{sqlite:"Crea <b>matches</b> con id PRIMARY KEY, player_id INTEGER, <b>fecha TEXT</b>. Tipea:",
+      postgres:"Crea <b>matches</b> con id PRIMARY KEY, player_id INTEGER, <b>fecha DATE</b>. Tipea:"},
+   r:{sqlite:"CREATE TABLE matches (id INTEGER PRIMARY KEY, player_id INTEGER, fecha TEXT)",
+      postgres:"CREATE TABLE matches (id INTEGER PRIMARY KEY, player_id INTEGER, fecha DATE)"},
+   h:{sqlite:"Fecha TEXT", postgres:"Fecha DATE"},n:2},
+  {q:"Crea <b>players</b> con id PRIMARY KEY, nickname TEXT NOT NULL UNIQUE, level INTEGER DEFAULT 1. Tipea:",r:"CREATE TABLE players (id INTEGER PRIMARY KEY, nickname TEXT NOT NULL UNIQUE, level INTEGER DEFAULT 1)",h:"NOT NULL UNIQUE",n:2},
+  {q:"Crea <b>guilds</b> solo si no existe, id PRIMARY KEY, name TEXT NOT NULL UNIQUE. Tipea:",r:"CREATE TABLE IF NOT EXISTS guilds (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE)",h:"IF NOT EXISTS",n:2},
   {q:"Crea <b>players</b> con level INTEGER <b>CHECK (level >= 1)</b>, id PRIMARY KEY, nickname TEXT. Tipea:",r:"CREATE TABLE players (id INTEGER PRIMARY KEY, nickname TEXT, level INTEGER CHECK (level >= 1))",h:"CHECK",n:3},
+  {q:"Crea <b>warriors</b> con id PRIMARY KEY, nickname TEXT, power INTEGER CHECK (power >= 0), guild_id INTEGER REFERENCES guilds(id). Tipea:",r:"CREATE TABLE warriors (id INTEGER PRIMARY KEY, nickname TEXT, power INTEGER CHECK (power >= 0), guild_id INTEGER REFERENCES guilds(id))",h:"CHECK + REFERENCES",n:3},
+  {q:"Crea <b>matches</b> con id PRIMARY KEY, player_id INTEGER REFERENCES players(id), score INTEGER DEFAULT 0. Tipea:",r:"CREATE TABLE matches (id INTEGER PRIMARY KEY, player_id INTEGER REFERENCES players(id), score INTEGER DEFAULT 0)",h:"REFERENCES players",n:3},
+  {q:{sqlite:"Crea <b>players</b> con id INTEGER PRIMARY KEY <b>AUTOINCREMENT</b>, nickname TEXT. Tipea:",
+      postgres:"Crea <b>players</b> con id INTEGER <b>GENERATED BY DEFAULT AS IDENTITY</b> PRIMARY KEY, nickname TEXT. Tipea:"},
+   r:{sqlite:"CREATE TABLE players (id INTEGER PRIMARY KEY AUTOINCREMENT, nickname TEXT)",
+      postgres:"CREATE TABLE players (id INTEGER GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY, nickname TEXT)"},
+   h:{sqlite:"AUTOINCREMENT", postgres:"IDENTITY"},n:3},
+  {q:{sqlite:"Crea <b>players</b> con id PRIMARY KEY, nickname TEXT, <b>saldo REAL DEFAULT 0</b>. Tipea:",
+      postgres:"Crea <b>players</b> con id PRIMARY KEY, nickname TEXT, <b>saldo NUMERIC(10, 2) DEFAULT 0</b>. Tipea:"},
+   r:{sqlite:"CREATE TABLE players (id INTEGER PRIMARY KEY, nickname TEXT, saldo REAL DEFAULT 0)",
+      postgres:"CREATE TABLE players (id INTEGER PRIMARY KEY, nickname TEXT, saldo NUMERIC(10, 2) DEFAULT 0)"},
+   h:{sqlite:"REAL pa dinero", postgres:"NUMERIC pa dinero"},n:3},
+  {q:"Agrega columna <b>guild_id INTEGER REFERENCES guilds(id)</b> a players. Tipea:",r:"ALTER TABLE players ADD COLUMN guild_id INTEGER REFERENCES guilds(id)",h:"ALTER + REFERENCES",n:3},
   {q:"Crea <b>assassins</b> completa: id PRIMARY KEY, nickname TEXT NOT NULL, level INTEGER DEFAULT 1, mentor_id INTEGER REFERENCES assassins(id), guild_id INTEGER REFERENCES guilds(id). Tipea:",r:"CREATE TABLE assassins (id INTEGER PRIMARY KEY, nickname TEXT NOT NULL, level INTEGER DEFAULT 1, mentor_id INTEGER REFERENCES assassins(id), guild_id INTEGER REFERENCES guilds(id))",h:"Assassins completa",n:3},
-  {q:"BOSS: Crea <b>players</b> de entrevista: id PRIMARY KEY, nickname TEXT NOT NULL UNIQUE, level INTEGER DEFAULT 1 CHECK (level >= 1), guild_id INTEGER REFERENCES guilds(id), created_at TEXT. Tipea:",r:"CREATE TABLE players (id INTEGER PRIMARY KEY, nickname TEXT NOT NULL UNIQUE, level INTEGER DEFAULT 1 CHECK (level >= 1), guild_id INTEGER REFERENCES guilds(id), created_at TEXT)",h:"BOSS CREATE",n:3}
+  {q:{sqlite:"Crea <b>players</b> completa: id PRIMARY KEY, nickname TEXT NOT NULL UNIQUE, level INTEGER DEFAULT 1, guild_id INTEGER REFERENCES guilds(id), referido_id INTEGER REFERENCES players(id), created_at TEXT. Tipea:",
+      postgres:"Crea <b>players</b> completa: id IDENTITY PRIMARY KEY, nickname TEXT NOT NULL UNIQUE, level INTEGER DEFAULT 1, guild_id INTEGER REFERENCES guilds(id), referido_id INTEGER REFERENCES players(id), created_at DATE DEFAULT CURRENT_DATE. Tipea:"},
+   r:{sqlite:"CREATE TABLE players (id INTEGER PRIMARY KEY, nickname TEXT NOT NULL UNIQUE, level INTEGER DEFAULT 1, guild_id INTEGER REFERENCES guilds(id), referido_id INTEGER REFERENCES players(id), created_at TEXT)",
+      postgres:"CREATE TABLE players (id INTEGER GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY, nickname TEXT NOT NULL UNIQUE, level INTEGER DEFAULT 1, guild_id INTEGER REFERENCES guilds(id), referido_id INTEGER REFERENCES players(id), created_at DATE DEFAULT CURRENT_DATE)"},
+   h:"Players completa",n:3},
+  {q:"Crea <b>matches</b> completa: id PRIMARY KEY, player_id INTEGER NOT NULL REFERENCES players(id), score INTEGER DEFAULT 0 CHECK (score >= 0). Tipea:",r:"CREATE TABLE matches (id INTEGER PRIMARY KEY, player_id INTEGER NOT NULL REFERENCES players(id), score INTEGER DEFAULT 0 CHECK (score >= 0))",h:"Matches completa",n:3},
+  {q:"Renombra la columna <b>nickname</b> a <b>apodo</b> en players. Tipea:",r:"ALTER TABLE players RENAME COLUMN nickname TO apodo",h:"RENAME COLUMN",n:3},
+  {q:{sqlite:"Cambia el tipo de <b>level</b> a TEXT en players recreando la tabla, porque SQLite no deja ALTER TYPE. Tipea:",
+      postgres:"Cambia el tipo de <b>level</b> a TEXT en players con ALTER. Tipea:"},
+   r:{sqlite:"CREATE TABLE players_nueva (id INTEGER PRIMARY KEY, nickname TEXT, level TEXT)",
+      postgres:"ALTER TABLE players ALTER COLUMN level TYPE TEXT"},
+   h:{sqlite:"Recrear pa cambiar tipo", postgres:"ALTER TYPE"},n:3},
+  {q:"Agrega una restricción <b>UNIQUE</b> con nombre <b>uq_nickname</b> a nickname en players. Tipea:",r:"ALTER TABLE players ADD CONSTRAINT uq_nickname UNIQUE (nickname)",h:"ADD CONSTRAINT UNIQUE",n:3},
+  {q:"Agrega una restricción <b>CHECK</b> con nombre <b>ck_level</b> de <b>level >= 1</b> en players. Tipea:",r:"ALTER TABLE players ADD CONSTRAINT ck_level CHECK (level >= 1)",h:"ADD CONSTRAINT CHECK",n:3},
+  {q:"Quita la restricción <b>uq_nickname</b> de players. Tipea:",r:"ALTER TABLE players DROP CONSTRAINT uq_nickname",h:"DROP CONSTRAINT",n:3},
+  {q:"Ponle <b>DEFAULT 1</b> a level en players con ALTER. Tipea:",r:"ALTER TABLE players ALTER COLUMN level SET DEFAULT 1",h:"SET DEFAULT",n:3},
+  {q:"Haz que <b>nickname</b> sea <b>NOT NULL</b> en players con ALTER. Tipea:",r:"ALTER TABLE players ALTER COLUMN nickname SET NOT NULL",h:"SET NOT NULL",n:3},
+  {q:"Crea un índice <b>idx_players_guild</b> sobre <b>guild_id</b> en players. Tipea:",r:"CREATE INDEX idx_players_guild ON players (guild_id)",h:"CREATE INDEX",n:3},
+  {q:{sqlite:"BOSS: Crea <b>players</b> de entrevista: id PRIMARY KEY, nickname TEXT NOT NULL UNIQUE, level INTEGER DEFAULT 1 CHECK (level >= 1), guild_id INTEGER REFERENCES guilds(id), created_at TEXT. Tipea:",
+      postgres:"BOSS: Crea <b>players</b> de entrevista: id IDENTITY PRIMARY KEY, nickname TEXT NOT NULL UNIQUE, level INTEGER DEFAULT 1 CHECK (level >= 1), guild_id INTEGER REFERENCES guilds(id), created_at DATE DEFAULT CURRENT_DATE. Tipea:"},
+   r:{sqlite:"CREATE TABLE players (id INTEGER PRIMARY KEY, nickname TEXT NOT NULL UNIQUE, level INTEGER DEFAULT 1 CHECK (level >= 1), guild_id INTEGER REFERENCES guilds(id), created_at TEXT)",
+      postgres:"CREATE TABLE players (id INTEGER GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY, nickname TEXT NOT NULL UNIQUE, level INTEGER DEFAULT 1 CHECK (level >= 1), guild_id INTEGER REFERENCES guilds(id), created_at DATE DEFAULT CURRENT_DATE)"},
+   h:"BOSS CREATE",n:3}
 ],
 index: [
   {q:"TEORÍA 1/10 - ¿Qué es un INDEX?",r:"Un atajo pa encontrar filas sin recorrer toda la tabla",h:"INDEX atajo"},
@@ -2920,7 +3551,7 @@ dialecto: [
   {q:"TEORÍA 5/10 - En SQL Server, ¿cómo pides los primeros 5?",r:"TOP 5, SQL Server no usa LIMIT",h:"SQL Server TOP"},
   {q:"TEORÍA 6/10 - ¿Qué hace RETURNING id?",r:"Te regresa el id que se acaba de crear en el INSERT",h:"RETURNING regresa id"},
   {q:"TEORÍA 7/10 - ¿Cuál es de Postgres y NO de SQLite?",r:"SELECT * FROM players WHERE nickname ILIKE 'k%';",h:"ILIKE es Postgres"},
-  {q:"TEORÍA 8/10 - ¿Cuál es de MySQL y NO de SQLite?",r:"SELECT CONCAT(nickname, ' Nv.', level) FROM players;",h:"CONCAT es MySQL"},
+  {q:"TEORÍA 8/10 - ¿Cuál es de MySQL y NO de SQLite?",r:"SELECT CONCAT(nickname, ' Nv.', level) FROM players;",h:"CONCAT es MySQL y Postgres"},
   {q:"TEORÍA 9/10 - En Postgres, ¿cómo pides los primeros 5?",r:"LIMIT 5, igual que en SQLite",h:"LIMIT igual"},
   {q:"TEORÍA 10/10 - ¿Qué hace NOW() en Postgres y MySQL?",r:"La fecha y hora de ahorita",h:"NOW() ahorita"},
   {q:"En Postgres, players donde nickname empiece con k sin importar mayúsculas, <b>ILIKE 'k%'</b>. Tipea:",r:"SELECT * FROM players WHERE nickname ILIKE 'k%'",h:"ILIKE",n:1},
@@ -2930,10 +3561,38 @@ dialecto: [
   {q:"En SQL Server, primeros 5 players con <b>TOP 5</b>. Tipea:",r:"SELECT TOP 5 * FROM players",h:"TOP 5",n:1},
   {q:"En Postgres, mete player <b>'Nuevo', 1</b> en nickname, level, <b>RETURNING id</b>. Tipea:",r:"INSERT INTO players (nickname, level) VALUES ('Nuevo', 1) RETURNING id",h:"RETURNING",n:1},
   {q:"En Postgres, nickname, level de players ORDER BY level DESC LIMIT 5. Tipea:",r:"SELECT nickname, level FROM players ORDER BY level DESC LIMIT 5",h:"LIMIT Postgres",n:1},
+  {q:"En SQLite, saca el año de created_at con <b>strftime('%Y', created_at) AS ano</b> de players. Tipea:",r:"SELECT strftime('%Y', created_at) AS ano FROM players",h:"strftime SQLite",n:1},
+  {q:"En Postgres, saca el año de created_at con <b>EXTRACT(YEAR FROM created_at) AS ano</b> de players. Tipea:",r:"SELECT EXTRACT(YEAR FROM created_at) AS ano FROM players",h:"EXTRACT Postgres",n:1},
+  {q:"En MySQL, saca el año de created_at con <b>YEAR(created_at) AS ano</b> de players. Tipea:",r:"SELECT YEAR(created_at) AS ano FROM players",h:"YEAR MySQL",n:1},
+  {q:"En Postgres, convierte level a texto con <b>level::text AS nivel_txt</b> de players. Tipea:",r:"SELECT level::text AS nivel_txt FROM players",h:"::text",n:1},
+  {q:"En SQLite, convierte level a texto con <b>CAST(level AS TEXT) AS nivel_txt</b> de players. Tipea:",r:"SELECT CAST(level AS TEXT) AS nivel_txt FROM players",h:"CAST SQLite",n:1},
   {q:"En Postgres, pega nickname y level con <b>||</b> AS ficha de players. Tipea:",r:"SELECT nickname || ' Nv.' || level AS ficha FROM players",h:"|| en Postgres",n:2},
   {q:"En Postgres, assassins donde nickname ILIKE '%a%' ORDER BY level DESC. Tipea:",r:"SELECT * FROM assassins WHERE nickname ILIKE '%a%' ORDER BY level DESC",h:"ILIKE con ORDER",n:2},
   {q:"En MySQL, pega name y id de guilds con CONCAT(name, ' #', id) AS ficha. Tipea:",r:"SELECT CONCAT(name, ' #', id) AS ficha FROM guilds",h:"CONCAT guilds",n:2},
   {q:"En SQL Server, SELECT TOP 5 nickname, power FROM warriors ORDER BY power DESC. Tipea:",r:"SELECT TOP 5 nickname, power FROM warriors ORDER BY power DESC",h:"TOP con ORDER",n:2},
+  {q:"En Postgres, días desde created_at con <b>CURRENT_DATE - created_at AS dias</b> de players. Tipea:",r:"SELECT nickname, CURRENT_DATE - created_at AS dias FROM players",h:"Resta fechas",n:2},
+  {q:"En SQLite, días desde created_at con <b>julianday('now') - julianday(created_at) AS dias</b> de players. Tipea:",r:"SELECT nickname, julianday('now') - julianday(created_at) AS dias FROM players",h:"julianday SQLite",n:2},
+  {q:"En MySQL, días desde created_at con <b>DATEDIFF(NOW(), created_at) AS dias</b> de players. Tipea:",r:"SELECT nickname, DATEDIFF(NOW(), created_at) AS dias FROM players",h:"DATEDIFF MySQL",n:2},
+  {q:"En Postgres, redondea la mitad con <b>ROUND((level / 2.0)::numeric, 0) AS mitad</b> de players. Tipea:",r:"SELECT ROUND((level / 2.0)::numeric, 0) AS mitad FROM players",h:"::numeric pa ROUND",n:2},
+  {q:"En SQLite, redondea la mitad con <b>ROUND(level / 2.0, 0) AS mitad</b> de players. Tipea:",r:"SELECT ROUND(level / 2.0, 0) AS mitad FROM players",h:"ROUND SQLite",n:2},
+  {q:"En Postgres, cuenta pros con <b>COUNT(*) FILTER (WHERE level > 15) AS pros</b> de players. Tipea:",r:"SELECT COUNT(*) FILTER (WHERE level > 15) AS pros FROM players",h:"FILTER Postgres",n:2},
+  {q:"En SQLite, cuenta pros con <b>COUNT(CASE WHEN level > 15 THEN 1 END) AS pros</b> de players. Tipea:",r:"SELECT COUNT(CASE WHEN level > 15 THEN 1 END) AS pros FROM players",h:"COUNT CASE SQLite",n:2},
+  {q:"En SQLite, etiqueta con <b>IIF(level > 15, 'PRO', 'NOVATO') AS rango</b> de players. Tipea:",r:"SELECT nickname, IIF(level > 15, 'PRO', 'NOVATO') AS rango FROM players",h:"IIF SQLite",n:2},
+  {q:"En MySQL, etiqueta con <b>IF(level > 15, 'PRO', 'NOVATO') AS rango</b> de players. Tipea:",r:"SELECT nickname, IF(level > 15, 'PRO', 'NOVATO') AS rango FROM players",h:"IF MySQL",n:2},
+  {q:"En Postgres, busca la posición de la a con <b>POSITION('a' IN nickname) AS pos</b> de players. Tipea:",r:"SELECT nickname, POSITION('a' IN nickname) AS pos FROM players",h:"POSITION Postgres",n:2},
+  {q:"En SQLite, busca la posición de la a con <b>INSTR(nickname, 'a') AS pos</b> de players. Tipea:",r:"SELECT nickname, INSTR(nickname, 'a') AS pos FROM players",h:"INSTR SQLite",n:2},
+  {q:"En Postgres, crea guilds con <b>id INTEGER GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY, name TEXT</b>. Tipea:",r:"CREATE TABLE guilds (id INTEGER GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY, name TEXT)",h:"IDENTITY Postgres",n:3},
+  {q:"En SQLite, crea guilds con <b>id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT</b>. Tipea:",r:"CREATE TABLE guilds (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT)",h:"AUTOINCREMENT SQLite",n:3},
+  {q:"En MySQL, crea guilds con <b>id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(50)</b>. Tipea:",r:"CREATE TABLE guilds (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(50))",h:"AUTO_INCREMENT MySQL",n:3},
+  {q:"En Postgres, guild_id, COUNT(*) AS total de warriors GROUP BY guild_id HAVING <b>COUNT(*) > 1</b>, sin usar el alias. Tipea:",r:"SELECT guild_id, COUNT(*) AS total FROM warriors GROUP BY guild_id HAVING COUNT(*) > 1",h:"Repite agregado",n:3},
+  {q:"En Postgres, players con números en el nickname usando <b>nickname ~ '[0-9]'</b>. Tipea:",r:"SELECT * FROM players WHERE nickname ~ '[0-9]'",h:"Regex Postgres",n:3},
+  {q:"En Postgres, una fila por guild_id con <b>DISTINCT ON (guild_id) guild_id, nickname</b> de players ORDER BY guild_id, level DESC. Tipea:",r:"SELECT DISTINCT ON (guild_id) guild_id, nickname FROM players ORDER BY guild_id, level DESC",h:"DISTINCT ON",n:3},
+  {q:"En Postgres, mete guild <b>id 1, name 'Nova'</b> con <b>ON CONFLICT (id) DO NOTHING</b>. Tipea:",r:"INSERT INTO guilds (id, name) VALUES (1, 'Nova') ON CONFLICT (id) DO NOTHING",h:"ON CONFLICT",n:3},
+  {q:"En MySQL, mete guild <b>id 1, name 'Nova'</b> con <b>ON DUPLICATE KEY UPDATE name = 'Nova'</b>. Tipea:",r:"INSERT INTO guilds (id, name) VALUES (1, 'Nova') ON DUPLICATE KEY UPDATE name = 'Nova'",h:"ON DUPLICATE MySQL",n:3},
+  {q:"En Postgres, mes de fecha con <b>EXTRACT(MONTH FROM fecha) = 1</b> en matches. Tipea:",r:"SELECT * FROM matches WHERE EXTRACT(MONTH FROM fecha) = 1",h:"EXTRACT MONTH",n:3},
+  {q:"En MySQL, mes de fecha con <b>MONTH(fecha) = 1</b> en matches. Tipea:",r:"SELECT * FROM matches WHERE MONTH(fecha) = 1",h:"MONTH MySQL",n:3},
+  {q:"En Postgres, año-mes con <b>TO_CHAR(created_at, 'YYYY-MM') AS ano_mes</b> de players. Tipea:",r:"SELECT nickname, TO_CHAR(created_at, 'YYYY-MM') AS ano_mes FROM players",h:"TO_CHAR",n:3},
+  {q:"En MySQL, año-mes con <b>DATE_FORMAT(created_at, '%Y-%m') AS ano_mes</b> de players. Tipea:",r:"SELECT nickname, DATE_FORMAT(created_at, '%Y-%m') AS ano_mes FROM players",h:"DATE_FORMAT MySQL",n:3},
   {q:"BOSS: En Postgres, nickname, level de players donde nickname ILIKE 'k%' ORDER BY level DESC LIMIT 5. Tipea:",r:"SELECT nickname, level FROM players WHERE nickname ILIKE 'k%' ORDER BY level DESC LIMIT 5",h:"BOSS DIALECTO",n:3}
 ],
 proyecto: [
@@ -2945,7 +3604,11 @@ proyecto: [
   {q:"TEORÍA 6/10 - ¿Cuál está CORRECTA?",r:"SELECT guild_id, COUNT(*) AS total FROM players GROUP BY guild_id HAVING COUNT(*) > 2 ORDER BY total DESC;",h:"GROUP + HAVING + ORDER"},
   {q:"TEORÍA 7/10 - ¿Cuál está INCORRECTA?",r:"SELECT guild_id, COUNT(*) AS total FROM players WHERE COUNT(*) > 2 GROUP BY guild_id;",h:"COUNT en WHERE no va"},
   {q:"TEORÍA 8/10 - ¿Cuál está CORRECTA para inactivos?",r:"SELECT * FROM players WHERE NOT EXISTS (SELECT 1 FROM matches WHERE matches.player_id = players.id);",h:"NOT EXISTS"},
-  {q:"TEORÍA 9/10 - ¿Cuál está CORRECTA con días?",r:"SELECT nickname, CAST(julianday('now') - julianday(created_at) AS INTEGER) AS dias FROM players;",h:"JULIANDAY + CAST"},
+  {q:{sqlite:"TEORÍA 9/10 - ¿Cuál está CORRECTA con días?",
+      postgres:"TEORÍA 9/10 - ¿Cuál está CORRECTA con días en Postgres?"},
+   r:{sqlite:"SELECT nickname, CAST(julianday('now') - julianday(created_at) AS INTEGER) AS dias FROM players;",
+      postgres:"SELECT nickname, CURRENT_DATE - created_at AS dias FROM players;"},
+   h:{sqlite:"JULIANDAY + CAST", postgres:"Resta fechas"},},
   {q:"TEORÍA 10/10 - ¿Cuál está INCORRECTA?",r:"DELETE FROM players;",h:"DELETE sin WHERE borra todo"},
   {q:"Muestra <b>players.nickname, guilds.name</b>. INNER JOIN pegando <b>players.guild_id = guilds.id</b> donde <b>players.level > 15</b> ORDER BY <b>players.level DESC</b>. Tipea:",r:"SELECT players.nickname, guilds.name FROM players INNER JOIN guilds ON players.guild_id = guilds.id WHERE players.level > 15 ORDER BY players.level DESC",h:"JOIN final",n:1},
   {q:"Muestra <b>players.nickname, COALESCE(guilds.name, 'SIN GREMIO') AS gremio</b>. LEFT JOIN pegando <b>players.guild_id = guilds.id</b>. Tipea:",r:"SELECT players.nickname, COALESCE(guilds.name, 'SIN GREMIO') AS gremio FROM players LEFT JOIN guilds ON players.guild_id = guilds.id",h:"LEFT + COALESCE",n:1},
@@ -2954,7 +3617,11 @@ proyecto: [
   {q:"Muestra * de players donde <b>level > (SELECT AVG(level) FROM players)</b> ORDER BY <b>level DESC</b> LIMIT <b>5</b>. Tipea:",r:"SELECT * FROM players WHERE level > (SELECT AVG(level) FROM players) ORDER BY level DESC LIMIT 5",h:"Subquery final",n:1},
   {q:"Muestra * de players donde NOT EXISTS <b>(SELECT 1 FROM matches WHERE matches.player_id = players.id)</b>. Tipea:",r:"SELECT * FROM players WHERE NOT EXISTS (SELECT 1 FROM matches WHERE matches.player_id = players.id)",h:"EXISTS final",n:1},
   {q:"Muestra <b>nickname, CASE WHEN level >= 20 THEN 'MAX' WHEN level >= 10 THEN 'MEDIO' ELSE 'BAJO' END AS rango</b> de players ORDER BY <b>level DESC</b>. Tipea:",r:"SELECT nickname, CASE WHEN level >= 20 THEN 'MAX' WHEN level >= 10 THEN 'MEDIO' ELSE 'BAJO' END AS rango FROM players ORDER BY level DESC",h:"CASE final",n:1},
-  {q:"Muestra <b>nickname, CAST(julianday('now') - julianday(created_at) AS INTEGER) AS dias</b> de players ORDER BY <b>dias DESC</b> LIMIT <b>5</b>. Tipea:",r:"SELECT nickname, CAST(julianday('now') - julianday(created_at) AS INTEGER) AS dias FROM players ORDER BY dias DESC LIMIT 5",h:"JULIANDAY final",n:1},
+  {q:{sqlite:"Muestra <b>nickname, CAST(julianday('now') - julianday(created_at) AS INTEGER) AS dias</b> de players ORDER BY <b>dias DESC</b> LIMIT <b>5</b>. Tipea:",
+      postgres:"Muestra <b>nickname, CURRENT_DATE - created_at AS dias</b> de players ORDER BY <b>dias DESC</b> LIMIT <b>5</b>. Tipea:"},
+   r:{sqlite:"SELECT nickname, CAST(julianday('now') - julianday(created_at) AS INTEGER) AS dias FROM players ORDER BY dias DESC LIMIT 5",
+      postgres:"SELECT nickname, CURRENT_DATE - created_at AS dias FROM players ORDER BY dias DESC LIMIT 5"},
+   h:{sqlite:"JULIANDAY final", postgres:"Resta fechas final"},n:1},
   {q:"Inserta en players <b>nickname, level, guild_id</b> valores <b>'Campeon', 30, 1</b>. Tipea:",r:"INSERT INTO players (nickname, level, guild_id) VALUES ('Campeon', 30, 1)",h:"INSERT final",n:1},
   {q:"Inserta en assassins <b>nickname, level, mentor_id</b> valores <b>'Novato', 1, 1</b>. Tipea:",r:"INSERT INTO assassins (nickname, level, mentor_id) VALUES ('Novato', 1, 1)",h:"INSERT assassins",n:1},
   {q:"Cambia <b>level = level + 1</b> en players donde <b>guild_id = 1 AND level < 30</b>. Tipea:",r:"UPDATE players SET level = level + 1 WHERE guild_id = 1 AND level < 30",h:"UPDATE final",n:1},
@@ -2965,19 +3632,35 @@ proyecto: [
   {q:"Muestra <b>players.nickname, SUM(matches.score) AS total</b>. INNER JOIN matches pegando <b>matches.player_id = players.id</b> GROUP BY <b>players.nickname</b> ORDER BY <b>total DESC</b>. Tipea:",r:"SELECT players.nickname, SUM(matches.score) AS total FROM players INNER JOIN matches ON matches.player_id = players.id GROUP BY players.nickname ORDER BY total DESC",h:"JOIN + GROUP",n:2},
   {q:"Muestra <b>guilds.name, COUNT(players.id) AS miembros</b>. LEFT JOIN players pegando <b>players.guild_id = guilds.id</b> GROUP BY <b>guilds.name</b> ORDER BY <b>miembros DESC</b>. Tipea:",r:"SELECT guilds.name, COUNT(players.id) AS miembros FROM guilds LEFT JOIN players ON players.guild_id = guilds.id GROUP BY guilds.name ORDER BY miembros DESC",h:"LEFT + GROUP",n:2},
   {q:"Muestra <b>nickname, UPPER(TRIM(nickname)) AS alias, LENGTH(TRIM(nickname)) AS largo</b> de assassins donde <b>level > 15</b>. Tipea:",r:"SELECT nickname, UPPER(TRIM(nickname)) AS alias, LENGTH(TRIM(nickname)) AS largo FROM assassins WHERE level > 15",h:"Texto final",n:2},
-  {q:"Muestra <b>COUNT(*) AS total, SUM(CASE WHEN level > 15 THEN 1 ELSE 0 END) AS pros</b> de players. Tipea:",r:"SELECT COUNT(*) AS total, SUM(CASE WHEN level > 15 THEN 1 ELSE 0 END) AS pros FROM players",h:"CASE conteo",n:2},
+  {q:{sqlite:"Muestra <b>COUNT(*) AS total, SUM(CASE WHEN level > 15 THEN 1 ELSE 0 END) AS pros</b> de players. Tipea:",
+      postgres:"Muestra <b>COUNT(*) AS total, COUNT(*) FILTER (WHERE level > 15) AS pros</b> de players. Tipea:"},
+   r:{sqlite:"SELECT COUNT(*) AS total, SUM(CASE WHEN level > 15 THEN 1 ELSE 0 END) AS pros FROM players",
+      postgres:"SELECT COUNT(*) AS total, COUNT(*) FILTER (WHERE level > 15) AS pros FROM players"},
+   h:{sqlite:"CASE conteo", postgres:"FILTER conteo"},n:2},
   {q:"Muestra <b>a.nickname AS mentor, COUNT(*) AS alumnos</b>. assassins a INNER JOIN assassins b pegando <b>b.mentor_id = a.id</b> GROUP BY <b>a.nickname</b> ORDER BY <b>alumnos DESC</b>. Tipea:",r:"SELECT a.nickname AS mentor, COUNT(*) AS alumnos FROM assassins a INNER JOIN assassins b ON b.mentor_id = a.id GROUP BY a.nickname ORDER BY alumnos DESC",h:"AUTOJOIN + GROUP",n:2},
   {q:"Muestra * de matches donde <b>fecha >= '2024-01-01' AND score > 100</b> ORDER BY <b>score DESC</b> LIMIT <b>10</b>. Tipea:",r:"SELECT * FROM matches WHERE fecha >= '2024-01-01' AND score > 100 ORDER BY score DESC LIMIT 10",h:"Fechas final",n:2},
-  {q:"Muestra <b>strftime('%Y-%m', fecha) AS mes, COUNT(*) AS total</b> de matches GROUP BY <b>mes</b> ORDER BY <b>mes ASC</b>. Tipea:",r:"SELECT strftime('%Y-%m', fecha) AS mes, COUNT(*) AS total FROM matches GROUP BY mes ORDER BY mes ASC",h:"strftime final",n:2},
+  {q:{sqlite:"Muestra <b>strftime('%Y-%m', fecha) AS mes, COUNT(*) AS total</b> de matches GROUP BY <b>mes</b> ORDER BY <b>mes ASC</b>. Tipea:",
+      postgres:"Muestra <b>TO_CHAR(fecha, 'YYYY-MM') AS mes, COUNT(*) AS total</b> de matches GROUP BY <b>mes</b> ORDER BY <b>mes ASC</b>. Tipea:"},
+   r:{sqlite:"SELECT strftime('%Y-%m', fecha) AS mes, COUNT(*) AS total FROM matches GROUP BY mes ORDER BY mes ASC",
+      postgres:"SELECT TO_CHAR(fecha, 'YYYY-MM') AS mes, COUNT(*) AS total FROM matches GROUP BY mes ORDER BY mes ASC"},
+   h:{sqlite:"strftime final", postgres:"TO_CHAR final"},n:2},
   {q:"Cambia <b>nickname = LOWER(TRIM(nickname))</b> en assassins donde <b>nickname IS NOT NULL</b>. Tipea:",r:"UPDATE assassins SET nickname = LOWER(TRIM(nickname)) WHERE nickname IS NOT NULL",h:"UPDATE limpio",n:2},
   {q:"Borra guilds donde NOT EXISTS <b>(SELECT 1 FROM players WHERE players.guild_id = guilds.id)</b>. Tipea:",r:"DELETE FROM guilds WHERE NOT EXISTS (SELECT 1 FROM players WHERE players.guild_id = guilds.id)",h:"DELETE EXISTS",n:2},
-  {q:"Muestra <b>nickname || ' Nv.' || CAST(COALESCE(level, 1) AS TEXT) AS ficha</b> de champions ORDER BY <b>level DESC</b>. Tipea:",r:"SELECT nickname || ' Nv.' || CAST(COALESCE(level, 1) AS TEXT) AS ficha FROM champions ORDER BY level DESC",h:"CAST final",n:2},
+  {q:{sqlite:"Muestra <b>nickname || ' Nv.' || CAST(COALESCE(level, 1) AS TEXT) AS ficha</b> de champions ORDER BY <b>level DESC</b>. Tipea:",
+      postgres:"Muestra <b>nickname || ' Nv.' || COALESCE(level, 1)::text AS ficha</b> de champions ORDER BY <b>level DESC</b>. Tipea:"},
+   r:{sqlite:"SELECT nickname || ' Nv.' || CAST(COALESCE(level, 1) AS TEXT) AS ficha FROM champions ORDER BY level DESC",
+      postgres:"SELECT nickname || ' Nv.' || COALESCE(level, 1)::text AS ficha FROM champions ORDER BY level DESC"},
+   h:{sqlite:"CAST final", postgres:"::text final"},n:2},
   {q:"Muestra <b>nickname, level, RANK() OVER (ORDER BY level DESC) AS puesto</b> de players LIMIT <b>10</b>. Tipea:",r:"SELECT nickname, level, RANK() OVER (ORDER BY level DESC) AS puesto FROM players LIMIT 10",h:"RANK final",n:2},
   {q:"Muestra * de warriors donde <b>power > (SELECT AVG(power) FROM warriors) AND guild_id IS NOT NULL</b>. Tipea:",r:"SELECT * FROM warriors WHERE power > (SELECT AVG(power) FROM warriors) AND guild_id IS NOT NULL",h:"Subquery warriors",n:2},
   {q:"Muestra <b>guild_id, AVG(power) AS prom</b> de warriors GROUP BY <b>guild_id</b> HAVING <b>AVG(power) > 50</b>. Tipea:",r:"SELECT guild_id, AVG(power) AS prom FROM warriors GROUP BY guild_id HAVING AVG(power) > 50",h:"HAVING final",n:2},
   {q:"Muestra <b>nickname, CASE WHEN EXISTS (SELECT 1 FROM matches WHERE matches.player_id = players.id) THEN 'ACTIVO' ELSE 'INACTIVO' END AS estado</b> de players. Tipea:",r:"SELECT nickname, CASE WHEN EXISTS (SELECT 1 FROM matches WHERE matches.player_id = players.id) THEN 'ACTIVO' ELSE 'INACTIVO' END AS estado FROM players",h:"CASE EXISTS",n:2},
   {q:"Muestra <b>players.nickname, guilds.name, players.level</b>. LEFT JOIN pegando <b>players.guild_id = guilds.id</b> donde <b>players.level BETWEEN 10 AND 20</b> ORDER BY <b>players.level DESC</b>. Tipea:",r:"SELECT players.nickname, guilds.name, players.level FROM players LEFT JOIN guilds ON players.guild_id = guilds.id WHERE players.level BETWEEN 10 AND 20 ORDER BY players.level DESC",h:"BETWEEN final",n:2},
-  {q:"Muestra * de players donde <b>LOWER(nickname) LIKE 'n%' AND level > 10</b>. Tipea:",r:"SELECT * FROM players WHERE LOWER(nickname) LIKE 'n%' AND level > 10",h:"LIKE final",n:2},
+  {q:{sqlite:"Muestra * de players donde <b>LOWER(nickname) LIKE 'n%' AND level > 10</b>. Tipea:",
+      postgres:"Muestra * de players donde <b>nickname ILIKE 'n%' AND level > 10</b>. Tipea:"},
+   r:{sqlite:"SELECT * FROM players WHERE LOWER(nickname) LIKE 'n%' AND level > 10",
+      postgres:"SELECT * FROM players WHERE nickname ILIKE 'n%' AND level > 10"},
+   h:{sqlite:"LIKE final", postgres:"ILIKE final"},n:2},
   {q:"Muestra <b>mentor_id, COUNT(*) AS alumnos, AVG(level) AS prom</b> de assassins donde <b>mentor_id IS NOT NULL</b> GROUP BY <b>mentor_id</b> HAVING <b>COUNT(*) >= 2</b>. Tipea:",r:"SELECT mentor_id, COUNT(*) AS alumnos, AVG(level) AS prom FROM assassins WHERE mentor_id IS NOT NULL GROUP BY mentor_id HAVING COUNT(*) >= 2",h:"Mentor grupo",n:2},
   {q:"Cambia <b>level = level + 5, guild_id = 1</b> en players donde <b>id = 1</b>. Tipea:",r:"UPDATE players SET level = level + 5, guild_id = 1 WHERE id = 1",h:"UPDATE 2 columnas",n:2},
   {q:"Muestra <b>nickname, level - (SELECT AVG(level) FROM players) AS diferencia</b> de players ORDER BY <b>diferencia DESC</b>. Tipea:",r:"SELECT nickname, level - (SELECT AVG(level) FROM players) AS diferencia FROM players ORDER BY diferencia DESC",h:"Diferencia final",n:2},
@@ -3060,33 +3743,37 @@ if(_btnTablas){
     if(d) d.style.display = d.style.display === 'none' ? 'block' : 'none';
   };
 }
-// ===== GEN - Elige que pregunta sale =====
+// ===== GEN - Elige pregunta =====
+// Saca version segun dialecto
+function campoDialecto(v){
+  if(v && typeof v === 'object' && !Array.isArray(v))
+    return v[DIALECTO] !== undefined ? v[DIALECTO] : (v.sqlite !== undefined ? v.sqlite : v.postgres);
+  return v;
+}
+// Elige pregunta del nivel
 function gen(nn, id){
   var arr = PASOS_POR_NIVEL[nn] || PASOS_POR_NIVEL['intro'];
 
-  // BARAJA DE PRÁCTICA POR NIVEL - Se crea una vez, sin repetir hasta acabarse
+  // Baraja separada por dialecto en niveles que cambian
+  var claveBaraja = NIVELES_QUE_CAMBIAN.indexOf(nn) !== -1 ? nn + '_' + DIALECTO : nn;
   if(!window._baraja) window._baraja = {};
-  if(!window._baraja[nn]){
+  if(!window._baraja[claveBaraja]){
     var practica = [];
     for(var i = 10; i < arr.length; i++) practica.push(i);
-    // Barajea
     practica.sort(function(){ return Math.random() - 0.5; });
-    window._baraja[nn] = { lista: practica, pos: 0 };
+    window._baraja[claveBaraja] = { lista: practica, pos: 0 };
   }
 
   var idx = 0;
   var esTeoria = false;
 
-  // REGLA: id es tu progreso 0,1,2,3...50
+  // id es tu progreso 0 a 49
   if(typeof id === 'number' && id >= 0 && id < 1000){
     if(id < 10){
-      // 0 al 9 = TEORÍA FIJA, en orden, una sola vez
       idx = id;
       esTeoria = true;
     } else {
-      // 10 en adelante = SOLO PRÁCTICA, sin repetir
-      var b = window._baraja[nn];
-      // Si ya se acabó la baraja, vuelve a barajear
+      var b = window._baraja[claveBaraja];
       if(b.pos >= b.lista.length){
         b.lista.sort(function(){ return Math.random() - 0.5; });
         b.pos = 0;
@@ -3095,8 +3782,7 @@ function gen(nn, id){
       b.pos++;
     }
   } else {
-    // Si no viene id, nunca TEORÍA, solo práctica sin repetir
-    var b2 = window._baraja[nn];
+    var b2 = window._baraja[claveBaraja];
     if(b2.pos >= b2.lista.length){
       b2.lista.sort(function(){ return Math.random() - 0.5; });
       b2.pos = 0;
@@ -3106,39 +3792,43 @@ function gen(nn, id){
   }
 
   var p = arr[idx];
-  // TEORÍA = idx 0 al 9 = OPCIÓN MÚLTIPLE
+  var q = campoDialecto(p.q);
+  var r = campoDialecto(p.r);
+  var h = campoDialecto(p.h) || '';
+  var oPropias = campoDialecto(p.o);
+
+  // Teoria es opcion multiple
   if(esTeoria || idx < 10){
     var opts;
-    if(p.o && p.o.length >= 4){
-      // Trae opciones propias: usar esas, nomás barajar
-      opts = p.o.slice(0, 4);
+    if(oPropias && oPropias.length >= 4){
+      opts = oPropias.slice(0, 4);
+      // La correcta siempre entra
+      if(opts.indexOf(r) === -1) opts[3] = r;
     } else {
-      // Respaldo: la correcta + 3 de otros ejercicios del mismo nivel
-      opts = [p.r];
+      opts = [r];
       var usados = [idx];
       while(opts.length < 4 && usados.length < arr.length){
         var j = Math.floor(Math.random() * arr.length);
-        if(usados.indexOf(j) === -1 && opts.indexOf(arr[j].r) === -1){
-          opts.push(arr[j].r);
+        var otra = campoDialecto(arr[j].r);
+        if(usados.indexOf(j) === -1 && opts.indexOf(otra) === -1){
+          opts.push(otra);
           usados.push(j);
         }
-        if(usados.length > 20) break;
+        if(usados.length > 40) break;
       }
     }
-    // Revuelve para que la correcta no siempre sea la A
     opts.sort(function(){ return Math.random() - 0.5; });
-    return { q: p.q, h: p.h || '', resp: p.r, modo: 'mc', opts: opts };
+    return { q: q, h: h, resp: r, modo: 'mc', opts: opts };
   }
-  // PRÁCTICA = del 11 en adelante = TIPEAR
-  return { q: p.q, h: p.h || '', resp: p.r, modo: 'type', opts: null };
+  // Practica es tipear
+  return { q: q, h: h, resp: r, modo: 'type', opts: null };
 }
 // ===== Opciones de Respuesta ====
-// Pinta opciones o input según modo
+// Pinta opciones o input
 function renderOpciones(esExamen){
   const box = el('opciones');
   if(!box) return;
   box.innerHTML = '';
-  // Manda respuesta al modo activo
   const checarActual = (v) => esExamen ? checarExamen(v)
     : diariaActiva ? checarDiaria(v)
     : misionActiva ? checarMision(v)
@@ -3146,13 +3836,11 @@ function renderOpciones(esExamen){
   if(modo === 'mc'){
     const opcionesMostrar = window._lastOpts || [respReal];
     var letras = ['A','B','C','D'];
-    // Crea botón por cada opción
     opcionesMostrar.forEach((o, i) => {
       const b = document.createElement('button');
       b.className = 'opt';
       b.textContent = (letras[i] || '') + ') ' + o;
       b.disabled = respondido;
-      // Checa opción, bloquea solo errada
       b.onclick = () => {
         if(respondido) return;
         if(norm(o) !== norm(respReal)) b.disabled = true;
@@ -3172,11 +3860,8 @@ function renderOpciones(esExamen){
   inp.autocapitalize = 'off';
   inp.autocorrect = 'off';
   inp.spellcheck = false;
-  // Bloquea pegar, obliga a tipear
   inp.onpaste = e => e.preventDefault();
-  // Arranca cronómetro al teclear
   inp.oninput = () => empezarWPM();
-  // Enter checa o avanza
   inp.onkeydown = e => {
     if(e.key !== 'Enter') return;
     e.preventDefault();
@@ -3193,17 +3878,15 @@ function renderOpciones(esExamen){
   btn.textContent = esExamen ? '▶ RESPONDER EXAMEN'
     : diariaActiva ? '▶ RESPONDER DIARIA'
     : '▶ EJECUTAR QUERY';
-  // Botón checa o avanza
   btn.onclick = () => {
     if(respondido) return intentarSiguiente();
     if(!inp.value.trim()){ inp.focus(); return; }
     checarActual(inp.value);
   };
   box.appendChild(btn);
-  // Enfoca input al pintar
   setTimeout(function(){ try{ inp.focus(); }catch(e){} }, 100);
 }
-// Saca ID numérico limpio
+// Saca ID numerico limpio
 function sacarId(x){
   if(typeof x === 'number') return x;
   if(x && typeof x === 'object') return x.id ?? x.ID ?? 0;
