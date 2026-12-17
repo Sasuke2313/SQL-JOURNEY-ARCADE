@@ -2,8 +2,6 @@ name: Build DEB
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
 
 jobs:
   build:
@@ -19,15 +17,49 @@ jobs:
       - name: Instalar Rust
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Instalar Tauri CLI
-        run: cargo install tauri-cli --version "^2.0.0" --locked
+      - name: Cache de Cargo y Tauri CLI
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/bin
+            ~/.cargo/registry
+            ~/.cargo/git
+            src-tauri/target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('src-tauri/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-
 
-      - name: Copiar la web a dist
+      - name: Instalar Tauri CLI
+        run: |
+          if ! command -v cargo-tauri >/dev/null 2>&1; then
+            cargo install tauri-cli --version "^2.0.0" --locked
+          fi
+
+      - name: Copiar la web a dist y meter motores locales
         run: |
           mkdir -p dist
           cp index.html app.js style.css sw.js manifest.json icon.png dist/
           convert icon.png PNG32:icon-rgba.png
           mv icon-rgba.png icon.png
+          curl -L -o dist/sql-wasm.js https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/sql-wasm.js
+          curl -L -o dist/sql-wasm.wasm https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/sql-wasm.wasm
+          npm pack @electric-sql/pglite
+          tar -xzf electric-sql-pglite-*.tgz
+          cp -r package/dist dist/pglite
+          python3 - <<'PY'
+          import pathlib
+          p = pathlib.Path('dist/app.js')
+          s = p.read_text(encoding='utf-8')
+          s = s.replace('https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/sql-wasm.js', 'sql-wasm.js')
+          s = s.replace("return 'https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/' + f;", "return f;")
+          s = s.replace('https://cdn.jsdelivr.net/npm/@electric-sql/pglite/dist/index.js', './pglite/index.js')
+          p.write_text(s, encoding='utf-8')
+          print('app.js apuntando a motores locales')
+          PY
+          ls -lh dist
+
+      - name: Generar iconos en todos los tamanos
+        run: cargo tauri icon icon.png
 
       - name: Compilar el .deb
         run: cargo tauri build --bundles deb
