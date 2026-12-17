@@ -4889,48 +4889,6 @@ async function correrModoLibre(){
   el('mlOut').textContent=out||'Sin resultado';
   el('mlPy').textContent='🐍 '+pythonDe(sql);
 }
-
-
-    // Agrega niveles que falten en selector
-    todosNiveles.forEach(function(k){
-      var existe = false;
-      for(var i=0;i<sel.options.length;i++){ if(sel.options[i].value === k) existe = true; }
-      if(!existe){
-        var o = document.createElement('option');
-        o.value = k;
-        o.text = NOMBRES[k] || k;
-        sel.appendChild(o);
-      }
-    });
-
-    // Ordena selector según ORDEN_NIVELES
-    todosNiveles.forEach(function(k){
-      for(var i=0;i<sel.options.length;i++){
-        if(sel.options[i].value === k){ sel.appendChild(sel.options[i]); break; }
-      }
-    });
-
-    // Pinta palomita en niveles hechos
-    for(var i=0;i<sel.options.length;i++){
-      var o = sel.options[i];
-      if(o.value === 'maestro'){ o.text = '👑 Maestro: 1750 - TODOS'; }
-      else if(NOMBRES[o.value]){
-        o.text = (typeof nivelesHechos !== 'undefined' && nivelesHechos.includes(o.value) ? '✅ ' : '') + NOMBRES[o.value];
-      }
-    }
-
-    // Maestro siempre al final
-    for(var j=0;j<sel.options.length;j++){
-      if(sel.options[j].value === 'maestro'){ sel.appendChild(sel.options[j]); break; }
-    }
-
-    // Migra nivel viejo crud a insert
-    if(nivelActual === 'crud') nivelActual = 'insert';
-
-    // Restaura nivel guardado si existe
-    if(todosNiveles.indexOf(nivelActual) !== -1 || nivelActual === 'maestro') sel.value = nivelActual;
-  }
-}catch(e){}
 // ===== SELECTOR: actos, palomitas y MODO IA al final =====
 var ACTOS = [
   {nombre:'⚔️ ACTO I: EL DESPERTAR', niveles:['intro','distinct','where','combo','paren','in','between','like']},
@@ -4971,7 +4929,18 @@ try{
     if(selActos.selectedIndex === -1) selActos.value = 'intro';
   }
 }catch(e){}
+// ===== TUTORIAL + ? =====
 
+// Abre modal qué es SQL
+function abrirQueEsSQL(){
+  var m = document.getElementById('modalQueEsSQL');
+  if(m) m.style.display = 'flex';
+}
+// Cierra modal qué es SQL
+function cerrarQueEsSQL(){
+  var m = document.getElementById('modalQueEsSQL');
+  if(m) m.style.display = 'none';
+}
 // --- TUTORIAL 5 PASOS ---
 // Muestra tutorial usando cascarón HTML
 function mostrarTutorial(forzado){
