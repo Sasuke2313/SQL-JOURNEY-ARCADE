@@ -4808,27 +4808,42 @@ iniciarSQLReal();
 
 // Carga PGlite y crea tablas
 async function iniciarPostgres(){
-  if(pgCargando || pgListo) return;
+  if(pgListo) return true;
+  if(pgCargando) return false;
   pgCargando = true;
   try{
-    var mod = await import('https://cdn.jsdelivr.net/npm/@electric-sql/pglite/dist/index.js');
-    pgReal = new mod.PGlite();
-    await pgReal.exec(generarSQLTablas('postgres').join('\n'));
+    var carga = (async function(){
+      var mod = await import('https://cdn.jsdelivr.net/npm/@electric-sql/pglite/dist/index.js');
+      pgReal = new mod.PGlite();
+      await pgReal.exec(generarSQLTablas('postgres').join('\n'));
+    })();
+    var limite = new Promise(function(_, rechazar){
+      setTimeout(function(){ rechazar(new Error('Postgres tardó más de 20 segundos')); }, 20000);
+    });
+    await Promise.race([carga, limite]);
     pgListo = true;
   }catch(e){
     console.error('PGlite no cargó', e);
     pgReal = null;
+    pgListo = false;
   }
   pgCargando = false;
+  return pgListo;
 }
 // Abre modo libre
 function abrirModoLibre(){
-  if(DIALECTO === 'postgres' && !pgListo) iniciarPostgres();
-  if(DIALECTO === 'sqlite' && !sqlListo) iniciarSQLReal();
   pintarToggleDialecto();
   el('modoLibreBox').style.display = 'flex';
-  if(DIALECTO === 'postgres' && !pgListo)
+  if(DIALECTO === 'sqlite' && !sqlListo) iniciarSQLReal();
+  if(DIALECTO === 'postgres' && !pgListo){
     el('mlOut').textContent = 'Cargando Postgres, en compus modestas puede tardar. Escribe tu query y dale correr, espera solo.';
+    iniciarPostgres().then(function(ok){
+      if(DIALECTO !== 'postgres') return;
+      el('mlOut').textContent = ok
+        ? 'Postgres listo. Corre tu query.'
+        : '🚫 Postgres no cargó. Revisa tu internet o cambia a SQLite.';
+    });
+  }
 }
 // Cierra modo libre
 function cerrarModoLibre(){
