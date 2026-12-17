@@ -4809,7 +4809,7 @@ iniciarSQLReal();
 // Carga PGlite y crea tablas
 async function iniciarPostgres(){
   if(pgListo) return true;
-  if(pgCargando) return false;
+  if(pgCargando) return esperarListo(function(){ return pgListo; }, 25000);
   pgCargando = true;
   try{
     var carga = (async function(){
@@ -4829,6 +4829,38 @@ async function iniciarPostgres(){
   }
   pgCargando = false;
   return pgListo;
+}
+// Espera a que algo esté listo, con límite
+function esperarListo(checar, limiteMs){
+  return new Promise(function(resolver){
+    var inicio = Date.now();
+    var t = setInterval(function(){
+      if(checar()){ clearInterval(t); resolver(true); }
+      else if(Date.now() - inicio > limiteMs){ clearInterval(t); resolver(false); }
+    }, 200);
+  });
+}
+// Pantalla de arranque: carga SQLite y luego Postgres, uno por uno
+async function iniciarArranque(){
+  var btn = el('arranqueBtn');
+  btn.disabled = true;
+  btn.textContent = 'CARGANDO...';
+  el('arranqueReintentar').style.display = 'none';
+  el('arranqueSQLite').textContent = '⏳ Cargando SQLite...';
+  el('arranquePostgres').textContent = '⏳ Esperando turno...';
+  iniciarSQLReal();
+  var okSQL = await esperarListo(function(){ return sqlListo; }, 20000);
+  el('arranqueSQLite').textContent = okSQL ? '✅ SQLite listo' : '🚫 SQLite no cargó';
+  el('arranquePostgres').textContent = '⏳ Cargando Postgres, en compus modestas puede tardar...';
+  var okPG = await iniciarPostgres();
+  el('arranquePostgres').textContent = okPG ? '✅ Postgres listo' : '🚫 Postgres no cargó, puedes jugar en SQLite';
+  if(!okPG) el('arranqueReintentar').style.display = 'inline-block';
+  btn.disabled = false;
+  btn.textContent = '▶ JUGAR';
+}
+function entrarJuego(){
+  el('arranqueBox').style.display = 'none';
+  pintarToggleDialecto();
 }
 // Abre modo libre
 function abrirModoLibre(){
@@ -4868,8 +4900,10 @@ async function ejecutarReal(sql){
 }
 // Ejecuta SQL en Postgres
 async function ejecutarPostgres(sql){
-  if(!pgListo) await iniciarPostgres();
-  if(!pgReal) return 'ERROR: Postgres no pudo cargar';
+  if(!pgListo){
+    var ok = await iniciarPostgres();
+    if(!ok || !pgReal) return 'ERROR: Postgres no pudo cargar, cambia a SQLite';
+  }
   try{
     var res = await pgReal.exec(sql);
     var ultimo = null;
