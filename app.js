@@ -4903,7 +4903,8 @@ function distractoresSQL(correctos){
   var nn = window._nivelPregunta;
   var arr = (typeof PASOS_POR_NIVEL !== 'undefined' && PASOS_POR_NIVEL[nn]) || [];
   var pool = [];
-  arr.forEach(function(p){
+  // Solo practica: los primeros 10 son teoria y metian palabras como "decimales"
+  arr.slice(10).forEach(function(p){
     partirSQL(campoDialecto(p.r)).forEach(function(t){
       if(correctos.indexOf(t) === -1 && pool.indexOf(t) === -1 && t.length > 1) pool.push(t);
     });
@@ -4946,7 +4947,13 @@ function pintarBloques(box, inp, btnEjecutar){
     if(respondido) return intentarSiguiente();
     if(!armados.length) return;
     tiempoInicio = null; // sin WPM inflado
-    checar(armados.join(' '));
+    // Pega ::, parentesis y puntos: norm no quita espacios alrededor de ::
+    checar(armados.join(' ')
+      .replace(/\s*::\s*/g, '::')
+      .replace(/\(\s+/g, '(')
+      .replace(/\s+\)/g, ')')
+      .replace(/\s+\./g, '.')
+      .replace(/\.\s+/g, '.'));
   };
   function bloque(txt, enZona, idx){
     var b = document.createElement('button');
