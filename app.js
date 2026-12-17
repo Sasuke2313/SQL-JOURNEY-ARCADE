@@ -4572,26 +4572,6 @@ iniciarFirebase();
 var burb = el('burbujaRacha');
 if(burb) burb.style.pointerEvents = "none";
 
-
-// Arreglo select y contador misiones
-try{
-  var sel=el('nivel'); if(sel){
-    ORDEN_NIVELES.forEach(function(k){
-      var existe=false; for(var i=0;i<sel.options.length;i++){ if(sel.options[i].value===k) existe=true; }
-      if(!existe){ var o=document.createElement('option'); o.value=k; o.text=NOMBRES[k]||k; sel.appendChild(o); }
-    });
-    for(var i=0;i<sel.options.length;i++){ var o=sel.options[i]; o.text=(nivelesHechos.includes(o.value)?'✅ ':'')+(NOMBRES[o.value]||o.text); }
-  }
-  // Arreglo select de niveles
-try{
-  var sel=el('nivel'); if(sel){
-    ORDEN_NIVELES.forEach(function(k){
-      var existe=false; for(var i=0;i<sel.options.length;i++){ if(sel.options[i].value===k) existe=true; }
-      if(!existe){ var o=document.createElement('option'); o.value=k; o.text=NOMBRES[k]||k; sel.appendChild(o); }
-    });
-    for(var i=0;i<sel.options.length;i++){ var o=sel.options[i]; o.text=(nivelesHechos.includes(o.value)?'✅ ':'')+(NOMBRES[o.value]||o.text); }
-  }
-}catch(e){}
 // 5. Convierte SQL a Python
 function pythonDe(sql){
   if(!sql) return '';
