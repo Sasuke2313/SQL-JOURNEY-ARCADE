@@ -74,19 +74,17 @@
   <br><small>Si la pasas te quedas con la mitad de tu racha. Si la fallas, a 0. Solo 1 vez por racha.</small>
 </div>
 
-<!-- ESQUEMA CORREGIDO: el real de los bancos -->
+<!-- ESQUEMA CORREGIDO: warriors y assassins ya traen guild -->
 <div class="esquema" id="esquemaBox">📂 <b>TU BASE DE DATOS</b><br>
 <span>players</span> (id, nickname, level, guild, guild_id, referido_id, created_at)<br>
-<span>warriors</span> (id, nickname, level, power, guild_id)<br>
-<span>assassins</span> (id, nickname, level, mentor_id, guild_id)<br>
+<span>warriors</span> (id, nickname, level, power, guild, guild_id)<br>
+<span>assassins</span> (id, nickname, level, mentor_id, guild, guild_id)<br>
 <span>guilds</span> (id, name)<br>
 <span>matches</span> (id, player_id, score, fecha)<br>
 <span>champions</span> (id, nickname, level)<br>
 <span>gods</span> (id, nickname, level)</div>
 
-<!-- CARD CORREGIDA: PYTHON ARRIBA, BARRITA 8/50 ARRIBA DEL MODO LIBRE, MODO LIBRE ABAJO - SOLO 1 BOTON -->
 <div class="card"><span class="tag" id="tema">NIVEL 1</span>
-<!-- VER TABLAS: cascaron fijo, el JS solo llena tablasDetalle -->
 <div id="tablasBox" style="background:#000;border:1px solid #00e5ff;color:#fff;font-family:monospace;font-size:12px;line-height:1.5;padding:8px;margin:8px 0;text-align:left;display:none">
   <button id="btnTablas" style="background:#00e5ff;border:0;padding:4px 8px;font-family:monospace">📋 VER TABLAS</button>
   <div id="tablasDetalle" style="display:none;margin-top:6px;overflow-x:auto;white-space:nowrap"></div>
@@ -96,7 +94,6 @@
 <div id="ayudaBox" class="ayudaBox"><div class="formula nocopy" id="ayuda"></div></div>
 <div id="pythonBox" style="display:none"></div>
 <div id="opciones"></div><div id="msg"></div>
-<!-- TABLA DE RESULTADOS: aqui pinta mostrarResultado -->
 <div class="resultadoBox" id="resultadoBox"></div>
 <div class="banco" id="contador">Ejercicio 1 / 50</div>
 <div class="bar"><div id="barra"></div></div>
@@ -107,7 +104,6 @@
 <button class="btnDiaria" id="btnDiaria" onclick="iniciarDiaria()">📅 MISIÓN DIARIA</button>
 <button class="btnReset" onclick="resetear()">🔄 RESETEAR MAZO</button></div>
 
-<!-- SELECTOR CORREGIDO: 35 niveles reales, igual que los bancos -->
 <select id="nivel" onchange="cambiarNivel()">
 <option value="intro">Nivel 1: Introducción (50)</option>
 <option value="distinct">Nivel 2: DISTINCT (50)</option>
@@ -146,8 +142,8 @@
 <option value="proyecto">Nivel 35: PROYECTO FINAL (50)</option>
 <option value="maestro">🤖 MODO IA</option></select>
 
-<!-- GUIA RAPIDA CORREGIDA: BLOQUES, MODO IA Y DIARIA IA ADENTRO -->
-<div class="seo nocopy"><b>>> GUÍA RÁPIDA:</b><br><b>🧩 BLOQUES:</b> En celular no tienes que tipear: pícale a BLOQUES y arma la query tocando piezas. Jala en niveles, examen, diaria y misiones RECLUTA. Pero prestigio, gremio, legend y modo libre son a puro tipeo. Ahí se gana el título.<br><br><b>🤖 MODO IA:</b> Se desbloquea con 27 niveles hechos. Retos al azar solo de tus niveles guardados, pura práctica, con pista, bloques o tipeo. 100 retos IA = 1 prestigio.<br><br><b>EXAMEN:</b> Cada 3 niveles, 10 preguntas, 7/10 para pasar. <b>EXAMEN DE PRESTIGIO:</b> Cada 5 niveles, proyecto de 15 pasos solo con los 5 niveles que hiciste, 11/15. En PRESTIGIO se muestra tu base de datos. Son cuentas separadas: si debes los dos, primero el de prestigio y luego el normal.<br><br><b>MISIONES:</b> 5 RECLUTA (Nivel 10) + 5 GREMIO (Nivel 15) + 3 JEFE FINAL (Nivel 18) + 1 LEGEND (Nivel 19) + 1 DBA (Nivel 27) + 1 ROOT (Nivel 29) = 16 MISIONES. Casos de vida real con skin de juego. Te preparan para entrevistas.<br><br><b>MISIÓN DIARIA:</b> Elige clásica o IA, una sola cuenta. Clásica: mini proyecto de 7 pasos sin pista. IA: 7 retos de tus niveles, con pista. 5/7 para pasar, +50 XP. Solo usa tus niveles guardados. 1 gratis al día. ¿Quieres otra el mismo día? Max 2 re-rolls, 100 XP cada uno, con preguntas nuevas. Los re-rolls SÍ dan +50 XP si pasas, pero NO cuentan en el contador de diarias.<br><br><b>ORDEN:</b> SELECT - FROM - JOIN - WHERE - GROUP BY - HAVING - ORDER BY - LIMIT<br><br><b>🏆 PRESTIGIOS - 13 LOGROS, 1 POR CADA UNO:</b> Pasa el examen de prestigio de los niveles 5, 10, 15, 20, 25, 30 y 35 (7) + examen normal perfecto 10/10 (1) + racha de 30 (1) + 7 misiones diarias (1) + 10 misiones (1) + las 6 misiones finales J1 J2 J3 L1 L2 L3 (1) + 100 retos en MODO IA (1) = 13.<br>1=HELLO WORLD | 2=PRIMER COMMIT | 3=SELECT SUPREMO | 4=WHERE LEGENDARIO | 5=INDEX INDESTRUCTIBLE | 6=PRIMARY KEY | 7=FOREIGN KEY MASTER | 8=INNER JOIN ELITE | 9=DBA | 10=ROOT ACCESS ETERNO | 11=KERNEL OVERLORD | 12=ORACULO DE LA BASE | 13=DIOS DEL SQL<br><br><b>🎨 TEMAS:</b> 12 temas, 200 XP a 1200 XP. Se compran una vez y quedan tuyos para siempre.</div>
+<!-- GUIA RAPIDA CORREGIDA: unlock nuevos y misiones IA -->
+<div class="seo nocopy"><b>>> GUÍA RÁPIDA:</b><br><b>🧩 BLOQUES:</b> En celular no tienes que tipear: pícale a BLOQUES y arma la query tocando piezas. Jala en niveles, examen, diaria y misiones RECLUTA. Pero prestigio, gremio, legend y modo libre son a puro tipeo. Ahí se gana el título.<br><br><b>🤖 MODO IA:</b> Se desbloquea con 27 niveles hechos. Retos al azar solo de tus niveles guardados, pura práctica, con pista, bloques o tipeo. 100 retos IA = 1 prestigio.<br><br><b>EXAMEN:</b> Cada 3 niveles, 10 preguntas, 7/10 para pasar. <b>EXAMEN DE PRESTIGIO:</b> Cada 5 niveles, proyecto de 15 pasos solo con los 5 niveles que hiciste, 11/15. En PRESTIGIO se muestra tu base de datos. Son cuentas separadas: si debes los dos, primero el de prestigio y luego el normal.<br><br><b>MISIONES:</b> 5 RECLUTA (Nivel 16) + 5 GREMIO (Nivel 22) + 3 JEFE FINAL (Nivel 22) + 1 LEGEND (Nivel 22) + 1 DBA (Nivel 27) + 1 ROOT (Nivel 29) = 16 MISIONES, y otras 16 en IA con progreso aparte, sin pista ni bloques. Casos de vida real con skin de juego. Te preparan para entrevistas.<br><br><b>MISIÓN DIARIA:</b> Elige clásica o IA, una sola cuenta. Clásica: mini proyecto de 7 pasos sin pista. IA: 7 retos de tus niveles, con pista. 5/7 para pasar, +50 XP. Solo usa tus niveles guardados. 1 gratis al día. ¿Quieres otra el mismo día? Max 2 re-rolls, 100 XP cada uno, con preguntas nuevas. Los re-rolls SÍ dan +50 XP si pasas, pero NO cuentan en el contador de diarias.<br><br><b>ORDEN:</b> SELECT - FROM - JOIN - WHERE - GROUP BY - HAVING - ORDER BY - LIMIT<br><br><b>🏆 PRESTIGIOS - 13 LOGROS, 1 POR CADA UNO:</b> Pasa el examen de prestigio de los niveles 5, 10, 15, 20, 25, 30 y 35 (7) + examen normal perfecto 10/10 (1) + racha de 30 (1) + 7 misiones diarias (1) + 10 misiones (1) + las 6 misiones finales J1 J2 J3 L1 L2 L3 (1) + 100 retos en MODO IA (1) = 13.<br>1=HELLO WORLD | 2=PRIMER COMMIT | 3=SELECT SUPREMO | 4=WHERE LEGENDARIO | 5=INDEX INDESTRUCTIBLE | 6=PRIMARY KEY | 7=FOREIGN KEY MASTER | 8=INNER JOIN ELITE | 9=DBA | 10=ROOT ACCESS ETERNO | 11=KERNEL OVERLORD | 12=ORACULO DE LA BASE | 13=DIOS DEL SQL<br><br><b>🎨 TEMAS:</b> 12 temas, 200 XP a 1200 XP. Se compran una vez y quedan tuyos para siempre.</div>
 <div class="footer"><b>Hecho por Christian Lagunes</b><br>© 2026 Christian Lagunes - SQL Journey Arcade<br><small>Licencia CC BY-NC-ND 4.0 - Prohibido copiar, vender o modificar sin permiso.</small></div>
 
 <div id="statsModal" class="modalStats" onclick="if(event.target===this) cerrarStats()">
@@ -178,7 +174,6 @@
 
 <a href="https://ko-fi.com/sasukeloco2313" target="_blank" rel="noopener" style="position:fixed;bottom:16px;left:16px;background:#FF5E5B;color:#fff;padding:10px 14px;border-radius:999px;text-decoration:none;font-weight:bold;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,.25);z-index:9999">🧪 Invitame una Pocion de XP</a>
 
-<!-- MODAL QUE ES SQL - CORREGIDO, MAS COMPACTO Y CON SCROLL -->
 <div id="modalQueEsSQL" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:10000;align-items:flex-start;justify-content:center;overflow-y:auto;padding:12px" onclick="if(event.target===this) cerrarQueEsSQL()">
   <div style="background:#000;border:3px solid #00e5ff;box-shadow:6px 6px 0 #ff00ff;max-width:560px;width:100%;max-height:88vh;overflow-y:auto;padding:14px;color:#fff;font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.5">
     <b style="font-family:'Press Start 2P',monospace;font-size:10px;color:#00e5ff">> ¿QUÉ ES SQL EN LA VIDA REAL?_</b><br><br>
@@ -206,7 +201,6 @@
   </div>
 </div>
 
-<!-- TUTORIAL - CASCARON FIJO, EL JS SOLO PINTA EL TEXTO -->
 <div id="tutorialBox" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:20000;align-items:center;justify-content:center;padding:16px">
   <div style="background:#000;border:3px solid #00e5ff;box-shadow:6px 6px 0 #ff00ff;padding:18px;max-width:420px;width:100%;color:#fff;font-family:monospace;font-size:14px;line-height:1.6;text-align:center">
     <div id="tutorialTexto"></div>
@@ -217,7 +211,6 @@
   </div>
 </div>
 
-<!-- MODO LIBRE - CASCARON FIJO, EL JS SOLO PINTA RESULTADO -->
 <div id="modoLibreBox" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:10000;align-items:center;justify-content:center;padding:12px">
   <div style="background:#111;border:2px solid #00ff9d;padding:16px;width:100%;max-width:520px;border-radius:12px;color:#fff;text-align:left">
     <b>🧪 MODO LIBRE - Motor real <span id="mlMotor">sql.js (SQLite)</span></b><br>
@@ -245,7 +238,6 @@ if ('serviceWorker' in navigator) {
 }
 window.addEventListener('online', function(){ alert('✅ Ya tienes internet, tu progreso se va a sincronizar'); });
 window.addEventListener('offline', function(){ alert('📴 Sin internet, pero puedes seguir jugando, se guarda en tu teléfono'); });
-// Si app.js no carga en 5 seg, avisa en vez de quedarse en CARGANDO
 setTimeout(function(){
   var p = document.getElementById('pregunta');
   if(p && p.textContent.indexOf('CARGANDO') !== -1){
@@ -253,6 +245,6 @@ setTimeout(function(){
   }
 }, 5000);
 </script>
-<script defer src="app.js?v=16" onerror="document.getElementById('pregunta').textContent='⚠️ ERROR: No se encontró app.js - Revisa que el archivo exista y se llame app.js'"></script>
+<script defer src="app.js?v=17" onerror="document.getElementById('pregunta').textContent='⚠️ ERROR: No se encontró app.js - Revisa que el archivo exista y se llame app.js'"></script>
 </body>
 </html>
