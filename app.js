@@ -4024,18 +4024,31 @@ function gen(nn, id){
       opts = oPropias.slice(0, 4);
       // La correcta siempre entra
       if(opts.indexOf(r) === -1) opts[3] = r;
-    } else {
+       } else {
       opts = [r];
-      var usados = [idx];
-      while(opts.length < 4 && usados.length < arr.length){
-        var j = Math.floor(Math.random() * arr.length);
-        var otra = campoDialecto(arr[j].r);
-        if(usados.indexOf(j) === -1 && opts.indexOf(otra) === -1){
-          opts.push(otra);
-          usados.push(j);
+      // Opciones falsas SOLO de teoria (primeras 10) y del mismo tipo:
+      // si la correcta no es consulta, ninguna falsa puede ser consulta.
+      var esConsulta = function(t){ return /^\s*SELECT\b/i.test(String(t)); };
+      var pool = [];
+      for(var k = 0; k < 10 && k < arr.length; k++){
+        if(k === idx) continue;
+        var cand = campoDialecto(arr[k].r);
+        if(cand && opts.indexOf(cand) === -1 && esConsulta(cand) === esConsulta(r)){
+          pool.push(cand);
         }
-        if(usados.length > 40) break;
       }
+      // Si no alcanzan del mismo tipo, completa con teoria en general
+      if(pool.length < 3){
+        for(var k2 = 0; k2 < 10 && k2 < arr.length; k2++){
+          if(k2 === idx) continue;
+          var cand2 = campoDialecto(arr[k2].r);
+          if(cand2 && opts.indexOf(cand2) === -1 && pool.indexOf(cand2) === -1){
+            pool.push(cand2);
+          }
+        }
+      }
+      pool.sort(function(){ return Math.random() - 0.5; });
+      opts = opts.concat(pool.slice(0, 3));
     }
     opts.sort(function(){ return Math.random() - 0.5; });
     return { q: q, h: h, resp: r, modo: 'mc', opts: opts };
