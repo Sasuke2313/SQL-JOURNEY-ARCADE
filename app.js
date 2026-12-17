@@ -4887,7 +4887,8 @@ function mostrarTutorial(forzado){
 window.addEventListener('load', function(){ setTimeout(function(){ mostrarTutorial(false); }, 600); });
 document.addEventListener('keydown', function(e){ if(e.key === 'Escape') cerrarQueEsSQL(); });
 
-// ===== MODO BLOQUES v2: solo niveles, sin tocar tablas ni checar =====
+// ===== MODO BLOQUES: niveles, examen, diaria, misiones RECLUTA =====
+// Prestigio, gremio, legend y modo libre: a tipear.
 var modoBloques = localStorage.getItem('modoBloques_sqljourney') === '1';
 
 function partirSQL(s){
@@ -4899,29 +4900,32 @@ function partirSQL(s){
   });
   return out;
 }
-function distractoresSQL(correctos){
-  var nn = window._nivelPregunta;
-  var arr = (typeof PASOS_POR_NIVEL !== 'undefined' && PASOS_POR_NIVEL[nn]) || [];
+function distractoresSQL(correctos, cuantos, deTodos){
   var pool = [];
-  // Solo practica: los primeros 10 son teoria y metian palabras como "decimales"
-  arr.slice(10).forEach(function(p){
-    partirSQL(campoDialecto(p.r)).forEach(function(t){
-      if(correctos.indexOf(t) === -1 && pool.indexOf(t) === -1 && t.length > 1) pool.push(t);
+  var niveles = deTodos
+    ? (typeof getHechos === 'function' ? getHechos() : Object.keys(PASOS_POR_NIVEL))
+    : [window._nivelPregunta];
+  niveles.forEach(function(nn){
+    var arr = (typeof PASOS_POR_NIVEL !== 'undefined' && PASOS_POR_NIVEL[nn]) || [];
+    arr.slice(10).forEach(function(p){
+      partirSQL(campoDialecto(p.r)).forEach(function(t){
+        if(correctos.indexOf(t) === -1 && pool.indexOf(t) === -1 && t.length > 1) pool.push(t);
+      });
     });
   });
   pool.sort(function(){ return Math.random() - 0.5; });
-  return pool.slice(0, 3);
+  return pool.slice(0, cuantos);
 }
-function pintarBloques(box, inp, btnEjecutar){
+function pintarBloques(box, inp, btnEjecutar, checarActual, cuantos, deTodos){
   var viejos = box.querySelectorAll('.bloquesBox');
   viejos.forEach(function(b){ b.remove(); });
   var toggle = document.createElement('button');
   toggle.className = 'btn bloquesBox';
-  toggle.textContent = modoBloques ? '⌨️ ESCRIBIR v2' : '🧩 BLOQUES v2 (sin escribir)';
+  toggle.textContent = modoBloques ? '⌨️ ESCRIBIR' : '🧩 BLOQUES (sin escribir)';
   toggle.onclick = function(){
     modoBloques = !modoBloques;
     localStorage.setItem('modoBloques_sqljourney', modoBloques ? '1' : '0');
-    renderOpciones(false);
+    renderOpciones(examenActivo);
   };
   box.appendChild(toggle);
   if(!modoBloques) return;
@@ -4929,7 +4933,7 @@ function pintarBloques(box, inp, btnEjecutar){
   if(btnEjecutar) btnEjecutar.style.display = 'none';
 
   var correctos = partirSQL(respReal);
-  var banco = correctos.concat(distractoresSQL(correctos));
+  var banco = correctos.concat(distractoresSQL(correctos, cuantos, deTodos));
   banco.sort(function(){ return Math.random() - 0.5; });
   var armados = [];
 
@@ -4946,12 +4950,10 @@ function pintarBloques(box, inp, btnEjecutar){
   btn.onclick = function(){
     if(respondido) return intentarSiguiente();
     if(!armados.length) return;
-    tiempoInicio = null; // sin WPM inflado
+    tiempoInicio = null;
     var armado = armados.join(' ');
-    // Si es la respuesta exacta salvo espacios, manda la guardada:
-    // norm no perdona espacios alrededor de :: y similares
     var sinEspacios = function(s){ return String(s).replace(/\s+/g, '').toLowerCase(); };
-    checar(sinEspacios(armado) === sinEspacios(respReal) ? respReal : armado);
+    checarActual(sinEspacios(armado) === sinEspacios(respReal) ? respReal : armado);
   };
   function bloque(txt, enZona, idx){
     var b = document.createElement('button');
@@ -4969,7 +4971,6 @@ function pintarBloques(box, inp, btnEjecutar){
     zona.innerHTML = '';
     if(!armados.length) zona.innerHTML = '<span style="color:#888">Toca los bloques en orden...</span>';
     armados.forEach(function(t, i){ zona.appendChild(bloque(t, true, i)); });
-    // reactivar en banco los que ya no estan armados
     var usados = armados.slice();
     Array.prototype.forEach.call(bancoBox.children, function(b){
       var i = usados.indexOf(b.textContent);
@@ -4987,15 +4988,24 @@ if(typeof renderOpciones === 'function' && !renderOpciones._bloques){
   var _renderOpcionesOrig = renderOpciones;
   renderOpciones = function(esExamen){
     _renderOpcionesOrig(esExamen);
-    // Solo los 35 niveles: nada de examen, diaria ni mision
-    if(esExamen || examenActivo || diariaActiva || misionActiva) return;
-    if(modo !== 'type') return; // teoria sigue opcion multiple
+    if(modo !== 'type') return;
+    var checarActual, cuantos = 3, deTodos = false;
+    if(examenActivo){
+      if(examenEsPrestigio) return; // prestigio a tipear
+      checarActual = checarExamen; cuantos = 5; deTodos = true;
+    } else if(diariaActiva){
+      checarActual = checarDiaria; deTodos = true;
+    } else if(misionActiva){
+      if(!misionActual || misionActual.tier !== 'RECLUTA') return; // gremio/legend a tipear
+      checarActual = checarMision; deTodos = true;
+    } else {
+      checarActual = checar;
+    }
     var box = el('opciones'), inp = el('inpResp');
     if(!box || !inp) return;
     var btnEjecutar = box.querySelectorAll('button')[0];
-    pintarBloques(box, inp, btnEjecutar);
+    pintarBloques(box, inp, btnEjecutar, checarActual, cuantos, deTodos);
   };
   renderOpciones._bloques = true;
-  // Repinta el ejercicio que ya esta en pantalla, sin sacar otro de la baraja
   if(modo === 'type' && !examenActivo && !diariaActiva && !misionActiva) renderOpciones(false);
 }
