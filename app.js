@@ -4887,7 +4887,7 @@ function mostrarTutorial(forzado){
 window.addEventListener('load', function(){ setTimeout(function(){ mostrarTutorial(false); }, 600); });
 document.addEventListener('keydown', function(e){ if(e.key === 'Escape') cerrarQueEsSQL(); });
 
-// ===== MODO BLOQUES: solo niveles, sin tocar tablas ni checar =====
+// ===== MODO BLOQUES v2: solo niveles, sin tocar tablas ni checar =====
 var modoBloques = localStorage.getItem('modoBloques_sqljourney') === '1';
 
 function partirSQL(s){
@@ -4917,7 +4917,7 @@ function pintarBloques(box, inp, btnEjecutar){
   viejos.forEach(function(b){ b.remove(); });
   var toggle = document.createElement('button');
   toggle.className = 'btn bloquesBox';
-  toggle.textContent = modoBloques ? '⌨️ ESCRIBIR' : '🧩 BLOQUES (sin escribir)';
+  toggle.textContent = modoBloques ? '⌨️ ESCRIBIR v2' : '🧩 BLOQUES v2 (sin escribir)';
   toggle.onclick = function(){
     modoBloques = !modoBloques;
     localStorage.setItem('modoBloques_sqljourney', modoBloques ? '1' : '0');
@@ -4947,13 +4947,11 @@ function pintarBloques(box, inp, btnEjecutar){
     if(respondido) return intentarSiguiente();
     if(!armados.length) return;
     tiempoInicio = null; // sin WPM inflado
-    // Pega ::, parentesis y puntos: norm no quita espacios alrededor de ::
-    checar(armados.join(' ')
-      .replace(/\s*::\s*/g, '::')
-      .replace(/\(\s+/g, '(')
-      .replace(/\s+\)/g, ')')
-      .replace(/\s+\./g, '.')
-      .replace(/\.\s+/g, '.'));
+    var armado = armados.join(' ');
+    // Si es la respuesta exacta salvo espacios, manda la guardada:
+    // norm no perdona espacios alrededor de :: y similares
+    var sinEspacios = function(s){ return String(s).replace(/\s+/g, '').toLowerCase(); };
+    checar(sinEspacios(armado) === sinEspacios(respReal) ? respReal : armado);
   };
   function bloque(txt, enZona, idx){
     var b = document.createElement('button');
@@ -5001,4 +4999,3 @@ if(typeof renderOpciones === 'function' && !renderOpciones._bloques){
   // Repinta el ejercicio que ya esta en pantalla, sin sacar otro de la baraja
   if(modo === 'type' && !examenActivo && !diariaActiva && !misionActiva) renderOpciones(false);
 }
-   
