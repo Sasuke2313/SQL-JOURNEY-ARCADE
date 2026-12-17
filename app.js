@@ -181,6 +181,13 @@ function el(i){ return document.getElementById(i); }
 function lsGet(k,d){ try{ var v = localStorage.getItem(k); return v === null ? d : v; }catch(e){ return d; } }
 // Guarda en localStorage seguro
 function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+// Pinta la racha en la burbuja
+function actualizarBurbujaRacha(){
+  var b = el('burbujaRacha');
+  if(!b) return;
+  var r = (typeof racha !== 'undefined') ? racha : 0;
+  b.textContent = '🔥 ' + r;
+}
 var xp = +lsGet('xp_sqljourney','0') || 0, racha = +lsGet('racha_sqljourney','0') || 0;
 var nivelesCompletados = +lsGet('nivelesCompletados_sqljourney','0') || 0, examenesPasados = +lsGet('examenesPasados_sqljourney','0') || 0;
 // Limpia niveles por dialecto
