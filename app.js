@@ -4886,3 +4886,112 @@ function mostrarTutorial(forzado){
 }
 window.addEventListener('load', function(){ setTimeout(function(){ mostrarTutorial(false); }, 600); });
 document.addEventListener('keydown', function(e){ if(e.key === 'Escape') cerrarQueEsSQL(); });
+
+// ===== MODO BLOQUES: solo niveles, sin tocar tablas ni checar =====
+var modoBloques = localStorage.getItem('modoBloques_sqljourney') === '1';
+
+function partirSQL(s){
+  var toks = String(s).match(/'[^']*'|\w+\([^)]*\)|\w+\.\w+|>=|<=|<>|!=|\|\||::|[(),;]|[^\s(),;]+/g) || [];
+  var out = [];
+  toks.forEach(function(t){
+    if(t === ',' && out.length) out[out.length-1] += ',';
+    else out.push(t);
+  });
+  return out;
+}
+function distractoresSQL(correctos){
+  var nn = window._nivelPregunta;
+  var arr = (typeof PASOS_POR_NIVEL !== 'undefined' && PASOS_POR_NIVEL[nn]) || [];
+  var pool = [];
+  arr.forEach(function(p){
+    partirSQL(campoDialecto(p.r)).forEach(function(t){
+      if(correctos.indexOf(t) === -1 && pool.indexOf(t) === -1 && t.length > 1) pool.push(t);
+    });
+  });
+  pool.sort(function(){ return Math.random() - 0.5; });
+  return pool.slice(0, 3);
+}
+function pintarBloques(box, inp, btnEjecutar){
+  var viejos = box.querySelectorAll('.bloquesBox');
+  viejos.forEach(function(b){ b.remove(); });
+  var toggle = document.createElement('button');
+  toggle.className = 'btn bloquesBox';
+  toggle.textContent = modoBloques ? '⌨️ ESCRIBIR' : '🧩 BLOQUES (sin escribir)';
+  toggle.onclick = function(){
+    modoBloques = !modoBloques;
+    localStorage.setItem('modoBloques_sqljourney', modoBloques ? '1' : '0');
+    renderOpciones(false);
+  };
+  box.appendChild(toggle);
+  if(!modoBloques) return;
+  inp.style.display = 'none';
+  if(btnEjecutar) btnEjecutar.style.display = 'none';
+
+  var correctos = partirSQL(respReal);
+  var banco = correctos.concat(distractoresSQL(correctos));
+  banco.sort(function(){ return Math.random() - 0.5; });
+  var armados = [];
+
+  var zona = document.createElement('div');
+  zona.className = 'bloquesBox';
+  zona.style.cssText = 'min-height:52px;border:2px dashed #00e5ff;border-radius:10px;padding:8px;margin:8px 0;display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start';
+  var bancoBox = document.createElement('div');
+  bancoBox.className = 'bloquesBox';
+  bancoBox.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:8px 0';
+  var btn = document.createElement('button');
+  btn.className = 'btn bloquesBox';
+  btn.style.background = '#00e5ff'; btn.style.color = '#000';
+  btn.textContent = '▶ EJECUTAR QUERY';
+  btn.onclick = function(){
+    if(respondido) return intentarSiguiente();
+    if(!armados.length) return;
+    tiempoInicio = null; // sin WPM inflado
+    checar(armados.join(' '));
+  };
+  function bloque(txt, enZona, idx){
+    var b = document.createElement('button');
+    b.textContent = txt;
+    b.style.cssText = 'background:' + (enZona ? '#005f73' : '#111') + ';color:#fff;border:1px solid #00e5ff;border-radius:8px;padding:8px 12px;font-family:monospace;font-size:15px;cursor:pointer';
+    b.onclick = function(){
+      if(respondido) return;
+      if(enZona){ armados.splice(idx, 1); }
+      else { armados.push(txt); b.disabled = true; b.style.opacity = '.25'; }
+      repintarZona();
+    };
+    return b;
+  }
+  function repintarZona(){
+    zona.innerHTML = '';
+    if(!armados.length) zona.innerHTML = '<span style="color:#888">Toca los bloques en orden...</span>';
+    armados.forEach(function(t, i){ zona.appendChild(bloque(t, true, i)); });
+    // reactivar en banco los que ya no estan armados
+    var usados = armados.slice();
+    Array.prototype.forEach.call(bancoBox.children, function(b){
+      var i = usados.indexOf(b.textContent);
+      if(i !== -1){ usados.splice(i, 1); b.disabled = true; b.style.opacity = '.25'; }
+      else { b.disabled = false; b.style.opacity = '1'; }
+    });
+  }
+  banco.forEach(function(t){ bancoBox.appendChild(bloque(t, false)); });
+  box.appendChild(zona);
+  box.appendChild(bancoBox);
+  box.appendChild(btn);
+  repintarZona();
+}
+if(typeof renderOpciones === 'function' && !renderOpciones._bloques){
+  var _renderOpcionesOrig = renderOpciones;
+  renderOpciones = function(esExamen){
+    _renderOpcionesOrig(esExamen);
+    // Solo los 35 niveles: nada de examen, diaria ni mision
+    if(esExamen || examenActivo || diariaActiva || misionActiva) return;
+    if(modo !== 'type') return; // teoria sigue opcion multiple
+    var box = el('opciones'), inp = el('inpResp');
+    if(!box || !inp) return;
+    var btnEjecutar = box.querySelectorAll('button')[0];
+    pintarBloques(box, inp, btnEjecutar);
+  };
+  renderOpciones._bloques = true;
+  // Repinta el ejercicio que ya esta en pantalla, sin sacar otro de la baraja
+  if(modo === 'type' && !examenActivo && !diariaActiva && !misionActiva) renderOpciones(false);
+}
+   
