@@ -22,6 +22,11 @@ jobs:
       - name: Instalar Tauri CLI
         run: cargo install tauri-cli --version "^2.0.0" --locked
 
+      - name: Copiar la web a dist
+        run: |
+          mkdir -p dist
+          cp index.html app.js style.css sw.js manifest.json icon.png dist/
+
       - name: Compilar el .deb
         run: cargo tauri build --bundles deb
 
