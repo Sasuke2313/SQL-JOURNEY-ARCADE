@@ -208,7 +208,7 @@ lsSet('levelsDone_sqljourney', JSON.stringify(nivelesHechosPorDialecto.sqlite));
 lsSet('nivelesCompletados_sqljourney', nivelesCompletados);
 var misionesHechas = []; try{ misionesHechas = JSON.parse(lsGet('misionesDone_sqljourney','[]')) || [] }catch(e){ misionesHechas = [] }
 var PRESTIGIOS = ['SIN PRESTIGIO','1 - HELLO WORLD','2 - PRIMER COMMIT','3 - SELECT SUPREMO','4 - WHERE LEGENDARIO','5 - INDEX INDESTRUCTIBLE','6 - PRIMARY KEY','7 - FOREIGN KEY MASTER','8 - INNER JOIN ELITE','9 - DBA','10 - ROOT ACCESS ETERNO','11 - KERNEL OVERLORD','12 - ORACULO DE LA BASE','13 - DIOS DEL SQL'];
-var NOMBRES = {intro:'Nivel 1: Introduccion (50)',distinct:'Nivel 2: DISTINCT (50)',where:'Nivel 3: WHERE (50)',combo:'Nivel 4: AND OR NOT (50)',paren:'Nivel 5: Parentesis (50)',in:'Nivel 6: IN / NOT IN (50)',between:'Nivel 7: BETWEEN / NOT BETWEEN (50)',like:'Nivel 8: LIKE / NOT LIKE (50)',alias:'Nivel 9: AS - Alias (50)',math:'Nivel 10: Operadores (50)',round:'Nivel 11: ROUND (50)',fechas:'Nivel 12: Fechas (50)',orderby:'Nivel 13: ORDER BY + LIMIT (50)',agregados:'Nivel 14: COUNT SUM AVG (50)',groupby:'Nivel 15: GROUP BY (50)',having:'Nivel 16: HAVING (50)',texto:'Nivel 17: Texto (50)',case:'Nivel 18: CASE (50)',cast:'Nivel 19: NULL y CAST (50)',joins:'Nivel 20: JOINs (50)',autojoin:'Nivel 21: AUTOJOIN (50)',union:'Nivel 22: UNION (50)',subquery:'Nivel 23: Subqueries + EXISTS (50)',cte:'Nivel 24: WITH CTE (50)',window:'Nivel 25: Window ROW_NUMBER (50)',insert:'Nivel 26: INSERT (50)',update:'Nivel 27: UPDATE (50)',delete:'Nivel 28: DELETE (50)',sucios:'Nivel 29: Datos Sucios (50)',crear:'Nivel 30: CREATE TABLE (50)',index:'Nivel 31: INDEX + EXPLAIN (50)',transacciones:'Nivel 32: Transacciones (50)',recursivo:'Nivel 33: CTE Recursivo (50)',dialecto:'Nivel 34: Dialectos (50)',proyecto:'Nivel 35: PROYECTO FINAL (50)',maestro:'👑 Maestro: 1750 - TODOS'};
+var NOMBRES = {intro:'Nivel 1: Introduccion (50)',distinct:'Nivel 2: DISTINCT (50)',where:'Nivel 3: WHERE (50)',combo:'Nivel 4: AND OR NOT (50)',paren:'Nivel 5: Parentesis (50)',in:'Nivel 6: IN / NOT IN (50)',between:'Nivel 7: BETWEEN / NOT BETWEEN (50)',like:'Nivel 8: LIKE / NOT LIKE (50)',alias:'Nivel 9: AS - Alias (50)',math:'Nivel 10: Operadores (50)',round:'Nivel 11: ROUND (50)',fechas:'Nivel 12: Fechas (50)',orderby:'Nivel 13: ORDER BY + LIMIT (50)',agregados:'Nivel 14: COUNT SUM AVG (50)',groupby:'Nivel 15: GROUP BY (50)',having:'Nivel 16: HAVING (50)',texto:'Nivel 17: Texto (50)',case:'Nivel 18: CASE (50)',cast:'Nivel 19: NULL y CAST (50)',joins:'Nivel 20: JOINs (50)',autojoin:'Nivel 21: AUTOJOIN (50)',union:'Nivel 22: UNION (50)',subquery:'Nivel 23: Subqueries + EXISTS (50)',cte:'Nivel 24: WITH CTE (50)',window:'Nivel 25: Window ROW_NUMBER (50)',insert:'Nivel 26: INSERT (50)',update:'Nivel 27: UPDATE (50)',delete:'Nivel 28: DELETE (50)',sucios:'Nivel 29: Datos Sucios (50)',crear:'Nivel 30: CREATE TABLE (50)',index:'Nivel 31: INDEX + EXPLAIN (50)',transacciones:'Nivel 32: Transacciones (50)',recursivo:'Nivel 33: CTE Recursivo (50)',dialecto:'Nivel 34: Dialectos (50)',proyecto:'Nivel 35: PROYECTO FINAL (50)',maestro:'👑 Maestro: Modo IA'};
 var NIV_TIT = {intro:'NIVEL 1 - INTRODUCCION',distinct:'NIVEL 2 - DISTINCT',where:'NIVEL 3 - WHERE',combo:'NIVEL 4 - AND OR NOT',paren:'NIVEL 5 - PARENTESIS',in:'NIVEL 6 - IN / NOT IN',between:'NIVEL 7 - BETWEEN / NOT BETWEEN',like:'NIVEL 8 - LIKE / NOT LIKE',alias:'NIVEL 9 - AS ALIAS',math:'NIVEL 10 - OPERADORES',round:'NIVEL 11 - ROUND',fechas:'NIVEL 12 - FECHAS',orderby:'NIVEL 13 - ORDER BY + LIMIT',agregados:'NIVEL 14 - COUNT SUM AVG',groupby:'NIVEL 15 - GROUP BY',having:'NIVEL 16 - HAVING',texto:'NIVEL 17 - TEXTO',case:'NIVEL 18 - CASE',cast:'NIVEL 19 - NULL Y CAST',joins:'NIVEL 20 - JOINS',autojoin:'Nivel 21 - AUTOJOIN',union:'NIVEL 22 - UNION',subquery:'NIVEL 23 - SUBQUERIES + EXISTS',cte:'NIVEL 24 - WITH CTE',window:'NIVEL 25 - WINDOW ROW_NUMBER',insert:'NIVEL 26 - INSERT',update:'NIVEL 27 - UPDATE',delete:'NIVEL 28 - DELETE',sucios:'NIVEL 29 - DATOS SUCIOS',crear:'NIVEL 30 - CREATE TABLE',index:'NIVEL 31 - INDEX + EXPLAIN',transacciones:'NIVEL 32 - TRANSACCIONES',recursivo:'NIVEL 33 - CTE RECURSIVO',dialecto:'NIVEL 34 - DIALECTOS',proyecto:'NIVEL 35 - PROYECTO FINAL'};
 var stats = {comandosCompletos:0,examenesPrestigio:0,examenesPerfectos:0,maestroHechos:0,mejorRacha:0,combo5:0,combo10:0,combo15:0,combo20:0,combo25:0,combo30:0,mejorWPM:0,diariaHechas:0,prestigioLogros:{}};
 try{ var _statsGuardadas = JSON.parse(lsGet('stats_sqljourney','{}')); if(_statsGuardadas) stats = Object.assign(stats, _statsGuardadas); }catch(e){}
@@ -463,7 +463,7 @@ function actualizarDesplegable(){
   }
 }
 // Pinta prestigio en pantalla
-function mostrarPrestigio(){var e = el('prestigioBox'); if(!e) return;var p = prestigioActual();e.innerHTML = p >= 12 ? '🏆 PRESTIGIO MAXIMO 12/12 - DIOS DEL SQL' : p == 0 ? '⭐ SIN PRESTIGIO - Llevas ' + nivelesCompletados + ' niveles - Examenes: ' + examenesPasados : '🏆 PRESTIGIO ' + PRESTIGIOS[p] + ' (' + p + '/12) - Niveles: ' + nivelesCompletados;}
+function mostrarPrestigio(){var e = el('prestigioBox'); if(!e) return;var p = prestigioActual();e.innerHTML = p >= 13 ? '🏆 PRESTIGIO MAXIMO 13/13 - DIOS DEL SQL' : p == 0 ? '⭐ SIN PRESTIGIO - Llevas ' + nivelesCompletados + ' niveles - Examenes: ' + examenesPasados : '🏆 PRESTIGIO ' + PRESTIGIOS[p] + ' (' + p + '/13) - Niveles: ' + nivelesCompletados;}
 // Pinta estado del examen
 function mostrarExamenBox(){
   var eb = el('examenBox'); if(!eb) return;
@@ -932,9 +932,15 @@ function mostrarMisionBox(){
   if(nivelesCompletados < 10){
     mb.innerHTML = '🎯 MISIONES 🔒 - Se desbloquean en Nivel 10. Llevas ' + nivelesCompletados + '/10 niveles. Misiones: ' + hechas + '/' + total;
   } else if(nivelesCompletados < 15){
-    mb.innerHTML = '🎯 MISIONES - RECLUTA DESBLOQUEADO ✅ (5/5) - GREMIO en Nivel 15 - Misiones: ' + hechas + '/' + total;
+    mb.innerHTML = '🎯 MISIONES - RECLUTA DESBLOQUEADO ✅ - GREMIO en Nivel 15 - Misiones: ' + hechas + '/' + total;
   } else if(nivelesCompletados < 18){
     mb.innerHTML = '🎯 MISIONES - RECLUTA + GREMIO DESBLOQUEADOS ✅ - JEFE FINAL en Nivel 18 - Misiones: ' + hechas + '/' + total;
+  } else if(nivelesCompletados < 19){
+    mb.innerHTML = '🎯 MISIONES - JEFE FINAL DESBLOQUEADO ✅ - LEGEND en Nivel 19 - Misiones: ' + hechas + '/' + total;
+  } else if(nivelesCompletados < 27){
+    mb.innerHTML = '🎯 MISIONES - LEGEND DESBLOQUEADO ✅ - DBA en Nivel 27 - Misiones: ' + hechas + '/' + total;
+  } else if(nivelesCompletados < 29){
+    mb.innerHTML = '🎯 MISIONES - DBA DESBLOQUEADO ✅ - ROOT en Nivel 29 - Misiones: ' + hechas + '/' + total;
   } else {
     mb.innerHTML = '🎯 MISIONES - TODO DESBLOQUEADO 🔥 - Misiones: ' + hechas + '/' + total;
   }
@@ -4431,14 +4437,14 @@ try{
     });
     for(var i=0;i<sel.options.length;i++){ var o=sel.options[i]; o.text=(nivelesHechos.includes(o.value)?'✅ ':'')+(NOMBRES[o.value]||o.text); }
   }
-   // Muestra contador real de misiones
-  if(!mostrarMisionBox._contador){
-    var _mostrarMisionBoxOrig = mostrarMisionBox;
-    mostrarMisionBox = function(){
-      _mostrarMisionBoxOrig();
-      try{ var mb=el('misionBox'); if(mb) mb.innerHTML = mb.innerHTML.replace(/\/13/g, '/'+MISIONES.length); }catch(e){}
-    };
-    mostrarMisionBox._contador = true;
+  // Arreglo select de niveles
+try{
+  var sel=el('nivel'); if(sel){
+    ORDEN_NIVELES.forEach(function(k){
+      var existe=false; for(var i=0;i<sel.options.length;i++){ if(sel.options[i].value===k) existe=true; }
+      if(!existe){ var o=document.createElement('option'); o.value=k; o.text=NOMBRES[k]||k; sel.appendChild(o); }
+    });
+    for(var i=0;i<sel.options.length;i++){ var o=sel.options[i]; o.text=(nivelesHechos.includes(o.value)?'✅ ':'')+(NOMBRES[o.value]||o.text); }
   }
 }catch(e){}
 // 5. Convierte SQL a Python
@@ -4451,7 +4457,6 @@ function pythonDe(sql){
   if(/^WITH/i.test(s)) return "Python: df = pd.read_sql(\""+s.replace(/"/g,"'")+"\", conn) # CTE en Python igual";
   return "Python: df = pd.read_sql(\""+s.replace(/"/g,"'")+"\", conn)  # luego df.head()";
 }
-
 // Muestra Python en caja HTML
 function actualizarPythonBox(){
   var box = el('pythonBox');
@@ -4503,7 +4508,6 @@ function iniciarSQLReal(){
         TABLAS_SQL.forEach(function(q){ dbReal.run(q); });
         sqlListo = true;
       }catch(e){
-        console.log('Error creando base SQLite:', e);
         window.__sqlIniciando = false;
       }
     }).catch(function(){ window.__sqlIniciando = false; });
@@ -4518,9 +4522,7 @@ function iniciarPGReal(){
     return pgReal.exec(TABLAS_SQL.join('\n'));
   }).then(function(){
     pgListo = true;
-    console.log('Postgres listo');
   }).catch(function(e){
-    console.log('Error creando base Postgres:', e);
     window.__pgIniciando = false;
     pgReal = null;
   });
@@ -4674,7 +4676,6 @@ async function iniciarPostgres(){
     pgReal = new mod.PGlite();
     await pgReal.exec(generarSQLTablas('postgres').join('\n'));
     pgListo = true;
-    console.log('Postgres listo');
   }catch(e){
     console.error('PGlite no cargó', e);
     pgReal = null;
@@ -4753,7 +4754,7 @@ try{
       NOMBRES[k] = NOMBRES[k].replace(/\(\d+\)/,' (50)').replace(' (50) (50)',' (50)');
     }
   });
-  NOMBRES.maestro = '👑 Maestro: 1750 - TODOS';
+  NOMBRES.maestro = '👑 Modo IA';
 
   var sel = el('nivel');
   if(sel){
@@ -4857,7 +4858,7 @@ function mostrarTutorial(forzado){
   if(!box) return;
   var pasos = [
     '👋 PASO 1/5 - ¿CÓMO SE JUEGA?<br><br>Las primeras 10 preguntas de CADA nivel son TEORÍA, en orden.<br>Del 11 en adelante ya es PRÁCTICA para que tipees.',
-    '⌨️ PASO 2/5 - AQUÍ NO SE COPIA, SE TIPEA.<br><br>Tipea el SQL con tu teclado. Así lo aprendes de verdad.<br>Si lo copias, no lo aprendes.',
+    '⌨️ PASO 2/5 - ESCRIBE O ARMA.<br><br>En compu, tipea el SQL con tu teclado. En celular, pícale a 🧩 BLOQUES y arma la query tocando.<br>Pero ojo: prestigio, gremio y legend son a puro tipeo. Ahí se gana el título.',
     '🎮 PASO 3/5 - CONTROLES<br><br>PC: ENTER = EJECUTAR y pasa solo.<br>CEL: TAP en EJECUTAR y pasa solo.<br>💡 Si te atoras, dale a VER PISTA.',
     '🔥 PASO 4/5 - RACHA Y REDENCIÓN<br><br>Si aciertas varias seguidas, sube tu racha.<br>Si fallas, pierdes tu racha.<br>Pero si tienes racha 3+, te sale REDENCIÓN: 1 pregunta de tu progreso para quedarte con la mitad.',
     '🏆 PASO 5/5 - EXÁMENES Y PRESTIGIO<br><br>Cada 3 niveles = EXAMEN.<br>Cada 5 niveles = PRESTIGIO.<br>Completa niveles, junta XP, compra temas y conviértete en DIOS DEL SQL.'
