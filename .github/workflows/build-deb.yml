@@ -1,0 +1,32 @@
+name: Build DEB
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar dependencias
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+
+      - name: Instalar Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Instalar Tauri CLI
+        run: cargo install tauri-cli --version "^2.0.0" --locked
+
+      - name: Compilar el .deb
+        run: cargo tauri build --bundles deb
+
+      - name: Subir el .deb
+        uses: actions/upload-artifact@v4
+        with:
+          name: sql-journey-deb
+          path: src-tauri/target/release/bundle/deb/*.deb
