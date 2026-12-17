@@ -208,7 +208,7 @@ lsSet('levelsDone_sqljourney', JSON.stringify(nivelesHechosPorDialecto.sqlite));
 lsSet('nivelesCompletados_sqljourney', nivelesCompletados);
 var misionesHechas = []; try{ misionesHechas = JSON.parse(lsGet('misionesDone_sqljourney','[]')) || [] }catch(e){ misionesHechas = [] }
 var PRESTIGIOS = ['SIN PRESTIGIO','1 - HELLO WORLD','2 - PRIMER COMMIT','3 - SELECT SUPREMO','4 - WHERE LEGENDARIO','5 - INDEX INDESTRUCTIBLE','6 - PRIMARY KEY','7 - FOREIGN KEY MASTER','8 - INNER JOIN ELITE','9 - DBA','10 - ROOT ACCESS ETERNO','11 - KERNEL OVERLORD','12 - ORACULO DE LA BASE','13 - DIOS DEL SQL'];
-var NOMBRES = {intro:'Nivel 1: Introduccion (50)',distinct:'Nivel 2: DISTINCT (50)',where:'Nivel 3: WHERE (50)',combo:'Nivel 4: AND OR NOT (50)',paren:'Nivel 5: Parentesis (50)',in:'Nivel 6: IN / NOT IN (50)',between:'Nivel 7: BETWEEN / NOT BETWEEN (50)',like:'Nivel 8: LIKE / NOT LIKE (50)',alias:'Nivel 9: AS - Alias (50)',math:'Nivel 10: Operadores (50)',round:'Nivel 11: ROUND (50)',fechas:'Nivel 12: Fechas (50)',orderby:'Nivel 13: ORDER BY + LIMIT (50)',agregados:'Nivel 14: COUNT SUM AVG (50)',groupby:'Nivel 15: GROUP BY (50)',having:'Nivel 16: HAVING (50)',texto:'Nivel 17: Texto (50)',case:'Nivel 18: CASE (50)',cast:'Nivel 19: NULL y CAST (50)',joins:'Nivel 20: JOINs (50)',autojoin:'Nivel 21: AUTOJOIN (50)',union:'Nivel 22: UNION (50)',subquery:'Nivel 23: Subqueries + EXISTS (50)',cte:'Nivel 24: WITH CTE (50)',window:'Nivel 25: Window ROW_NUMBER (50)',insert:'Nivel 26: INSERT (50)',update:'Nivel 27: UPDATE (50)',delete:'Nivel 28: DELETE (50)',sucios:'Nivel 29: Datos Sucios (50)',crear:'Nivel 30: CREATE TABLE (50)',index:'Nivel 31: INDEX + EXPLAIN (50)',transacciones:'Nivel 32: Transacciones (50)',recursivo:'Nivel 33: CTE Recursivo (50)',dialecto:'Nivel 34: Dialectos (50)',proyecto:'Nivel 35: PROYECTO FINAL (50)',maestro:'👑 Maestro: Modo IA'};
+var NOMBRES = {intro:'Nivel 1: Introduccion (50)',distinct:'Nivel 2: DISTINCT (50)',where:'Nivel 3: WHERE (50)',combo:'Nivel 4: AND OR NOT (50)',paren:'Nivel 5: Parentesis (50)',in:'Nivel 6: IN / NOT IN (50)',between:'Nivel 7: BETWEEN / NOT BETWEEN (50)',like:'Nivel 8: LIKE / NOT LIKE (50)',alias:'Nivel 9: AS - Alias (50)',math:'Nivel 10: Operadores (50)',round:'Nivel 11: ROUND (50)',fechas:'Nivel 12: Fechas (50)',orderby:'Nivel 13: ORDER BY + LIMIT (50)',agregados:'Nivel 14: COUNT SUM AVG (50)',groupby:'Nivel 15: GROUP BY (50)',having:'Nivel 16: HAVING (50)',texto:'Nivel 17: Texto (50)',case:'Nivel 18: CASE (50)',cast:'Nivel 19: NULL y CAST (50)',joins:'Nivel 20: JOINs (50)',autojoin:'Nivel 21: AUTOJOIN (50)',union:'Nivel 22: UNION (50)',subquery:'Nivel 23: Subqueries + EXISTS (50)',cte:'Nivel 24: WITH CTE (50)',window:'Nivel 25: Window ROW_NUMBER (50)',insert:'Nivel 26: INSERT (50)',update:'Nivel 27: UPDATE (50)',delete:'Nivel 28: DELETE (50)',sucios:'Nivel 29: Datos Sucios (50)',crear:'Nivel 30: CREATE TABLE (50)',index:'Nivel 31: INDEX + EXPLAIN (50)',transacciones:'Nivel 32: Transacciones (50)',recursivo:'Nivel 33: CTE Recursivo (50)',dialecto:'Nivel 34: Dialectos (50)',proyecto:'Nivel 35: PROYECTO FINAL (50)',maestro:'🤖 MODO IA'};
 var NIV_TIT = {intro:'NIVEL 1 - INTRODUCCION',distinct:'NIVEL 2 - DISTINCT',where:'NIVEL 3 - WHERE',combo:'NIVEL 4 - AND OR NOT',paren:'NIVEL 5 - PARENTESIS',in:'NIVEL 6 - IN / NOT IN',between:'NIVEL 7 - BETWEEN / NOT BETWEEN',like:'NIVEL 8 - LIKE / NOT LIKE',alias:'NIVEL 9 - AS ALIAS',math:'NIVEL 10 - OPERADORES',round:'NIVEL 11 - ROUND',fechas:'NIVEL 12 - FECHAS',orderby:'NIVEL 13 - ORDER BY + LIMIT',agregados:'NIVEL 14 - COUNT SUM AVG',groupby:'NIVEL 15 - GROUP BY',having:'NIVEL 16 - HAVING',texto:'NIVEL 17 - TEXTO',case:'NIVEL 18 - CASE',cast:'NIVEL 19 - NULL Y CAST',joins:'NIVEL 20 - JOINS',autojoin:'Nivel 21 - AUTOJOIN',union:'NIVEL 22 - UNION',subquery:'NIVEL 23 - SUBQUERIES + EXISTS',cte:'NIVEL 24 - WITH CTE',window:'NIVEL 25 - WINDOW ROW_NUMBER',insert:'NIVEL 26 - INSERT',update:'NIVEL 27 - UPDATE',delete:'NIVEL 28 - DELETE',sucios:'NIVEL 29 - DATOS SUCIOS',crear:'NIVEL 30 - CREATE TABLE',index:'NIVEL 31 - INDEX + EXPLAIN',transacciones:'NIVEL 32 - TRANSACCIONES',recursivo:'NIVEL 33 - CTE RECURSIVO',dialecto:'NIVEL 34 - DIALECTOS',proyecto:'NIVEL 35 - PROYECTO FINAL'};
 var stats = {comandosCompletos:0,examenesPrestigio:0,examenesPerfectos:0,maestroHechos:0,mejorRacha:0,combo5:0,combo10:0,combo15:0,combo20:0,combo25:0,combo30:0,mejorWPM:0,diariaHechas:0,prestigioLogros:{}};
 try{ var _statsGuardadas = JSON.parse(lsGet('stats_sqljourney','{}')); if(_statsGuardadas) stats = Object.assign(stats, _statsGuardadas); }catch(e){}
@@ -4890,24 +4890,6 @@ async function correrModoLibre(){
   el('mlPy').textContent='🐍 '+pythonDe(sql);
 }
 
-// ===== TODOS es 1750 - 35 niveles x 50 =====
-try{
-  var todosNiveles = ORDEN_NIVELES.slice();
-  // Normaliza el (50) en nombres
-  todosNiveles.forEach(function(k){
-    if(NOMBRES[k]){
-      NOMBRES[k] = NOMBRES[k].replace(/\(\d+\)/,' (50)').replace(' (50) (50)',' (50)');
-    }
-  });
-  NOMBRES.maestro = '👑 Modo IA';
-
-  var sel = el('nivel');
-  if(sel){
-    // Quita opciones que ya no existen
-    for(var i=sel.options.length-1;i>=0;i--){
-      var v = sel.options[i].value;
-      if(v !== 'maestro' && todosNiveles.indexOf(v) === -1) sel.remove(i);
-    }
 
     // Agrega niveles que falten en selector
     todosNiveles.forEach(function(k){
@@ -4949,7 +4931,7 @@ try{
     if(todosNiveles.indexOf(nivelActual) !== -1 || nivelActual === 'maestro') sel.value = nivelActual;
   }
 }catch(e){}
-// ===== ACTOS: agrupa el selector sin tocar progreso =====
+// ===== SELECTOR: actos, palomitas y MODO IA al final =====
 var ACTOS = [
   {nombre:'⚔️ ACTO I: EL DESPERTAR', niveles:['intro','distinct','where','combo','paren','in','between','like']},
   {nombre:'🔨 ACTO II: LA FORJA', niveles:['alias','math','round','fechas','orderby','agregados','groupby','having']},
@@ -4959,9 +4941,14 @@ var ACTOS = [
   {nombre:'👑 ACTO VI: EL REINO', niveles:['crear','index','transacciones','recursivo','dialecto','proyecto']}
 ];
 try{
+  // Normaliza el (50) en nombres
+  ORDEN_NIVELES.forEach(function(k){
+    if(NOMBRES[k]) NOMBRES[k] = NOMBRES[k].replace(/\(\d+\)/,' (50)').replace(' (50) (50)',' (50)');
+  });
+  // Migra nivel viejo crud a insert
+  if(nivelActual === 'crud') nivelActual = 'insert';
   var selActos = el('nivel');
   if(selActos){
-    var valorGuardado = selActos.value;
     selActos.innerHTML = '';
     ACTOS.forEach(function(acto){
       var grupo = document.createElement('optgroup');
@@ -4977,24 +4964,14 @@ try{
     });
     var opMaestro = document.createElement('option');
     opMaestro.value = 'maestro';
-    opMaestro.text = NOMBRES.maestro || '👑 Maestro';
+    opMaestro.text = NOMBRES.maestro;
     selActos.appendChild(opMaestro);
-    selActos.value = valorGuardado;
+    // Restaura nivel guardado si existe
+    selActos.value = nivelActual;
     if(selActos.selectedIndex === -1) selActos.value = 'intro';
   }
 }catch(e){}
-// ===== TUTORIAL + ? =====
 
-// Abre modal qué es SQL
-function abrirQueEsSQL(){
-  var m = document.getElementById('modalQueEsSQL');
-  if(m) m.style.display = 'flex';
-}
-// Cierra modal qué es SQL
-function cerrarQueEsSQL(){
-  var m = document.getElementById('modalQueEsSQL');
-  if(m) m.style.display = 'none';
-}
 // --- TUTORIAL 5 PASOS ---
 // Muestra tutorial usando cascarón HTML
 function mostrarTutorial(forzado){
