@@ -4717,7 +4717,7 @@ function mostrarResultado(sql){
     if(!pgReal || !pgListo){
       box.innerHTML = '<b>RESULTADO</b><br>Cargando Postgres...';
       box.style.display = 'block';
-      iniciarPGReal();
+       iniciarPostgres();
       return;
     }
     pgReal.query(sql).then(function(res){
