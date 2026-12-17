@@ -4659,20 +4659,36 @@ function cargarScriptSQLJS(cb){
 }
 // Crear base SQLite real
 function iniciarSQLReal(){
-  if(sqlListo || window.__sqlIniciando) return;
-  window.__sqlIniciando = true;
-  cargarScriptSQLJS(function(){
-    if(typeof initSqlJs === 'undefined'){ window.__sqlIniciando = false; return; }
-    initSqlJs({locateFile:function(f){ return 'https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/' + f; }}).then(function(SQL){
-      try{
-        dbReal = new SQL.Database();
-        TABLAS_SQL.forEach(function(q){ dbReal.run(q); });
-        sqlListo = true;
-      }catch(e){
-        window.__sqlIniciando = false;
+  if(sqlListo) return Promise.resolve(true);
+  if(window.__sqlPromesa) return window.__sqlPromesa;
+  window.__sqlPromesa = new Promise(function(resolver){
+    cargarScriptSQLJS(function(){
+      if(typeof initSqlJs === 'undefined'){
+        console.error('sql.js no cargó: initSqlJs no existe');
+        window.__sqlPromesa = null;
+        return resolver(false);
       }
-    }).catch(function(){ window.__sqlIniciando = false; });
+      initSqlJs({locateFile:function(f){ return 'https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/' + f; }}).then(function(SQL){
+        try{
+          dbReal = new SQL.Database();
+          TABLAS_SQL.forEach(function(q){ dbReal.run(q); });
+          sqlListo = true;
+          resolver(true);
+        }catch(e){
+          console.error('SQLite tronó creando tablas', e);
+          dbReal = null;
+          sqlListo = false;
+          window.__sqlPromesa = null;
+          resolver(false);
+        }
+      }).catch(function(e){
+        console.error('initSqlJs tronó', e);
+        window.__sqlPromesa = null;
+        resolver(false);
+      });
+    });
   });
+  return window.__sqlPromesa;
 }
 // Escapa texto pa HTML
 function escHTML(v){
@@ -4848,8 +4864,10 @@ async function iniciarArranque(){
   el('arranqueReintentar').style.display = 'none';
   el('arranqueSQLite').textContent = '⏳ Cargando SQLite...';
   el('arranquePostgres').textContent = '⏳ Esperando turno...';
-  iniciarSQLReal();
-  var okSQL = await esperarListo(function(){ return sqlListo; }, 20000);
+  var okSQL = await Promise.race([
+    iniciarSQLReal(),
+    esperarListo(function(){ return sqlListo; }, 20000)
+  ]);
   el('arranqueSQLite').textContent = okSQL ? '✅ SQLite listo' : '🚫 SQLite no cargó';
   el('arranquePostgres').textContent = '⏳ Cargando Postgres, en compus modestas puede tardar...';
   var okPG = await iniciarPostgres();
