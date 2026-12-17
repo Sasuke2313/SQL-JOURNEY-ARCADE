@@ -241,7 +241,7 @@ function revisarPrestigios(){
   if((stats.diariaHechas || 0) >= 7) h.diarias7 = true;
   if(misionesHechas.length >= 10) h.misiones10 = true;
   if(['J1','J2','J3','L1','L2','L3'].every(function(id){ return misionesHechas.includes(id); })) h.misionesFinales = true;
-  if((stats.maestroHechos || 0) >= 1750) h.maestro = true;
+  if((stats.maestroHechos || 0) >= 100) h.maestro = true;
   var ahora = prestigioActual();
   if(ahora > antes) alert('🏆 ¡SUBISTE DE PRESTIGIO! ' + PRESTIGIOS[ahora] + ' (' + ahora + '/13)');
 }
@@ -1207,8 +1207,29 @@ function construirPrestigioDinamico(){
   return PRESTIGIO_DINAMICO;
 }
 var PRESTIGIO_DINAMICO = [];
+// ===== DIARIA IA: elegir clasica o IA =====
+window._diariaIA = false;
+window._diariaElegida = false;
+function elegirDiaria(esIA){
+  window._diariaIA = esIA;
+  window._diariaElegida = true;
+  iniciarDiaria(false);
+}
 // Arma diaria mini proyecto
 function construirDiaria(){
+  // DIARIA IA: 7 retos de practica de tus niveles hechos
+  if(window._diariaIA){
+    var hechosIA = (nivelesHechos || []).filter(function(k){ return ORDEN_NIVELES.indexOf(k) !== -1; });
+    if(!hechosIA.length) hechosIA = ['intro'];
+    var preguntas = [], intentos = 0;
+    while(preguntas.length < 7 && intentos < 60){
+      intentos++;
+      var nn = hechosIA[Math.floor(Math.random() * hechosIA.length)];
+      var g = gen(nn, 10 + Math.floor(Math.random() * 40));
+      if(g && g.modo === 'type' && g.resp) preguntas.push({q:g.q, r:g.resp, h:g.h || ''});
+    }
+    if(preguntas.length === 7) return preguntas;
+  }
   var hechos = getHechos(), d = new Date();
   var seedDia = d.getDate() + d.getMonth()*31 + d.getFullYear()*372;
   // Generador aleatorio con semilla
@@ -1338,6 +1359,17 @@ function iniciarDiaria(esReRoll){
   }
   resetReRollsSiEsNuevoDia();
   if(examenActivo || misionActiva || diariaActiva) return alert('Termina lo que estas haciendo primero.');
+  // DIARIA IA: primero eliges clasica o IA, una sola cuenta
+  if(!esReRoll && !window._diariaElegida && !diariaHechaHoy()){
+    el('tema').textContent = '📅 MISIÓN DIARIA';
+    el('pregunta').innerHTML = 'Elige tu diaria de hoy. Una sola cuenta, la que elijas.';
+    el('opciones').innerHTML =
+      '<button class="btn" onclick="elegirDiaria(false)">📅 DIARIA CLÁSICA<br><small>Mini proyecto, sin pista</small></button>' +
+      '<button class="btn" onclick="elegirDiaria(true)" style="background:#00e5ff;color:#000">🤖 DIARIA IA<br><small>7 retos de tus niveles, con pista</small></button>';
+    el('msg').textContent = '';
+    return;
+  }
+  window._diariaElegida = false;
   if(!esReRoll && diariaHechaHoy()){
     el('diariaBox').style.display = 'block';
     el('diariaBox').innerHTML = '📅 DIARIA COMPLETADA HOY<br>Re-rolls usados: ' + diariaReRolls + '/2<br><br>' +
@@ -1349,8 +1381,8 @@ function iniciarDiaria(esReRoll){
   diariaIdx = 0;
   diariaScore = 0;
   diariaPreguntas = construirDiaria();
-  el('btnPista').disabled = true;
-  el('btnPista').textContent = '🚫 SIN PISTA EN DIARIA';
+  el('btnPista').disabled = !window._diariaIA;
+  el('btnPista').textContent = window._diariaIA ? '💡 VER PISTA' : '🚫 SIN PISTA EN DIARIA';
   alert('🎯 MISIÓN DIARIA' + (diariaEsReRoll ? ' - RE-ROLL ' + diariaReRolls + '/2' : ' - MINI PROYECTO') + '\n\n7 pasos de un solo caso, solo con tus niveles guardados: ' + nivelesHechos.join(', ') + '\nNecesitas 5/7 para pasar +50 XP.');
   siguienteDiaria();
 }
@@ -1363,14 +1395,14 @@ function siguienteDiaria(){
   if(el('pythonBox')) el('pythonBox').style.display = 'none';
   if(el('resultadoBox')) el('resultadoBox').style.display = 'none';
   var cur = diariaPreguntas[diariaIdx];
-  el('tema').textContent = '🎯 MISIÓN DIARIA ' + (diariaIdx+1) + '/7 - Score: ' + diariaScore + (diariaEsReRoll ? ' - RE-ROLL' : '');
+  el('tema').textContent = (window._diariaIA ? '🤖 DIARIA IA ' : '🎯 MISIÓN DIARIA ') + (diariaIdx+1) + '/7 - Score: ' + diariaScore + (diariaEsReRoll ? ' - RE-ROLL' : '');
   el('contador').textContent = 'DIARIA - Paso ' + (diariaIdx+1) + ' / 7';
   el('barra').style.width = (diariaIdx / diariaTotal * 100) + '%';
   el('esquemaBox').style.display = 'none';
   mostrarTablasNivel('groupby');
   resp = cur.r; respReal = cur.r; modo = 'type'; window._lastOpts = null;
   el('pregunta').innerHTML = cur.q;
-  el('ayuda').textContent = '';
+  el('ayuda').textContent = window._diariaIA ? (cur.h || '') : '';
   renderOpciones(false);
   var inpD = el('inpResp');
   if(inpD) inpD.disabled = false;
@@ -1426,7 +1458,6 @@ function terminarDiaria(){
   actualizarBurbujaRacha();
 }
 pintarCalendario();
-
 
 // Inicia examen o prestigio
 function iniciarExamen(){
@@ -4013,6 +4044,103 @@ function buscarOptsDelPaso(){
   }
   return null;
 }
+/// ===== MODO BLOQUES: niveles, examen, diaria, misiones RECLUTA =====
+// Prestigio, gremio, legend y modo libre: a tipear.
+var modoBloques = localStorage.getItem('modoBloques_sqljourney') === '1';
+
+function partirSQL(s){
+  var toks = String(s).match(/'[^']*'|\w+\([^)]*\)|\w+\.\w+|>=|<=|<>|!=|\|\||::|[(),;]|[^\s(),;]+/g) || [];
+  var out = [];
+  toks.forEach(function(t){
+    if(t === ',' && out.length) out[out.length-1] += ',';
+    else out.push(t);
+  });
+  return out;
+}
+function distractoresSQL(correctos, cuantos, deTodos){
+  var pool = [];
+  var niveles = deTodos
+    ? (typeof getHechos === 'function' ? getHechos() : Object.keys(PASOS_POR_NIVEL))
+    : [window._nivelPregunta];
+  niveles.forEach(function(nn){
+    var arr = (typeof PASOS_POR_NIVEL !== 'undefined' && PASOS_POR_NIVEL[nn]) || [];
+    arr.slice(10).forEach(function(p){
+      partirSQL(campoDialecto(p.r)).forEach(function(t){
+        if(correctos.indexOf(t) === -1 && pool.indexOf(t) === -1 && t.length > 1) pool.push(t);
+      });
+    });
+  });
+  pool.sort(function(){ return Math.random() - 0.5; });
+  return pool.slice(0, cuantos);
+}
+function pintarBloques(box, inp, btnEjecutar, checarActual, cuantos, deTodos){
+  var viejos = box.querySelectorAll('.bloquesBox');
+  viejos.forEach(function(b){ b.remove(); });
+  var toggle = document.createElement('button');
+  toggle.className = 'btn bloquesBox';
+  toggle.textContent = modoBloques ? '⌨️ ESCRIBIR' : '🧩 BLOQUES (sin escribir)';
+  toggle.onclick = function(){
+    modoBloques = !modoBloques;
+    localStorage.setItem('modoBloques_sqljourney', modoBloques ? '1' : '0');
+    renderOpciones(examenActivo);
+  };
+  box.appendChild(toggle);
+  if(!modoBloques) return;
+  inp.style.display = 'none';
+  if(btnEjecutar) btnEjecutar.style.display = 'none';
+
+  var correctos = partirSQL(respReal);
+  var banco = correctos.concat(distractoresSQL(correctos, cuantos, deTodos));
+  banco.sort(function(){ return Math.random() - 0.5; });
+  var armados = [];
+
+  var zona = document.createElement('div');
+  zona.className = 'bloquesBox';
+  zona.style.cssText = 'min-height:52px;border:2px dashed #00e5ff;border-radius:10px;padding:8px;margin:8px 0;display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start';
+  var bancoBox = document.createElement('div');
+  bancoBox.className = 'bloquesBox';
+  bancoBox.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:8px 0';
+  var btn = document.createElement('button');
+  btn.className = 'btn bloquesBox';
+  btn.style.background = '#00e5ff'; btn.style.color = '#000';
+  btn.textContent = '▶ EJECUTAR QUERY';
+  btn.onclick = function(){
+    if(respondido) return intentarSiguiente();
+    if(!armados.length) return;
+    tiempoInicio = null;
+    var armado = armados.join(' ');
+    var sinEspacios = function(s){ return String(s).replace(/\s+/g, '').toLowerCase(); };
+    checarActual(sinEspacios(armado) === sinEspacios(respReal) ? respReal : armado);
+  };
+  function bloque(txt, enZona, idx){
+    var b = document.createElement('button');
+    b.textContent = txt;
+    b.style.cssText = 'background:' + (enZona ? '#005f73' : '#111') + ';color:#fff;border:1px solid #00e5ff;border-radius:8px;padding:8px 12px;font-family:monospace;font-size:15px;cursor:pointer';
+    b.onclick = function(){
+      if(respondido) return;
+      if(enZona){ armados.splice(idx, 1); }
+      else { armados.push(txt); b.disabled = true; b.style.opacity = '.25'; }
+      repintarZona();
+    };
+    return b;
+  }
+  function repintarZona(){
+    zona.innerHTML = '';
+    if(!armados.length) zona.innerHTML = '<span style="color:#888">Toca los bloques en orden...</span>';
+    armados.forEach(function(t, i){ zona.appendChild(bloque(t, true, i)); });
+    var usados = armados.slice();
+    Array.prototype.forEach.call(bancoBox.children, function(b){
+      var i = usados.indexOf(b.textContent);
+      if(i !== -1){ usados.splice(i, 1); b.disabled = true; b.style.opacity = '.25'; }
+      else { b.disabled = false; b.style.opacity = '1'; }
+    });
+  }
+  banco.forEach(function(t){ bancoBox.appendChild(bloque(t, false)); });
+  box.appendChild(zona);
+  box.appendChild(bancoBox);
+  box.appendChild(btn);
+  repintarZona();
+}
 // Pinta opciones o input
 function renderOpciones(esExamen){
   const box = el('opciones');
@@ -4097,6 +4225,12 @@ function renderOpciones(esExamen){
     checarActual(inp.value);
   };
   box.appendChild(btn);
+  // Bloques: niveles, examen, diaria y recluta. Prestigio, gremio y legend a tipear.
+  var bloquesOk = true, cuantos = 3, deTodos = false;
+  if(examenActivo){ if(examenEsPrestigio) bloquesOk = false; cuantos = 5; deTodos = true; }
+  else if(diariaActiva){ deTodos = true; }
+  else if(misionActiva){ if(!misionActual || misionActual.tier !== 'RECLUTA') bloquesOk = false; deTodos = true; }
+  if(bloquesOk) pintarBloques(box, inp, btn, checarActual, cuantos, deTodos);
   setTimeout(function(){ try{ inp.focus(); }catch(e){} }, 100);
 }
 // Saca ID numerico limpio
@@ -4151,6 +4285,12 @@ function siguiente(){
   if(examenActivo) return siguienteExamen();
   if(diariaActiva) return siguienteDiaria();
   if(misionActiva) return siguientePasoMision();
+  // MODO IA: candado, se abre con 27 niveles hechos
+  if(nivelActual === 'maestro' && nivelesCompletados < 27){
+    alert('🔒 MODO IA\n\nEs lo real: se desbloquea con 27 niveles hechos.\nLlevas ' + nivelesCompletados + '/27.');
+    nivelActual = (nivelesHechos && nivelesHechos.length) ? nivelesHechos[nivelesHechos.length-1] : 'intro';
+    var s = el('nivel'); if(s) s.value = nivelActual;
+  }
   respondido = false;
   tiempoInicio = null;
   el('msg').textContent = '';
@@ -4161,18 +4301,23 @@ function siguiente(){
   btnPista.disabled = false;
   btnPista.textContent = '💡 VER PISTA';
   const cur = nivelActual;
+  // MODO IA: reto al azar, solo de niveles que ya hiciste
+  var hechosIA = (nivelesHechos || []).filter(function(k){ return ORDEN_NIVELES.indexOf(k) !== -1; });
   const nn = cur === 'maestro'
-    ? ORDEN_NIVELES[Math.floor(Math.random() * ORDEN_NIVELES.length)]
+    ? (hechosIA.length ? hechosIA[Math.floor(Math.random() * hechosIA.length)] : 'intro')
     : cur;
   window._nivelPregunta = nn;
   var total = (PASOS_POR_NIVEL[nn] || []).length || 50;
   var llevo = Math.min(progresoNivel[nn] || 0, total - 1);
   var etiqueta = NIVELES_QUE_CAMBIAN.indexOf(nn) !== -1
     ? ' [' + (DIALECTO === 'postgres' ? 'POSTGRES' : 'SQLITE') + ']' : '';
-  el('tema').textContent = (cur === 'maestro' ? '👑 MAESTRO - ' + (NIV_TIT[nn] || nn) : (NIV_TIT[cur] || cur)) + etiqueta + ' - Llevas ' + llevo + '/' + total;
-  el('contador').textContent = 'Ejercicio ' + (llevo + 1) + ' / ' + total;
+  el('tema').textContent = cur === 'maestro'
+    ? '🤖 MODO IA - ' + (NIV_TIT[nn] || nn) + ' - Retos: ' + (stats.maestroHechos || 0)
+    : (NIV_TIT[cur] || cur) + etiqueta + ' - Llevas ' + llevo + '/' + total;
+  el('contador').textContent = cur === 'maestro' ? 'Reto IA · con pista · bloques o tipeo' : 'Ejercicio ' + (llevo + 1) + ' / ' + total;
   el('barra').style.width = (llevo / total * 100) + '%';
-  idActual = llevo;
+  // MODO IA: solo practica, nada de teoria
+  idActual = cur === 'maestro' ? 10 + Math.floor(Math.random() * 40) : llevo;
   idActualGlobal = idActual;
   ejercicioActual = idActual;
   // Repetir reusa el mismo ejercicio, no saca otro de la baraja
@@ -4884,234 +5029,3 @@ function mostrarTutorial(forzado){
 }
 window.addEventListener('load', function(){ setTimeout(function(){ mostrarTutorial(false); }, 600); });
 document.addEventListener('keydown', function(e){ if(e.key === 'Escape') cerrarQueEsSQL(); });
-
-// ===== MODO BLOQUES: niveles, examen, diaria, misiones RECLUTA =====
-// Prestigio, gremio, legend y modo libre: a tipear.
-var modoBloques = localStorage.getItem('modoBloques_sqljourney') === '1';
-
-function partirSQL(s){
-  var toks = String(s).match(/'[^']*'|\w+\([^)]*\)|\w+\.\w+|>=|<=|<>|!=|\|\||::|[(),;]|[^\s(),;]+/g) || [];
-  var out = [];
-  toks.forEach(function(t){
-    if(t === ',' && out.length) out[out.length-1] += ',';
-    else out.push(t);
-  });
-  return out;
-}
-function distractoresSQL(correctos, cuantos, deTodos){
-  var pool = [];
-  var niveles = deTodos
-    ? (typeof getHechos === 'function' ? getHechos() : Object.keys(PASOS_POR_NIVEL))
-    : [window._nivelPregunta];
-  niveles.forEach(function(nn){
-    var arr = (typeof PASOS_POR_NIVEL !== 'undefined' && PASOS_POR_NIVEL[nn]) || [];
-    arr.slice(10).forEach(function(p){
-      partirSQL(campoDialecto(p.r)).forEach(function(t){
-        if(correctos.indexOf(t) === -1 && pool.indexOf(t) === -1 && t.length > 1) pool.push(t);
-      });
-    });
-  });
-  pool.sort(function(){ return Math.random() - 0.5; });
-  return pool.slice(0, cuantos);
-}
-function pintarBloques(box, inp, btnEjecutar, checarActual, cuantos, deTodos){
-  var viejos = box.querySelectorAll('.bloquesBox');
-  viejos.forEach(function(b){ b.remove(); });
-  var toggle = document.createElement('button');
-  toggle.className = 'btn bloquesBox';
-  toggle.textContent = modoBloques ? '⌨️ ESCRIBIR' : '🧩 BLOQUES (sin escribir)';
-  toggle.onclick = function(){
-    modoBloques = !modoBloques;
-    localStorage.setItem('modoBloques_sqljourney', modoBloques ? '1' : '0');
-    renderOpciones(examenActivo);
-  };
-  box.appendChild(toggle);
-  if(!modoBloques) return;
-  inp.style.display = 'none';
-  if(btnEjecutar) btnEjecutar.style.display = 'none';
-
-  var correctos = partirSQL(respReal);
-  var banco = correctos.concat(distractoresSQL(correctos, cuantos, deTodos));
-  banco.sort(function(){ return Math.random() - 0.5; });
-  var armados = [];
-
-  var zona = document.createElement('div');
-  zona.className = 'bloquesBox';
-  zona.style.cssText = 'min-height:52px;border:2px dashed #00e5ff;border-radius:10px;padding:8px;margin:8px 0;display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start';
-  var bancoBox = document.createElement('div');
-  bancoBox.className = 'bloquesBox';
-  bancoBox.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:8px 0';
-  var btn = document.createElement('button');
-  btn.className = 'btn bloquesBox';
-  btn.style.background = '#00e5ff'; btn.style.color = '#000';
-  btn.textContent = '▶ EJECUTAR QUERY';
-  btn.onclick = function(){
-    if(respondido) return intentarSiguiente();
-    if(!armados.length) return;
-    tiempoInicio = null;
-    var armado = armados.join(' ');
-    var sinEspacios = function(s){ return String(s).replace(/\s+/g, '').toLowerCase(); };
-    checarActual(sinEspacios(armado) === sinEspacios(respReal) ? respReal : armado);
-  };
-  function bloque(txt, enZona, idx){
-    var b = document.createElement('button');
-    b.textContent = txt;
-    b.style.cssText = 'background:' + (enZona ? '#005f73' : '#111') + ';color:#fff;border:1px solid #00e5ff;border-radius:8px;padding:8px 12px;font-family:monospace;font-size:15px;cursor:pointer';
-    b.onclick = function(){
-      if(respondido) return;
-      if(enZona){ armados.splice(idx, 1); }
-      else { armados.push(txt); b.disabled = true; b.style.opacity = '.25'; }
-      repintarZona();
-    };
-    return b;
-  }
-  function repintarZona(){
-    zona.innerHTML = '';
-    if(!armados.length) zona.innerHTML = '<span style="color:#888">Toca los bloques en orden...</span>';
-    armados.forEach(function(t, i){ zona.appendChild(bloque(t, true, i)); });
-    var usados = armados.slice();
-    Array.prototype.forEach.call(bancoBox.children, function(b){
-      var i = usados.indexOf(b.textContent);
-      if(i !== -1){ usados.splice(i, 1); b.disabled = true; b.style.opacity = '.25'; }
-      else { b.disabled = false; b.style.opacity = '1'; }
-    });
-  }
-  banco.forEach(function(t){ bancoBox.appendChild(bloque(t, false)); });
-  box.appendChild(zona);
-  box.appendChild(bancoBox);
-  box.appendChild(btn);
-  repintarZona();
-}
-if(typeof renderOpciones === 'function' && !renderOpciones._bloques){
-  var _renderOpcionesOrig = renderOpciones;
-  renderOpciones = function(esExamen){
-    _renderOpcionesOrig(esExamen);
-    if(modo !== 'type') return;
-    var checarActual, cuantos = 3, deTodos = false;
-    if(examenActivo){
-      if(examenEsPrestigio) return; // prestigio a tipear
-      checarActual = checarExamen; cuantos = 5; deTodos = true;
-    } else if(diariaActiva){
-      checarActual = checarDiaria; deTodos = true;
-    } else if(misionActiva){
-      if(!misionActual || misionActual.tier !== 'RECLUTA') return; // gremio/legend a tipear
-      checarActual = checarMision; deTodos = true;
-    } else {
-      checarActual = checar;
-    }
-    var box = el('opciones'), inp = el('inpResp');
-    if(!box || !inp) return;
-    var btnEjecutar = box.querySelectorAll('button')[0];
-    pintarBloques(box, inp, btnEjecutar, checarActual, cuantos, deTodos);
-  };
-  renderOpciones._bloques = true;
-  if(modo === 'type' && !examenActivo && !diariaActiva && !misionActiva) renderOpciones(false);
-}
-// ===== MODO IA + DIARIA IA =====
-// TODOS (maestro) se transforma: candado 27 niveles, solo tus niveles hechos, solo practica.
-NOMBRES.maestro = '🤖 MODO IA';
-try{
-  var _selIA = el('nivel');
-  if(_selIA) for(var _i=0;_i<_selIA.options.length;_i++)
-    if(_selIA.options[_i].value==='maestro') _selIA.options[_i].text = NOMBRES.maestro;
-}catch(e){}
-
-if(typeof gen === 'function' && !gen._ia){
-  var _genOrig = gen;
-  gen = function(nn, id){
-    if(nivelActual === 'maestro' && !diariaActiva && !examenActivo && !misionActiva){
-      var hechos = (nivelesHechos || []).filter(function(k){ return ORDEN_NIVELES.indexOf(k) !== -1; });
-      if(hechos.length) nn = hechos[Math.floor(Math.random() * hechos.length)];
-      window._nivelPregunta = nn;
-      id = 10 + Math.floor(Math.random() * 40); // solo practica, nada de teoria
-    }
-    return _genOrig(nn, id);
-  };
-  gen._ia = true;
-}
-if(typeof siguiente === 'function' && !siguiente._ia){
-  var _siguienteOrig = siguiente;
-  siguiente = function(){
-    if(nivelActual === 'maestro' && nivelesCompletados < 27 && !examenActivo && !diariaActiva && !misionActiva){
-      alert('🔒 MODO IA\n\nEs lo real: se desbloquea con 27 niveles hechos.\nLlevas ' + nivelesCompletados + '/27.');
-      nivelActual = (nivelesHechos && nivelesHechos.length) ? nivelesHechos[nivelesHechos.length-1] : 'intro';
-      var s = el('nivel'); if(s) s.value = nivelActual;
-    }
-    _siguienteOrig();
-    if(nivelActual === 'maestro' && !examenActivo && !diariaActiva && !misionActiva){
-      el('tema').textContent = '🤖 MODO IA - ' + (NIV_TIT[window._nivelPregunta] || window._nivelPregunta) + ' - Retos: ' + (stats.maestroHechos || 0);
-      el('contador').textContent = 'Reto IA · con pista · bloques o tipeo';
-    }
-  };
-  siguiente._ia = true;
-}
-// Logro maestro: 100 retos IA en vez de 1750
-if(typeof revisarPrestigios === 'function' && !revisarPrestigios._ia){
-  var _revisarOrig = revisarPrestigios;
-  revisarPrestigios = function(){
-    if((stats.maestroHechos || 0) >= 100){
-      if(!stats.prestigioLogros) stats.prestigioLogros = {};
-      stats.prestigioLogros.maestro = true;
-    }
-    _revisarOrig();
-  };
-  revisarPrestigios._ia = true;
-}
-// ===== DIARIA: elegir clasica o IA =====
-window._diariaIA = false;
-window._diariaElegida = false;
-function elegirDiaria(esIA){
-  window._diariaIA = esIA;
-  window._diariaElegida = true;
-  iniciarDiaria(false);
-}
-if(typeof construirDiaria === 'function' && !construirDiaria._ia){
-  var _construirOrig = construirDiaria;
-  construirDiaria = function(){
-    if(!window._diariaIA) return _construirOrig();
-    var hechos = (nivelesHechos || []).filter(function(k){ return ORDEN_NIVELES.indexOf(k) !== -1; });
-    if(!hechos.length) hechos = ['intro'];
-    var preguntas = [], intentos = 0;
-    while(preguntas.length < 7 && intentos < 60){
-      intentos++;
-      var nn = hechos[Math.floor(Math.random() * hechos.length)];
-      var g = gen(nn, 10 + Math.floor(Math.random() * 40));
-      if(g && g.modo === 'type' && g.resp) preguntas.push({q:g.q, r:g.resp, h:g.h || ''});
-    }
-    return preguntas.length === 7 ? preguntas : _construirOrig();
-  };
-  construirDiaria._ia = true;
-}
-if(typeof iniciarDiaria === 'function' && !iniciarDiaria._ia){
-  var _iniciarDiariaOrig = iniciarDiaria;
-  iniciarDiaria = function(esReRoll){
-    if(!esReRoll && !window._diariaElegida && !diariaHechaHoy() && !examenActivo && !misionActiva && !diariaActiva){
-      el('tema').textContent = '📅 MISIÓN DIARIA';
-      el('pregunta').innerHTML = 'Elige tu diaria de hoy. Una sola cuenta, la que elijas.';
-      el('opciones').innerHTML =
-        '<button class="btn" onclick="elegirDiaria(false)">📅 DIARIA CLÁSICA<br><small>Mini proyecto, sin pista</small></button>' +
-        '<button class="btn" onclick="elegirDiaria(true)" style="background:#00e5ff;color:#000">🤖 DIARIA IA<br><small>7 retos de tus niveles, con pista</small></button>';
-      el('msg').textContent = '';
-      return;
-    }
-    window._diariaElegida = false;
-    _iniciarDiariaOrig(esReRoll);
-    if(window._diariaIA && diariaActiva){
-      el('btnPista').disabled = false;
-      el('btnPista').textContent = '💡 VER PISTA';
-    }
-  };
-  iniciarDiaria._ia = true;
-}
-if(typeof siguienteDiaria === 'function' && !siguienteDiaria._ia){
-  var _siguienteDiariaOrig = siguienteDiaria;
-  siguienteDiaria = function(){
-    _siguienteDiariaOrig();
-    if(window._diariaIA && diariaActiva){
-      var cur = diariaPreguntas[diariaIdx];
-      if(cur && cur.h) el('ayuda').textContent = cur.h;
-      el('tema').textContent = el('tema').textContent.replace('MISIÓN DIARIA', '🤖 DIARIA IA');
-    }
-  };
-  siguienteDiaria._ia = true;
-}
