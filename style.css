@@ -162,3 +162,12 @@ body[data-tema="cazador"] select{border-color:#ff1a1a;color:#ff6a00}
 .resultadoBox table{border-collapse:collapse;white-space:nowrap;font-size:12px;margin:0 auto}
 .resultadoBox th,.resultadoBox td{border:1px solid #00e5ff;padding:4px 6px;text-align:left}
 .resultadoBox th{color:#00e5ff}
+/* ===== PANTALLA DE ARRANQUE: CARGA SQLITE Y LUEGO POSTGRES ===== */
+#arranqueBox{position:fixed;inset:0;background:#050510;display:flex;align-items:center;justify-content:center;z-index:30000;padding:16px}
+#arranqueCard{text-align:center;color:#fff;font-family:'JetBrains Mono',monospace;max-width:440px;width:100%}
+#arranqueTitulo{font-family:'Press Start 2P',cursive;font-size:22px;line-height:1.6;color:#00e5ff;text-shadow:3px 3px 0 #ff00ff}
+#arranqueSub{opacity:.8;margin:12px 0 24px;font-size:14px;color:#00ff9d}
+#arranqueSQLite,#arranquePostgres{margin:10px 0;font-size:15px;text-align:left;background:#000;border:2px solid #00e5ff;padding:10px;color:#fff}
+#arranqueBtn{margin-top:24px;width:100%;padding:16px;font-size:18px;font-weight:900;font-family:'JetBrains Mono',monospace;background:#00e5ff;color:#000;border:3px solid #000;box-shadow:5px 5px 0 #ff00ff;cursor:pointer;touch-action:manipulation}
+#arranqueBtn:disabled{opacity:.4;cursor:wait;box-shadow:none}
+#arranqueReintentar{margin-top:12px;width:100%;padding:10px;font-family:'JetBrains Mono',monospace;font-weight:900;background:#ffcc00;color:#000;border:3px solid #000;cursor:pointer;touch-action:manipulation}
