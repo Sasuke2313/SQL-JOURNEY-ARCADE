@@ -499,7 +499,6 @@ function rangoR(r){
        : '>> PLAYER 1 - EMPIEZA_';
 }
 // Guarda progreso y pinta
-// Guarda progreso y pinta
 function guardar(){
   if(typeof idActual !== 'undefined' && idActual >= 0){ ejercicioActual = idActual; idActualGlobal = idActual; }
   else if(typeof idActualGlobal !== 'undefined'){ ejercicioActual = idActualGlobal; }
@@ -512,6 +511,7 @@ function guardar(){
   lsSet('nivelesCompletados_sqljourney', nivelesCompletados);
   lsSet('examenesPasados_sqljourney', examenesPasados);
   lsSet('misionesDone_sqljourney', JSON.stringify(misionesHechas));
+  lsSet('misionesIA_sqljourney', JSON.stringify(misionesHechasIA));
   lsSet('nivel_sqljourney', nivelActual);
   lsSet('tema_sqljourney', temaActual);
   lsSet('temas_sqljourney', JSON.stringify(temasComprados));
@@ -567,7 +567,7 @@ function diariaHechaHoy(){return lsGet('diariaFecha_sqljourney','')===hoyStr();}
 function mostrarDiariaBox(){var db=el('diariaBox');if(!db)return;db.style.display='block';if(diariaHechaHoy()){db.innerHTML='✅ MISIÓN DIARIA COMPLETADA HOY - Vuelve mañana por otra. Diaria hechas: '+(stats.diariaHechas||0);}else{db.innerHTML='📅 MISIÓN DIARIA DISPONIBLE - Mini proyecto de 7 pasos con tus niveles guardados - 5/7 para pasar +50 XP';}}
 // ===== PARTE 2/4 - MISIONES =====
 var MISIONES=[
-{id:'R1',tier:'RECLUTA',unlock:10,titulo:'RECLUTA 1 - Filtra a los pros',historia:'Un estudio indie te contrata: "Saca solo a los players pros." 20 pasos.',pasos:[
+{id:'R1',tier:'RECLUTA',unlock:16,titulo:'RECLUTA 1 - Filtra a los pros',historia:'Un estudio indie te contrata: "Saca solo a los players pros." 20 pasos.',pasos:[
 {q:'Saca todo de players donde level > 10. Tipea:',r:'SELECT * FROM players WHERE level > 10',usa:['WHERE']},
 {q:'Saca todo de players donde level > 15. Tipea:',r:'SELECT * FROM players WHERE level > 15',usa:['WHERE']},
 {q:'Saca todo de players donde level < 5. Tipea:',r:'SELECT * FROM players WHERE level < 5',usa:['WHERE']},
@@ -589,7 +589,7 @@ var MISIONES=[
 {q:'Saca guild, COUNT(*) donde level > 10 GROUP BY guild. Tipea:',r:'SELECT guild, COUNT(*) FROM players WHERE level > 10 GROUP BY guild',usa:['WHERE','GROUP BY']},
 {q:'BOSS: Saca guild, COUNT(*) donde level > 10 GROUP BY guild HAVING COUNT(*) > 1 ORDER BY COUNT(*) DESC. Tipea:',r:'SELECT guild, COUNT(*) FROM players WHERE level > 10 GROUP BY guild HAVING COUNT(*) > 1 ORDER BY COUNT(*) DESC',usa:['WHERE','GROUP BY','HAVING','ORDER BY']}
 ]},
-{id:'R2',tier:'RECLUTA',unlock:10,titulo:'RECLUTA 2 - Busca por alias',historia:'El gremio te pide encontrar players por alias. 20 pasos.',pasos:[
+{id:'R2',tier:'RECLUTA',unlock:16,titulo:'RECLUTA 2 - Busca por alias',historia:'El gremio te pide encontrar players por alias. 20 pasos.',pasos:[
 {q:"Saca todo donde nickname LIKE 'N%'. Tipea:",r:"SELECT * FROM players WHERE nickname LIKE 'N%'",usa:['LIKE']},
 {q:"Saca todo donde nickname LIKE 'A%'. Tipea:",r:"SELECT * FROM players WHERE nickname LIKE 'A%'",usa:['LIKE']},
 {q:"Saca todo donde nickname LIKE '%a'. Tipea:",r:"SELECT * FROM players WHERE nickname LIKE '%a'",usa:['LIKE']},
@@ -611,7 +611,7 @@ var MISIONES=[
 {q:"Saca guild, COUNT(*) donde nickname LIKE 'N%' GROUP BY guild. Tipea:",r:"SELECT guild, COUNT(*) FROM players WHERE nickname LIKE 'N%' GROUP BY guild",usa:['LIKE','GROUP BY']},
 {q:"BOSS: Saca guild, COUNT(*) donde nickname LIKE 'N%' GROUP BY guild HAVING COUNT(*) > 1 ORDER BY COUNT(*) DESC. Tipea:",r:"SELECT guild, COUNT(*) FROM players WHERE nickname LIKE 'N%' GROUP BY guild HAVING COUNT(*) > 1 ORDER BY COUNT(*) DESC",usa:['LIKE','GROUP BY','HAVING','ORDER BY']}
 ]},
-{id:'R3',tier:'RECLUTA',unlock:10,titulo:'RECLUTA 3 - Rango medio',historia:'Necesitan players de nivel medio. 20 pasos.',pasos:[
+{id:'R3',tier:'RECLUTA',unlock:16,titulo:'RECLUTA 3 - Rango medio',historia:'Necesitan players de nivel medio. 20 pasos.',pasos:[
 {q:'Saca todo donde level BETWEEN 10 AND 20. Tipea:',r:'SELECT * FROM players WHERE level BETWEEN 10 AND 20',usa:['BETWEEN']},
 {q:'Saca todo donde level BETWEEN 5 AND 15. Tipea:',r:'SELECT * FROM players WHERE level BETWEEN 5 AND 15',usa:['BETWEEN']},
 {q:'Saca todo donde level BETWEEN 1 AND 10. Tipea:',r:'SELECT * FROM players WHERE level BETWEEN 1 AND 10',usa:['BETWEEN']},
@@ -633,7 +633,7 @@ var MISIONES=[
 {q:'Saca guild, COUNT(*) donde level BETWEEN 10 AND 20 GROUP BY guild HAVING COUNT(*) > 1. Tipea:',r:'SELECT guild, COUNT(*) FROM players WHERE level BETWEEN 10 AND 20 GROUP BY guild HAVING COUNT(*) > 1',usa:['BETWEEN','GROUP BY','HAVING']},
 {q:'BOSS: Saca guild, COUNT(*) donde level BETWEEN 10 AND 20 GROUP BY guild HAVING COUNT(*) > 1 ORDER BY COUNT(*) DESC. Tipea:',r:'SELECT guild, COUNT(*) FROM players WHERE level BETWEEN 10 AND 20 GROUP BY guild HAVING COUNT(*) > 1 ORDER BY COUNT(*) DESC',usa:['BETWEEN','GROUP BY','HAVING','ORDER BY']}
 ]},
-{id:'R4',tier:'RECLUTA',unlock:10,titulo:'RECLUTA 4 - Top por gremio',historia:'Quieren ver a Nova, Rex y Kai. 20 pasos.',pasos:[
+{id:'R4',tier:'RECLUTA',unlock:16,titulo:'RECLUTA 4 - Top por gremio',historia:'Quieren ver a Nova, Rex y Kai. 20 pasos.',pasos:[
 {q:"Saca todo donde nickname IN ('Nova','Rex','Kai'). Tipea:",r:"SELECT * FROM players WHERE nickname IN ('Nova', 'Rex', 'Kai')",usa:['IN']},
 {q:"Saca todo donde nickname IN ('Nova','Rex'). Tipea:",r:"SELECT * FROM players WHERE nickname IN ('Nova', 'Rex')",usa:['IN']},
 {q:"Saca todo donde nickname NOT IN ('Nova','Rex'). Tipea:",r:"SELECT * FROM players WHERE nickname NOT IN ('Nova', 'Rex')",usa:['IN','NOT']},
@@ -655,7 +655,7 @@ var MISIONES=[
 {q:"Saca todo donde nickname IN (SELECT nickname FROM champions). Tipea:",r:'SELECT * FROM players WHERE nickname IN (SELECT nickname FROM champions)',usa:['IN','SUBQUERY']},
 {q:"BOSS: Saca guild, COUNT(*) donde nickname IN ('Nova','Rex','Kai') GROUP BY guild HAVING COUNT(*) > 1 ORDER BY COUNT(*) DESC. Tipea:",r:"SELECT guild, COUNT(*) FROM players WHERE nickname IN ('Nova', 'Rex', 'Kai') GROUP BY guild HAVING COUNT(*) > 1 ORDER BY COUNT(*) DESC",usa:['IN','GROUP BY','HAVING','ORDER BY']}
 ]},
-{id:'R5',tier:'RECLUTA',unlock:10,titulo:'RECLUTA 5 - Alias limpios',historia:'El cliente quiere ver nickname como alias. 20 pasos.',pasos:[
+{id:'R5',tier:'RECLUTA',unlock:16,titulo:'RECLUTA 5 - Alias limpios',historia:'El cliente quiere ver nickname como alias. 20 pasos.',pasos:[
 {q:'Saca nickname como alias de players. Tipea:',r:'SELECT nickname AS alias FROM players',usa:['AS']},
 {q:'Saca level como nivel de players. Tipea:',r:'SELECT level AS nivel FROM players',usa:['AS']},
 {q:'Saca nickname, level como nivel. Tipea:',r:'SELECT nickname, level AS nivel FROM players',usa:['AS']},
@@ -677,7 +677,7 @@ var MISIONES=[
 {q:'Saca nickname como alias donde level BETWEEN 10 AND 20. Tipea:',r:'SELECT nickname AS alias FROM players WHERE level BETWEEN 10 AND 20',usa:['AS','BETWEEN']},
 {q:'BOSS: Saca guild como gremio, COUNT(*) como total donde level > 10 GROUP BY guild HAVING COUNT(*) > 1 ORDER BY total DESC. Tipea:',r:'SELECT guild AS gremio, COUNT(*) AS total FROM players WHERE level > 10 GROUP BY guild HAVING COUNT(*) > 1 ORDER BY total DESC',usa:['AS','GROUP BY','HAVING','ORDER BY']}
 ]},
-{id:'G1',tier:'GREMIO',unlock:15,titulo:'GREMIO 1 - Quien SI jugo',historia:'Junta players con matches. 20 pasos.',pasos:[
+{id:'G1',tier:'GREMIO',unlock:22,titulo:'GREMIO 1 - Quien SI jugo',historia:'Junta players con matches. 20 pasos.',pasos:[
 {q:'Junta players con matches INNER JOIN. Tipea:',r:'SELECT players.nickname, matches.score FROM players INNER JOIN matches ON players.id = matches.player_id',usa:['INNER JOIN']},
 {q:'Junta players con matches, solo score > 100. Tipea:',r:'SELECT players.nickname, matches.score FROM players INNER JOIN matches ON players.id = matches.player_id WHERE matches.score > 100',usa:['INNER JOIN','WHERE']},
 {q:'Junta players con matches, solo score > 50 AND level > 10. Tipea:',r:'SELECT players.nickname, matches.score FROM players INNER JOIN matches ON players.id = matches.player_id WHERE matches.score > 50 AND players.level > 10',usa:['INNER JOIN','WHERE']},
@@ -699,7 +699,7 @@ var MISIONES=[
 {q:'Junta y saca guild, SUM(score) GROUP BY guild. Tipea:',r:'SELECT players.guild, SUM(matches.score) FROM players INNER JOIN matches ON players.id = matches.player_id GROUP BY players.guild',usa:['INNER JOIN','GROUP BY']},
 {q:'BOSS: Saca top 3 guilds por score total con JOIN + GROUP BY + HAVING + ORDER BY + LIMIT. Tipea:',r:'SELECT players.guild, SUM(matches.score) FROM players INNER JOIN matches ON players.id = matches.player_id GROUP BY players.guild HAVING SUM(matches.score) > 100 ORDER BY SUM(matches.score) DESC LIMIT 3',usa:['INNER JOIN','GROUP BY','HAVING','ORDER BY','LIMIT']}
 ]},
-{id:'G2',tier:'GREMIO',unlock:15,titulo:'GREMIO 2 - Quien NUNCA jugo',historia:'TODOS los players aunque no hayan jugado. 20 pasos.',pasos:[
+{id:'G2',tier:'GREMIO',unlock:22,titulo:'GREMIO 2 - Quien NUNCA jugo',historia:'TODOS los players aunque no hayan jugado. 20 pasos.',pasos:[
 {q:'Junta players con matches LEFT JOIN. Tipea:',r:'SELECT players.nickname, matches.score FROM players LEFT JOIN matches ON players.id = matches.player_id',usa:['LEFT JOIN']},
 {q:'Saca solo los que NUNCA jugaron. Tipea:',r:'SELECT players.nickname FROM players LEFT JOIN matches ON players.id = matches.player_id WHERE matches.player_id IS NULL',usa:['LEFT JOIN','WHERE']},
 {q:'Saca solo los que SI jugaron con LEFT JOIN. Tipea:',r:'SELECT players.nickname FROM players LEFT JOIN matches ON players.id = matches.player_id WHERE matches.player_id IS NOT NULL',usa:['LEFT JOIN','WHERE']},
@@ -721,7 +721,7 @@ var MISIONES=[
 {q:'LEFT JOIN y HAVING COUNT < 1. Tipea:',r:'SELECT players.nickname, COUNT(matches.id) FROM players LEFT JOIN matches ON players.id = matches.player_id GROUP BY players.nickname HAVING COUNT(matches.id) < 1',usa:['LEFT JOIN','GROUP BY','HAVING']},
 {q:'BOSS: Saca players sin jugar, ordenados, con LEFT JOIN + WHERE IS NULL + ORDER BY. Tipea:',r:'SELECT players.nickname FROM players LEFT JOIN matches ON players.id = matches.player_id WHERE matches.player_id IS NULL ORDER BY players.nickname ASC',usa:['LEFT JOIN','WHERE','ORDER BY']}
 ]},
-{id:'G3',tier:'GREMIO',unlock:15,titulo:'GREMIO 3 - Junta listas',historia:'Pega listas sin repetidos. 20 pasos.',pasos:[
+{id:'G3',tier:'GREMIO',unlock:22,titulo:'GREMIO 3 - Junta listas',historia:'Pega listas sin repetidos. 20 pasos.',pasos:[
 {q:'Pega nickname de gods y champions UNION. Tipea:',r:'SELECT nickname FROM gods UNION SELECT nickname FROM champions',usa:['UNION']},
 {q:'Pega nickname UNION ALL. Tipea:',r:'SELECT nickname FROM gods UNION ALL SELECT nickname FROM champions',usa:['UNION ALL']},
 {q:'Pega nickname de players y gods UNION. Tipea:',r:'SELECT nickname FROM players UNION SELECT nickname FROM gods',usa:['UNION']},
@@ -743,7 +743,7 @@ var MISIONES=[
 {q:"Pega nickname UNION con WHERE IN. Tipea:",r:"SELECT nickname FROM gods WHERE nickname IN ('Nova','Rex') UNION SELECT nickname FROM champions WHERE nickname IN ('Nova','Rex')",usa:['UNION','IN']},
 {q:'BOSS: Pega top 10 nickname de 3 tablas UNION + ORDER BY + LIMIT. Tipea:',r:'SELECT nickname FROM gods UNION SELECT nickname FROM champions UNION SELECT nickname FROM players ORDER BY nickname ASC LIMIT 10',usa:['UNION','ORDER BY','LIMIT']}
 ]},
-{id:'G4',tier:'GREMIO',unlock:15,titulo:'GREMIO 4 - Maestro y aprendiz',historia:'Saca assassin y su mentor. 20 pasos.',pasos:[
+{id:'G4',tier:'GREMIO',unlock:22,titulo:'GREMIO 4 - Maestro y aprendiz',historia:'Saca assassin y su mentor. 20 pasos.',pasos:[
 {q:'Saca assassin y mentor de assassins. Tipea:',r:'SELECT a.nickname AS assassin, b.nickname AS mentor FROM assassins a JOIN assassins b ON a.mentor_id = b.id',usa:['AUTOJOIN']},
 {q:'Saca assassin y mentor con LEFT JOIN. Tipea:',r:'SELECT a.nickname AS assassin, b.nickname AS mentor FROM assassins a LEFT JOIN assassins b ON a.mentor_id = b.id',usa:['AUTOJOIN','LEFT JOIN']},
 {q:'Saca assassins sin mentor. Tipea:',r:'SELECT a.nickname AS assassin FROM assassins a LEFT JOIN assassins b ON a.mentor_id = b.id WHERE b.id IS NULL',usa:['AUTOJOIN','LEFT JOIN']},
@@ -765,7 +765,7 @@ var MISIONES=[
 {q:'Saca mentor, COUNT aprendices ORDER BY COUNT DESC. Tipea:',r:'SELECT b.nickname AS mentor, COUNT(*) AS total FROM assassins a JOIN assassins b ON a.mentor_id = b.id GROUP BY b.nickname ORDER BY total DESC',usa:['AUTOJOIN','GROUP BY','ORDER BY']},
 {q:'BOSS: Saca mentor, COUNT aprendices con HAVING > 1 ORDER BY total DESC LIMIT 3. Tipea:',r:'SELECT b.nickname AS mentor, COUNT(*) AS total FROM assassins a JOIN assassins b ON a.mentor_id = b.id GROUP BY b.nickname HAVING COUNT(*) > 1 ORDER BY total DESC LIMIT 3',usa:['AUTOJOIN','GROUP BY','HAVING','ORDER BY','LIMIT']}
 ]},
-{id:'G5',tier:'GREMIO',unlock:15,titulo:'GREMIO 5 - Cuenta tu ejercito',historia:'Cuenta warriors por guild. 20 pasos.',pasos:[
+{id:'G5',tier:'GREMIO',unlock:22,titulo:'GREMIO 5 - Cuenta tu ejercito',historia:'Cuenta warriors por guild. 20 pasos.',pasos:[
 {q:'Cuenta warriors por guild GROUP BY. Tipea:',r:'SELECT guild, COUNT(*) FROM warriors GROUP BY guild',usa:['GROUP BY']},
 {q:'Cuenta players por guild GROUP BY. Tipea:',r:'SELECT guild, COUNT(*) FROM players GROUP BY guild',usa:['GROUP BY']},
 {q:'Saca guild, AVG(power) de warriors GROUP BY guild. Tipea:',r:'SELECT guild, AVG(power) FROM warriors GROUP BY guild',usa:['GROUP BY','AVG']},
@@ -787,7 +787,7 @@ var MISIONES=[
 {q:'Saca guild, SUM(power) HAVING SUM(power) > 500. Tipea:',r:'SELECT guild, SUM(power) FROM warriors GROUP BY guild HAVING SUM(power) > 500',usa:['GROUP BY','HAVING','SUM']},
 {q:'BOSS: Saca guild, COUNT(*), AVG(power) donde power > 50 GROUP BY guild HAVING COUNT(*) > 1 ORDER BY AVG(power) DESC. Tipea:',r:'SELECT guild, COUNT(*), AVG(power) FROM warriors WHERE power > 50 GROUP BY guild HAVING COUNT(*) > 1 ORDER BY AVG(power) DESC',usa:['WHERE','GROUP BY','HAVING','ORDER BY']}
 ]},
-{id:'J1',tier:'JEFE FINAL',unlock:18,titulo:'JEFE FINAL 1 - Ranking',historia:'Ranking de gremios. 20 pasos.',pasos:[
+{id:'J1',tier:'JEFE FINAL',unlock:22,titulo:'JEFE FINAL 1 - Ranking',historia:'Ranking de gremios. 20 pasos.',pasos:[
 {q:'Saca guild con mas de 2 warriors, ordenado DESC. Tipea:',r:'SELECT guild, COUNT(*) FROM warriors GROUP BY guild HAVING COUNT(*) > 2 ORDER BY COUNT(*) DESC',usa:['GROUP BY','HAVING','ORDER BY']},
 {q:'Saca guild, COUNT(*) GROUP BY guild HAVING COUNT(*) > 1. Tipea:',r:'SELECT guild, COUNT(*) FROM warriors GROUP BY guild HAVING COUNT(*) > 1',usa:['GROUP BY','HAVING']},
 {q:'Saca guild, COUNT(*) GROUP BY guild HAVING COUNT(*) > 5. Tipea:',r:'SELECT guild, COUNT(*) FROM warriors GROUP BY guild HAVING COUNT(*) > 5',usa:['GROUP BY','HAVING']},
@@ -809,7 +809,7 @@ var MISIONES=[
 {q:'Saca guild, COUNT(*) GROUP BY guild HAVING COUNT(*) > 2 ORDER BY COUNT(*) DESC, guild ASC. Tipea:',r:'SELECT guild, COUNT(*) FROM warriors GROUP BY guild HAVING COUNT(*) > 2 ORDER BY COUNT(*) DESC, guild ASC',usa:['GROUP BY','HAVING','ORDER BY']},
 {q:'BOSS: Saca guild, COUNT(*), AVG(power) donde power > 50 GROUP BY guild HAVING COUNT(*) > 1 ORDER BY AVG(power) DESC LIMIT 3. Tipea:',r:'SELECT guild, COUNT(*), AVG(power) FROM warriors WHERE power > 50 GROUP BY guild HAVING COUNT(*) > 1 ORDER BY AVG(power) DESC LIMIT 3',usa:['WHERE','GROUP BY','HAVING','ORDER BY','LIMIT']}
 ]},
-{id:'J2',tier:'JEFE FINAL',unlock:18,titulo:'JEFE FINAL 2 - Proyecto indie',historia:'Reporte completo. 20 pasos.',pasos:[
+{id:'J2',tier:'JEFE FINAL',unlock:22,titulo:'JEFE FINAL 2 - Proyecto indie',historia:'Reporte completo. 20 pasos.',pasos:[
 {q:'Saca guild, COUNT(*) de warriors con power > 50, solo guilds con mas de 1, ordenado DESC. Tipea:',r:'SELECT guild, COUNT(*) FROM warriors WHERE power > 50 GROUP BY guild HAVING COUNT(*) > 1 ORDER BY COUNT(*) DESC',usa:['WHERE','GROUP BY','HAVING','ORDER BY']},
 {q:'Saca guild, COUNT(*) donde power > 100 GROUP BY guild HAVING COUNT(*) > 1 ORDER BY COUNT(*) DESC. Tipea:',r:'SELECT guild, COUNT(*) FROM warriors WHERE power > 100 GROUP BY guild HAVING COUNT(*) > 1 ORDER BY COUNT(*) DESC',usa:['WHERE','GROUP BY','HAVING','ORDER BY']},
 {q:'Saca guild, AVG(power) donde power > 50 GROUP BY guild HAVING AVG(power) > 60 ORDER BY AVG(power) DESC. Tipea:',r:'SELECT guild, AVG(power) FROM warriors WHERE power > 50 GROUP BY guild HAVING AVG(power) > 60 ORDER BY AVG(power) DESC',usa:['WHERE','GROUP BY','HAVING','ORDER BY','AVG']},
@@ -831,7 +831,7 @@ var MISIONES=[
 {q:'Saca guild, COUNT(*), AVG(power) GROUP BY guild HAVING COUNT(*) > 1 ORDER BY AVG(power) DESC. Tipea:',r:'SELECT guild, COUNT(*), AVG(power) FROM warriors GROUP BY guild HAVING COUNT(*) > 1 ORDER BY AVG(power) DESC',usa:['GROUP BY','HAVING','ORDER BY','AVG']},
 {q:'BOSS FINAL: Saca guild, COUNT(*), SUM(power), AVG(power) donde power > 50 GROUP BY guild HAVING COUNT(*) > 1 AND AVG(power) > 60 ORDER BY SUM(power) DESC LIMIT 3. Tipea:',r:'SELECT guild, COUNT(*), SUM(power), AVG(power) FROM warriors WHERE power > 50 GROUP BY guild HAVING COUNT(*) > 1 AND AVG(power) > 60 ORDER BY SUM(power) DESC LIMIT 3',usa:['WHERE','GROUP BY','HAVING','ORDER BY','SUM','AVG']}
 ]},
-{id:'J3',tier:'JEFE FINAL',unlock:18,titulo:'JEFE FINAL 3 - Boss de Bosses',historia:'Top sin repetidos, ordenados. 20 pasos.',pasos:[
+{id:'J3',tier:'JEFE FINAL',unlock:22,titulo:'JEFE FINAL 3 - Boss de Bosses',historia:'Top sin repetidos, ordenados. 20 pasos.',pasos:[
 {q:'Saca DISTINCT guild de warriors ordenado por guild ASC. Tipea:',r:'SELECT DISTINCT guild FROM warriors ORDER BY guild ASC',usa:['DISTINCT','ORDER BY']},
 {q:'Saca DISTINCT guild de warriors ordenado DESC. Tipea:',r:'SELECT DISTINCT guild FROM warriors ORDER BY guild DESC',usa:['DISTINCT','ORDER BY']},
 {q:'Saca DISTINCT nickname de players. Tipea:',r:'SELECT DISTINCT nickname FROM players',usa:['DISTINCT']},
@@ -852,8 +852,7 @@ var MISIONES=[
 {q:'Saca DISTINCT guild UNION DISTINCT guild. Tipea:',r:'SELECT DISTINCT guild FROM players UNION SELECT DISTINCT guild FROM warriors',usa:['DISTINCT','UNION']},
 {q:'Saca DISTINCT guild ORDER BY guild ASC. Tipea:',r:'SELECT DISTINCT guild FROM warriors ORDER BY guild ASC',usa:['DISTINCT','ORDER BY']},
 {q:'BOSS FINAL: Saca DISTINCT guild de warriors donde power > 50 ORDER BY guild ASC LIMIT 10. Tipea:',r:'SELECT DISTINCT guild FROM warriors WHERE power > 50 ORDER BY guild ASC LIMIT 10',usa:['DISTINCT','WHERE','ORDER BY','LIMIT']}]},
-
- {id:'L1',tier:'LEGEND',unlock:19,titulo:'LEGEND 1 - Top y conteo',historia:'Eres analista: top 5 y conteos. 20 pasos.',pasos:[
+ {id:'L1',tier:'LEGEND',unlock:22,titulo:'LEGEND 1 - Top y conteo',historia:'Eres analista: top 5 y conteos. 20 pasos.',pasos:[
   {q:'Saca top 5 ORDER BY level DESC LIMIT 5. Tipea:',r:'SELECT * FROM players ORDER BY level DESC LIMIT 5',usa:['ORDER BY','LIMIT']},
   {q:'Saca COUNT(*) de players. Tipea:',r:'SELECT COUNT(*) FROM players',usa:['COUNT']},
   {q:'Saca AVG(level) de players. Tipea:',r:'SELECT AVG(level) FROM players',usa:['AVG']},
@@ -927,47 +926,62 @@ function mostrarMisionBox(){
   var mb = el('misionBox');
   if(!mb) return;
   mb.style.display = 'block';
-  var hechas = misionesHechas.length;
   var total = MISIONES.length;
+  var cuenta = '📜 ' + misionesHechas.length + '/' + total + ' · 🤖 IA ' + misionesHechasIA.length + '/' + total;
   if(nivelesCompletados < 10){
-    mb.innerHTML = '🎯 MISIONES 🔒 - Se desbloquean en Nivel 10. Llevas ' + nivelesCompletados + '/10 niveles. Misiones: ' + hechas + '/' + total;
+    mb.innerHTML = '🎯 MISIONES 🔒 - Se desbloquean en Nivel 10. Llevas ' + nivelesCompletados + '/10 niveles. ' + cuenta;
   } else if(nivelesCompletados < 15){
-    mb.innerHTML = '🎯 MISIONES - RECLUTA DESBLOQUEADO ✅ - GREMIO en Nivel 15 - Misiones: ' + hechas + '/' + total;
+    mb.innerHTML = '🎯 MISIONES - RECLUTA DESBLOQUEADO ✅ - GREMIO en Nivel 15 - ' + cuenta;
   } else if(nivelesCompletados < 18){
-    mb.innerHTML = '🎯 MISIONES - RECLUTA + GREMIO DESBLOQUEADOS ✅ - JEFE FINAL en Nivel 18 - Misiones: ' + hechas + '/' + total;
+    mb.innerHTML = '🎯 MISIONES - RECLUTA + GREMIO DESBLOQUEADOS ✅ - JEFE FINAL en Nivel 18 - ' + cuenta;
   } else if(nivelesCompletados < 19){
-    mb.innerHTML = '🎯 MISIONES - JEFE FINAL DESBLOQUEADO ✅ - LEGEND en Nivel 19 - Misiones: ' + hechas + '/' + total;
+    mb.innerHTML = '🎯 MISIONES - JEFE FINAL DESBLOQUEADO ✅ - LEGEND en Nivel 19 - ' + cuenta;
   } else if(nivelesCompletados < 27){
-    mb.innerHTML = '🎯 MISIONES - LEGEND DESBLOQUEADO ✅ - DBA en Nivel 27 - Misiones: ' + hechas + '/' + total;
+    mb.innerHTML = '🎯 MISIONES - LEGEND DESBLOQUEADO ✅ - DBA en Nivel 27 - ' + cuenta;
   } else if(nivelesCompletados < 29){
-    mb.innerHTML = '🎯 MISIONES - DBA DESBLOQUEADO ✅ - ROOT en Nivel 29 - Misiones: ' + hechas + '/' + total;
+    mb.innerHTML = '🎯 MISIONES - DBA DESBLOQUEADO ✅ - ROOT en Nivel 29 - ' + cuenta;
   } else {
-    mb.innerHTML = '🎯 MISIONES - TODO DESBLOQUEADO 🔥 - Misiones: ' + hechas + '/' + total;
+    mb.innerHTML = '🎯 MISIONES - TODO DESBLOQUEADO 🔥 - ' + cuenta;
   }
 }
-// Abre lista de misiones
-function abrirMisiones(){
+// Pantalla de misiones: dos listas independientes, clasicas e IA
+function abrirMisiones(tab){
   if(examenActivo || misionActiva || diariaActiva) return alert('Termina lo que estas haciendo primero.');
+  window._misionTab = tab === 'ia' ? 'ia' : 'clasica';
+  var esIA = window._misionTab === 'ia';
+  var hechas = esIA ? misionesHechasIA : misionesHechas;
   var html = '<div style="text-align:left;line-height:1.8">';
+  html += '<div style="display:flex;gap:8px;margin:8px 0">' +
+    '<button class="btn" style="flex:1;' + (!esIA ? 'background:#ffe600;color:#000' : '') + '" onclick="abrirMisiones(\'clasica\')">📜 CLÁSICAS ' + misionesHechas.length + '/' + MISIONES.length + '</button>' +
+    '<button class="btn" style="flex:1;' + (esIA ? 'background:#00e5ff;color:#000' : '') + '" onclick="abrirMisiones(\'ia\')">🤖 IA ' + misionesHechasIA.length + '/' + MISIONES.length + '</button></div>';
+  if(esIA) html += '<div style="color:#00e5ff;font-size:12px">🤖 IA: sin pista, sin bloques, puro tipeo. Retos del nivel de la misión para arriba.</div>';
+  else if(misionesHechasIA.length === MISIONES.length && misionesHechas.length < MISIONES.length)
+    html += '<div style="color:#ffe600;font-size:12px">✅ Ya hiciste todas las IA, pero te faltan las clásicas: ' + misionesHechas.length + '/' + MISIONES.length + '</div>';
   MISIONES.forEach(function(m,i){
     var desbloq = nivelesCompletados >= m.unlock;
-    var hecha = misionesHechas.includes(m.id);
-    html += '<div style="border:1px solid ' + (hecha ? '#00ff9d' : desbloq ? '#ffe600' : '#333') + ';padding:10px;margin:8px 0;background:#000"><b>' + (hecha ? '✅ ' : desbloq ? '▶ ' : '🔒 ') + m.titulo + ' - 20 PASOS</b><br><span style="color:#ccc;font-size:12px">' + m.historia + '</span><br><button class="btnMision" ' + (desbloq ? 'onclick="iniciarMision(' + i + ')"' : 'disabled') + '>' + (hecha ? 'REPETIR' : 'JUGAR') + ' - ' + (desbloq ? 'DESBLOQUEADO' : 'NIVEL ' + m.unlock) + '</button></div>';
+    var hecha = hechas.includes(m.id);
+    html += '<div style="border:1px solid ' + (hecha ? '#00ff9d' : desbloq ? '#ffe600' : '#333') + ';padding:10px;margin:8px 0;background:#000"><b>' + (hecha ? '✅ ' : desbloq ? '▶ ' : '🔒 ') + m.titulo + ' - 20 PASOS</b><br><span style="color:#ccc;font-size:12px">' + m.historia + '</span><br><button class="btnMision" ' + (desbloq ? 'onclick="iniciarMision(' + i + ',' + esIA + ')"' : 'disabled') + '>' + (hecha ? 'REPETIR' : 'JUGAR') + ' - ' + (desbloq ? 'DESBLOQUEADO' : 'NIVEL ' + m.unlock) + '</button></div>';
   });
   html += '<button class="btn" onclick="siguiente()">VOLVER A NIVELES</button></div>';
-  el('tema').textContent = '🎯 MISIONES - ' + misionesHechas.length + '/' + MISIONES.length;
-  el('pregunta').innerHTML = 'Elige tu mision. Son casos de vida real, tipo entrevista, pero con skin de juego. Cada una tiene 20 pasos.';
+  el('tema').textContent = '🎯 MISIONES ' + (esIA ? '🤖 IA' : '📜 CLÁSICAS') + ' - ' + hechas.length + '/' + MISIONES.length;
+  el('pregunta').innerHTML = esIA
+    ? 'Misiones IA: 20 retos generados, sin pista y a puro tipeo. Progreso aparte de las clásicas.'
+    : 'Elige tu mision. Son casos de vida real, tipo entrevista, pero con skin de juego. Cada una tiene 20 pasos.';
   el('opciones').innerHTML = html;
   el('msg').textContent = '';
 }
 // Muestra paso actual mision
 function mostrarPasoMision(){
   var m = MISIONES[misionIdx];
-  var paso = m.pasos[misionPaso];
-  el('tema').textContent = '🎯 MISION ' + m.tier + ' - ' + m.titulo + ' - PASO ' + (misionPaso+1) + '/20 - Aciertos: ' + misionScore;
+  var paso = window._misionEsIA ? window._misionPasosIA[misionPaso] : m.pasos[misionPaso];
+  el('tema').textContent = (window._misionEsIA ? '🤖 MISION IA ' : '🎯 MISION ') + m.tier + ' - ' + m.titulo + ' - PASO ' + (misionPaso+1) + '/20 - Aciertos: ' + misionScore;
   el('pregunta').innerHTML = m.historia + '<br><br><b>PASO ' + (misionPaso+1) + '/20:</b><br>' + campoDialecto(paso.q);
   el('esquemaBox').style.display = 'block';
   if(el('pythonBox')) el('pythonBox').style.display = 'none';
+  // IA: sin pista. Clasica: pista segun tier, como ya estaba
+  el('btnPista').disabled = !!window._misionEsIA;
+  el('btnPista').textContent = window._misionEsIA ? '🚫 SIN PISTA EN IA' : '💡 VER PISTA';
+  el('ayuda').textContent = window._misionEsIA ? '' : (paso.h || '');
   resp = campoDialecto(paso.r);
   respReal = campoDialecto(paso.r);
   modo = 'type';
@@ -975,11 +989,27 @@ function mostrarPasoMision(){
   renderOpciones(false);
   el('msg').innerHTML = '';
 }
-// Inicia mision seleccionada
-function iniciarMision(i){
+// Inicia mision seleccionada, clasica o IA
+function iniciarMision(i, esIA){
   var m = MISIONES[i];
   if(nivelesCompletados < m.unlock)
     return alert('🔒 Necesitas Nivel ' + m.unlock + '. Llevas ' + nivelesCompletados + '.');
+  window._misionEsIA = !!esIA;
+  if(window._misionEsIA){
+    // IA mas dura: retos solo de niveles del unlock para arriba, pura practica
+    var desde = Math.max(0, m.unlock - 3);
+    var pool = ORDEN_NIVELES.slice(desde).filter(function(k){ return nivelesHechos.includes(k); });
+    if(!pool.length) pool = getHechos();
+    var pasos = [], intentos = 0;
+    while(pasos.length < 20 && intentos < 200){
+      intentos++;
+      var nn = pool[Math.floor(Math.random() * pool.length)];
+      var g = gen(nn, 10 + Math.floor(Math.random() * 40));
+      if(g && g.modo === 'type' && g.resp) pasos.push({q:g.q, r:g.resp});
+    }
+    if(pasos.length < 20) return alert('🤖 No se pudieron generar los retos IA. Prueba la clásica.');
+    window._misionPasosIA = pasos;
+  }
   misionActiva = true;
   misionIdx = i;
   misionActual = m;
@@ -1013,46 +1043,23 @@ function siguientePasoMision(){
     misionActiva = false;
     var m = MISIONES[misionIdx];
     if(misionScore >= 15){
-      xp += 30;
+      xp += window._misionEsIA ? 40 : 30;
       racha++;
-      if(!misionesHechas.includes(m.id)) misionesHechas.push(m.id);
-      el('msg').innerHTML = '<span class="good">✅ MISION COMPLETADA! ' + misionScore + '/20 - +30 XP - ' + m.titulo + '</span>';
+      var lista = window._misionEsIA ? misionesHechasIA : misionesHechas;
+      if(!lista.includes(m.id)) lista.push(m.id);
+      el('msg').innerHTML = '<span class="good">✅ MISION ' + (window._misionEsIA ? 'IA ' : '') + 'COMPLETADA! ' + misionScore + '/20 - +' + (window._misionEsIA ? 40 : 30) + ' XP - ' + m.titulo + '</span>';
       sonidoGamer('mario');
     } else {
       racha = 0;
       el('msg').innerHTML = '<span class="bad">❌ MISION NO PASADA - Sacaste ' + misionScore + '/20, necesitas 15/20. Intenta de nuevo.</span>';
       sonidoGamer('mal');
     }
+    el('btnPista').disabled = false;
+    el('btnPista').textContent = '💡 VER PISTA';
     guardar();
     return;
   }
   mostrarPasoMision();
-}
-
-// ===== PARTE 3/4 - BURBUJA, DIARIA, EXAMEN, PASOS =====
-function dedupe(id){
-  var t = document.querySelectorAll('#' + id);
-  for(var i = 1; i < t.length; i++) t[i].remove();
-}
-function getHechos(){
-  var h = ORDEN_NIVELES.filter(function(n){ return nivelesHechos.includes(n) });
-  return h.length ? h : ['intro','distinct','where'];
-}
-const TIERS = [
-  [30, 'tier-7'],
-  [20, 'tier-6'],
-  [15, 'tier-5'],
-  [10, 'tier-4'],
-  [7,  'tier-3'],
-  [3,  'tier-2'],
-  [0,  'tier-1']
-];
-function actualizarBurbujaRacha(){
-  dedupe('burbujaRacha');
-  const b = el('burbujaRacha'), n = el('numRacha');
-  if(!b || !n) return;
-  n.textContent = racha;
-  b.className = (TIERS.find(([min]) => racha >= min) || TIERS.at(-1))[1];
 }
 // Arma prestigio como proyecto
 function construirPrestigioDinamico(){
@@ -4559,7 +4566,15 @@ function cambiarNivel(){
   if(revisarDisclaimer()) return;
   siguiente();
 }
+// Rebaraja la practica del nivel actual, sin tocar progreso
 function resetear(){
+  if(examenActivo || diariaActiva || misionActiva) return alert('Termina lo que estas haciendo primero.');
+  if(!confirm('🔀 ¿Rebarajar la práctica de este nivel?\n\nNo pierdes progreso ni XP, nomás se revuelve el mazo de preguntas.')) return;
+  if(window._baraja){
+    delete window._baraja[nivelActual];
+    delete window._baraja[nivelActual + '_sqlite'];
+    delete window._baraja[nivelActual + '_postgres'];
+  }
   try{ localStorage.removeItem('mazoSQLJourney_' + nivelActual); }catch(e){}
   siguiente();
 }
