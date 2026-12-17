@@ -4765,6 +4765,17 @@ function mostrarResultado(sql){
     box.style.display = 'block';
   }
 }
+// Ejecuta SELECT en SQLite y regresa texto comparable
+function ejecutarSQLiteSync(sql){
+  var res = dbReal.exec(sql);
+  if(!res.length) return 'OK, sin filas.';
+  var cols = res[0].columns;
+  var txt = cols.join(' | ');
+  res[0].values.forEach(function(f){
+    txt += '\n' + f.map(function(v){ return v === null ? 'NULL' : v; }).join(' | ');
+  });
+  return txt;
+}
 // Compara resultado real, solo SQLite
 function compararReal(userSQL, correctaSQL){
   if(DIALECTO === 'postgres') return null;
@@ -4772,10 +4783,8 @@ function compararReal(userSQL, correctaSQL){
   if(!/^\s*(SELECT|WITH)\s/i.test(userSQL || '')) return null;
   if(!/^\s*(SELECT|WITH)\s/i.test(correctaSQL || '')) return null;
   try{
-    var a = ejecutarReal(userSQL);
-    var b = ejecutarReal(correctaSQL);
-    if(!a || !b) return null;
-    if(a.indexOf('ERROR') === 0 || b.indexOf('ERROR') === 0) return null;
+    var a = ejecutarSQLiteSync(userSQL);
+    var b = ejecutarSQLiteSync(correctaSQL);
     return a === b;
   }catch(e){ return null; }
 }
@@ -4820,7 +4829,7 @@ function cambiarDialecto(d){
   if(d === 'sqlite') iniciarSQLReal();
 }
 pintarToggleDialecto();
-iniciarSQLReal();
+iniciarArranque();
 
 // Carga PGlite y crea tablas
 async function iniciarPostgres(){
