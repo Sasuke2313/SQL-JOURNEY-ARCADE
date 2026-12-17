@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "identifier": "com.sasuke2313.sqljourney",
   "build": {
-    "frontendDist": "../"
+    "frontendDist": "../dist"
   },
   "app": {
     "windows": [
