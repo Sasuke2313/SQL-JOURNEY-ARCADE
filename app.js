@@ -4674,26 +4674,6 @@ function iniciarSQLReal(){
     }).catch(function(){ window.__sqlIniciando = false; });
   });
 }
-// Crear base Postgres real
-function iniciarPGReal(){
-  if(pgListo || window.__pgIniciando) return;
-  window.__pgIniciando = true;
-  import('https://cdn.jsdelivr.net/npm/@electric-sql/pglite/dist/index.js').then(function(mod){
-    pgReal = new mod.PGlite();
-    return pgReal.exec(TABLAS_SQL.join('\n'));
-  }).then(function(){
-    pgListo = true;
-  }).catch(function(e){
-    window.__pgIniciando = false;
-    pgReal = null;
-  });
-}
-// Arranca el motor del dialecto activo
-function iniciarMotorActivo(){
-  if(DIALECTO === 'postgres') iniciarPGReal();
-  else iniciarSQLReal();
-}
-iniciarMotorActivo();
 // Escapa texto pa HTML
 function escHTML(v){
   return String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
@@ -4812,7 +4792,7 @@ setTimeout(function(){
 }, 500);
 // 7. MODO LIBRE
 // DIALECTO ya vive arriba
-var pgReal = null, pgListo = false, pgCargando = false;
+var pgCargando = false;
 
 /// Cambia dialecto y repinta
 function cambiarDialecto(d){
@@ -4821,12 +4801,10 @@ function cambiarDialecto(d){
     return alert('🚫 Termina lo que estás haciendo primero.');
   activarDialecto(d, true);
   guardar();
-  if(d === 'postgres') iniciarPostgres();
-  else iniciarSQLReal();
+  if(d === 'sqlite') iniciarSQLReal();
 }
 pintarToggleDialecto();
-if(DIALECTO === 'postgres') iniciarPostgres();
-else iniciarSQLReal();
+iniciarSQLReal();
 
 // Carga PGlite y crea tablas
 async function iniciarPostgres(){
@@ -4845,13 +4823,12 @@ async function iniciarPostgres(){
 }
 // Abre modo libre
 function abrirModoLibre(){
-  if(DIALECTO === 'postgres'){
-    if(!pgListo){ iniciarPostgres(); return alert('🧪 MODO LIBRE esta cargando Postgres, espera unos seg y dale otra vez.'); }
-  }else{
-    if(!sqlListo){ iniciarSQLReal(); return alert('🧪 MODO LIBRE esta cargando sql.js, espera 2 seg y dale otra vez.'); }
-  }
+  if(DIALECTO === 'postgres' && !pgListo) iniciarPostgres();
+  if(DIALECTO === 'sqlite' && !sqlListo) iniciarSQLReal();
   pintarToggleDialecto();
   el('modoLibreBox').style.display = 'flex';
+  if(DIALECTO === 'postgres' && !pgListo)
+    el('mlOut').textContent = 'Cargando Postgres, en compus modestas puede tardar. Escribe tu query y dale correr, espera solo.';
 }
 // Cierra modo libre
 function cerrarModoLibre(){
@@ -4876,7 +4853,8 @@ async function ejecutarReal(sql){
 }
 // Ejecuta SQL en Postgres
 async function ejecutarPostgres(sql){
-  if(!pgReal) return 'ERROR: motor cargando, espera';
+  if(!pgListo) await iniciarPostgres();
+  if(!pgReal) return 'ERROR: Postgres no pudo cargar';
   try{
     var res = await pgReal.exec(sql);
     var ultimo = null;
@@ -4900,7 +4878,9 @@ async function ejecutarPostgres(sql){
 // Corre query modo libre
 async function correrModoLibre(){
   var sql=el('mlInput').value||''; if(!sql.trim()) return;
-  el('mlOut').textContent='Ejecutando...';
+  el('mlOut').textContent = (DIALECTO === 'postgres' && !pgListo)
+    ? 'Cargando Postgres, en compus modestas puede tardar...'
+    : 'Ejecutando...';
   var out=await ejecutarReal(sql);
   el('mlOut').textContent=out||'Sin resultado';
   el('mlPy').textContent='🐍 '+pythonDe(sql);
