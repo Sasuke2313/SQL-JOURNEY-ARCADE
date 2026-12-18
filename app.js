@@ -11,6 +11,16 @@ function norm(s){
     .replace(/\s*([(),=<>!+\-*\/%\.]+)\s*/g, '$1')
     .trim();
 }
+// Escapa texto para meterlo seguro en HTML
+function escHTML(s){
+  if(s === null || s === undefined) return '';
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 // Orden real de niveles, igual que los bancos
 var ORDEN_NIVELES=['intro','distinct','where','combo','paren','in','between','like','alias','math','round','fechas','orderby','agregados','groupby','having','texto','case','cast','joins','autojoin','union','subquery','cte','window','insert','update','delete','sucios','crear','index','transacciones','recursivo','dialecto','proyecto'];
 // ===== DIALECTO: mismo curso, prestigio compartido =====
