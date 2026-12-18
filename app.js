@@ -1245,29 +1245,119 @@ var PRESTIGIO_DINAMICO = [];
 // ===== DIARIA IA: elegir clasica o IA =====
 window._diariaIA = false;
 window._diariaElegida = false;
+window._iaPaso = 0;
+window._iaParcial = false;
+window._diariaIAInicio = 0;
 function elegirDiaria(esIA){
   window._diariaIA = esIA;
   window._diariaElegida = true;
   iniciarDiaria(false);
 }
-// Arma diaria mini proyecto
+// Salida de emergencia: abandona examen, mision o diaria a medias
+function abandonarTodo(){
+  if(!examenActivo && !misionActiva && !diariaActiva) return;
+  if(!confirm('¿Abandonar lo que estás haciendo? No pierdes XP ni progreso, nomás se cancela.')) return;
+  examenActivo = false;
+  misionActiva = false;
+  diariaActiva = false;
+  window._diariaElegida = false;
+  window._diariaIA = false;
+  window._iaPaso = 0;
+  window._examenTerminado = false;
+  window._diariaTerminada = false;
+  el('btnExamen').textContent = '📝 INICIAR EXAMEN';
+  el('btnDiaria').textContent = '📅 MISIÓN DIARIA';
+  el('btnPista').disabled = false;
+  el('btnPista').textContent = '💡 VER PISTA';
+  siguiente();
+}
+// Inyecta un error conocido a una consulta correcta. Regresa null si no se pudo.
+function mutarConsulta(sql){
+  var mutaciones = [
+    {re:/\bDISTINCT\s+/i, con:'', parte:'Falta DISTINCT, trae repetidos'},
+    {re:/>=/, con:'>', parte:'El comparador está mal, era >='},
+    {re:/<=/, con:'<', parte:'El comparador está mal, era <='},
+    {re:/\bAND\b/i, con:'OR', parte:'Dice OR y era AND'},
+    {re:/\bDESC\b/i, con:'ASC', parte:'El orden está al revés, era DESC'},
+    {re:/::numeric/i, con:'', parte:'Falta ::numeric, en Postgres truena'},
+    {re:/\bILIKE\b/i, con:'LIKE', parte:'Dice LIKE y era ILIKE'},
+    {re:/\bHAVING\b/i, con:'WHERE', parte:'Dice WHERE y era HAVING'},
+    {re:/\bNOT\s+IN\b/i, con:'IN', parte:'Dice IN y era NOT IN'},
+    {re:/\bIN\s*\(/i, con:'NOT IN (', parte:'Dice NOT IN y era IN'},
+    {re:/\bNOT\s+BETWEEN\b/i, con:'BETWEEN', parte:'Dice BETWEEN y era NOT BETWEEN'},
+    {re:/\bBETWEEN\b/i, con:'NOT BETWEEN', parte:'Dice NOT BETWEEN y era BETWEEN'},
+    {re:/\/\s*(\d+)\.0\b/, con:'/ $1', parte:'Divide entre entero, pierde los decimales'},
+    {re:/\bguild_id\b/i, con:'guild', parte:'La columna está mal, era guild_id'},
+    {re:/\bCOUNT\(\*\)/i, con:'COUNT(nickname)', parte:'Cuenta nickname y era COUNT(*)'}
+  ];
+  var posibles = mutaciones.filter(function(m){ return m.re.test(sql); });
+  if(!posibles.length) return null;
+  var m = posibles[Math.floor(Math.random() * posibles.length)];
+  var mala = sql.replace(m.re, m.con);
+  if(mala === sql) return null;
+  var bancoPartes = ['Falta DISTINCT, trae repetidos','El comparador está mal, era >=','Dice OR y era AND','El orden está al revés, era DESC','Falta ::numeric, en Postgres truena','Dice LIKE y era ILIKE','Dice WHERE y era HAVING','Dice NOT IN y era IN','Divide entre entero, pierde los decimales','La columna está mal, era guild_id','La tabla está mal','Falta el WHERE'];
+  var distractores = bancoPartes.filter(function(p){ return p !== m.parte; });
+  for(var i = distractores.length - 1; i > 0; i--){
+    var j = Math.floor(Math.random() * (i + 1));
+    var t = distractores[i]; distractores[i] = distractores[j]; distractores[j] = t;
+  }
+  var opciones = distractores.slice(0,3).concat([m.parte]);
+  for(var a = opciones.length - 1; a > 0; a--){
+    var b = Math.floor(Math.random() * (a + 1));
+    var t2 = opciones[a]; opciones[a] = opciones[b]; opciones[b] = t2;
+  }
+  return { consulta:mala, parte:m.parte, opcionesParte:opciones };
+}
+// Arma diaria mini proyecto o diaria IA auditora
 function construirDiaria(){
-  // DIARIA IA: 7 retos de practica de tus niveles hechos
+  // DIARIA IA: audita lo que la IA te entregó, 5 con error y 2 buenas
   if(window._diariaIA){
     var hechosIA = (nivelesHechos || []).filter(function(k){ return ORDEN_NIVELES.indexOf(k) !== -1; });
     if(!hechosIA.length) hechosIA = ['intro'];
-    var preguntas = [], intentos = 0;
-    while(preguntas.length < 7 && intentos < 60){
+    var malas = [], buenas = [], vistos = {}, intentos = 0;
+    while((malas.length < 5 || buenas.length < 2) && intentos < 200){
       intentos++;
       var nn = hechosIA[Math.floor(Math.random() * hechosIA.length)];
-      var g = gen(nn, 10 + Math.floor(Math.random() * 40));
-      if(g && g.modo === 'type' && g.resp) preguntas.push({q:g.q, r:g.resp, h:g.h || ''});
+      var g = genSinBaraja(nn);
+      if(!g || g.modo !== 'type' || !g.resp) continue;
+      var clave = normJoin(g.resp);
+      if(vistos[clave]) continue;
+      vistos[clave] = true;
+      var mut = mutarConsulta(g.resp);
+      if(mut && malas.length < 5){
+        malas.push({q:g.q, consulta:mut.consulta, estaBien:false, parte:mut.parte, opcionesParte:mut.opcionesParte, r:g.resp, h:g.h || ''});
+      } else if(buenas.length < 2){
+        buenas.push({q:g.q, consulta:g.resp, estaBien:true, parte:'', opcionesParte:[], r:g.resp, h:g.h || ''});
+      }
     }
-    if(preguntas.length === 7) return preguntas;
+    // Respaldo si gen no junto suficientes: consultas seguras
+    var respaldo = [
+      'SELECT DISTINCT guild_id FROM players;',
+      'SELECT * FROM players WHERE guild_id = 1 AND level >= 15;',
+      'SELECT nickname, level FROM players ORDER BY level DESC;',
+      'SELECT guild_id, COUNT(*) FROM players GROUP BY guild_id HAVING COUNT(*) > 1;',
+      'SELECT * FROM players WHERE level BETWEEN 10 AND 20;',
+      'SELECT * FROM players WHERE guild_id IN (1, 3);',
+      'SELECT nickname, level + 5 AS nivel_bono FROM players;'
+    ];
+    var ri = 0;
+    while((malas.length < 5 || buenas.length < 2) && ri < respaldo.length){
+      var sqlR = respaldo[ri++];
+      if(vistos[normJoin(sqlR)]) continue;
+      vistos[normJoin(sqlR)] = true;
+      var mutR = mutarConsulta(sqlR);
+      if(mutR && malas.length < 5) malas.push({q:'Revisa esta consulta de la IA.', consulta:mutR.consulta, estaBien:false, parte:mutR.parte, opcionesParte:mutR.opcionesParte, r:sqlR, h:''});
+      else if(buenas.length < 2) buenas.push({q:'Revisa esta consulta de la IA.', consulta:sqlR, estaBien:true, parte:'', opcionesParte:[], r:sqlR, h:''});
+    }
+    var retos = malas.concat(buenas);
+    for(var x = retos.length - 1; x > 0; x--){
+      var y = Math.floor(Math.random() * (x + 1));
+      var tt = retos[x]; retos[x] = retos[y]; retos[y] = tt;
+    }
+    return retos.slice(0,7);
   }
   var hechos = getHechos(), d = new Date();
   var seedDia = d.getDate() + d.getMonth()*31 + d.getFullYear()*372;
-  // Generador aleatorio con semilla
   function randSemilla(s){ return function(){ s = (s * 9301 + 49297) % 233280; return s / 233280; }; }
   var rand = randSemilla(seedDia + (diariaEsReRoll ? diariaReRolls * 131 : 0));
   var pool = [0,1,2,3,4,5];
@@ -1281,7 +1371,6 @@ function construirDiaria(){
   var paresSeguros = [[1,10,'A'],[1,15,'L'],[1,20,'N'],[2,10,'Z'],[2,12,'Z'],[3,5,'K'],[3,8,'K']];
   var par = paresSeguros[seed % paresSeguros.length];
   var guild = par[0], minNivel = par[1], letra = par[2];
-  // Revisa si nivel hecho
   function tiene(n){ return hechos.includes(n); }
   var esPg = DIALECTO === 'postgres';
   var historias = [
@@ -1326,17 +1415,11 @@ function construirDiaria(){
     subquery: {q:'Trae a los de nivel mayor al promedio: level > (SELECT AVG(level) FROM players).', r:'SELECT * FROM players WHERE level > (SELECT AVG(level) FROM players);'},
     cte: {q:'Con WITH fuertes AS (SELECT * FROM players WHERE level >= 15) muestra todo de fuertes.', r:'WITH fuertes AS (SELECT * FROM players WHERE level >= 15) SELECT * FROM fuertes;'},
     window: {q:'Muestra nickname y ROW_NUMBER() OVER (ORDER BY level DESC) como puesto.', r:'SELECT nickname, ROW_NUMBER() OVER (ORDER BY level DESC) AS puesto FROM players;'},
-    insert: {q:"Mete un player nuevo: nickname 'Diario', level 1, guild_id 1.", r:"INSERT INTO players (nickname, level, guild_id) VALUES ('Diario', 1, 1);"},
-    update: {q:'Sube a nivel 21 al player con id 1.', r:'UPDATE players SET level = 21 WHERE id = 1;'},
-    delete: {q:'Borra al player con id 5, el que no tiene nivel.', r:'DELETE FROM players WHERE id = 5;'},
     sucios: {q:'Datos sucios: trae a los que no tienen nickname o no tienen nivel. nickname IS NULL OR level IS NULL.', r:'SELECT * FROM players WHERE nickname IS NULL OR level IS NULL;'},
-    crear: esPg
-      ? {q:'Crea guilds con id INTEGER GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY, name TEXT.', r:'CREATE TABLE guilds (id INTEGER GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY, name TEXT);'}
-      : {q:'Crea guilds con id INTEGER PRIMARY KEY, name TEXT.', r:'CREATE TABLE guilds (id INTEGER PRIMARY KEY, name TEXT);'},
-    index: {q:'Crea un índice idx_players_guild sobre guild_id en players.', r:'CREATE INDEX idx_players_guild ON players (guild_id);'},
-    transacciones: {q:'Empieza una transacción con BEGIN.', r:'BEGIN;'},
     recursivo: {q:'Cuenta del 1 al 5 con WITH RECURSIVE nums(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM nums WHERE n < 5) y muestra todo.', r:'WITH RECURSIVE nums(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM nums WHERE n < 5) SELECT * FROM nums;'},
-    dialecto: {q:'En Postgres, players donde nickname empiece con k sin importar mayúsculas, ILIKE.', r:"SELECT * FROM players WHERE nickname ILIKE 'k%';"},
+    dialecto: esPg
+      ? {q:'En Postgres, players donde nickname empiece con k sin importar mayúsculas, ILIKE.', r:"SELECT * FROM players WHERE nickname ILIKE 'k%';"}
+      : {q:"En SQLite, players donde nickname empiece con K, con LIKE 'K%'.", r:"SELECT * FROM players WHERE nickname LIKE 'K%';"},
     proyecto: {q:'Reporte final: guild_id y COUNT(*) de players, agrupado, solo guilds con más de 1.', r:'SELECT guild_id, COUNT(*) FROM players GROUP BY guild_id HAVING COUNT(*) > 1;'}
   };
   var bolsa = Object.keys(pasosNivel).filter(function(n){ return tiene(n); });
@@ -1346,7 +1429,15 @@ function construirDiaria(){
   }
   var pasos = [{q:'[' + h.nombre + '] ' + h.ver, r:'SELECT * FROM players;'}];
   bolsa.slice(0,5).forEach(function(n){ pasos.push(pasosNivel[n]); });
-  while(pasos.length < 6) pasos.push({q:'Repaso: muestra nickname y level de players.', r:'SELECT nickname, level FROM players;'});
+  var repasos = [
+    {q:'Repaso: muestra nickname y level de players.', r:'SELECT nickname, level FROM players;'},
+    {q:'Repaso: muestra nickname y guild de players.', r:'SELECT nickname, guild FROM players;'},
+    {q:'Repaso: muestra id y nickname de players.', r:'SELECT id, nickname FROM players;'},
+    {q:'Repaso: muestra nickname y level de warriors.', r:'SELECT nickname, level FROM warriors;'},
+    {q:'Repaso: muestra nickname y level de champions.', r:'SELECT nickname, level FROM champions;'}
+  ];
+  var ri2 = 0;
+  while(pasos.length < 6 && ri2 < repasos.length) pasos.push(repasos[ri2++]);
   var jefe;
   if(tiene('joins') && tiene('orderby')) jefe = {q:'MINI JEFE 🔥 [' + h.nombre + '] Lista final: nickname y nombre de guild, solo guild ' + guild + ', nivel mayor o igual a ' + minNivel + ', ordenados por nivel descendente.', r:'SELECT players.nickname, guilds.name FROM players JOIN guilds ON players.guild_id = guilds.id WHERE players.guild_id = ' + guild + ' AND players.level >= ' + minNivel + ' ORDER BY players.level DESC;'};
   else if(tiene('between') && tiene('orderby')) jefe = {q:'MINI JEFE 🔥 [' + h.nombre + '] Lista final: guild ' + guild + ', nivel entre ' + minNivel + ' y 25, ordenados de mayor a menor.', r:'SELECT * FROM players WHERE guild_id = ' + guild + ' AND level BETWEEN ' + minNivel + ' AND 25 ORDER BY level DESC;'};
@@ -1360,7 +1451,6 @@ function construirDiaria(){
 let diariaEsReRoll = false;
 let diariaReRolls = parseInt(localStorage.getItem('diaria_rerolls') || '0');
 let diariaReRollFecha = localStorage.getItem('diaria_rerolls_fecha') || '';
-// Resetea re-rolls nuevo dia
 function resetReRollsSiEsNuevoDia(){
   let hoy = hoyStr();
   if(diariaReRollFecha !== hoy){
@@ -1370,7 +1460,6 @@ function resetReRollsSiEsNuevoDia(){
     localStorage.setItem('diaria_rerolls_fecha', hoy);
   }
 }
-// Cobra re-roll otra diaria
 function hacerReRollDiaria(){
   resetReRollsSiEsNuevoDia();
   if(examenActivo || misionActiva || diariaActiva) return alert('Termina lo que estas haciendo primero.');
@@ -1381,10 +1470,9 @@ function hacerReRollDiaria(){
   localStorage.setItem('diaria_rerolls', String(diariaReRolls));
   localStorage.setItem('diaria_rerolls_fecha', hoyStr());
   guardar();
-  alert('🔄 Re-roll ' + diariaReRolls + '/2 usado. -100 XP. ¡Nuevo mini proyecto!');
+  alert('🔄 Re-roll ' + diariaReRolls + '/2 usado. -100 XP.');
   iniciarDiaria(true);
 }
-// Inicia diaria o vuelve
 function iniciarDiaria(esReRoll){
   if(window._diariaTerminada){
     window._diariaTerminada = false;
@@ -1393,14 +1481,16 @@ function iniciarDiaria(esReRoll){
     return;
   }
   resetReRollsSiEsNuevoDia();
-  if(examenActivo || misionActiva || diariaActiva) return alert('Termina lo que estas haciendo primero.');
-  // DIARIA IA: primero eliges clasica o IA, una sola cuenta
+  if(examenActivo || misionActiva || diariaActiva){
+    window._diariaElegida = false;
+    return alert('Termina lo que estas haciendo primero.');
+  }
   if(!esReRoll && !window._diariaElegida && !diariaHechaHoy()){
     el('tema').textContent = '📅 MISIÓN DIARIA';
     el('pregunta').innerHTML = 'Elige tu diaria de hoy. Una sola cuenta, la que elijas.';
     el('opciones').innerHTML =
       '<button class="btn" onclick="elegirDiaria(false)">📅 DIARIA CLÁSICA<br><small>Mini proyecto, sin pista</small></button>' +
-      '<button class="btn" onclick="elegirDiaria(true)" style="background:#00e5ff;color:#000">🤖 DIARIA IA<br><small>7 retos de tus niveles, con pista</small></button>';
+      '<button class="btn" onclick="elegirDiaria(true)" style="background:#00e5ff;color:#000">🤖 DIARIA IA<br><small>Audita a la IA: ¿está bien o mal?</small></button>';
     el('msg').textContent = '';
     return;
   }
@@ -1416,15 +1506,22 @@ function iniciarDiaria(esReRoll){
   diariaIdx = 0;
   diariaScore = 0;
   diariaPreguntas = construirDiaria();
+  window._diariaIAInicio = Date.now();
   el('btnPista').disabled = !window._diariaIA;
   el('btnPista').textContent = window._diariaIA ? '💡 VER PISTA' : '🚫 SIN PISTA EN DIARIA';
-  alert('🎯 MISIÓN DIARIA' + (diariaEsReRoll ? ' - RE-ROLL ' + diariaReRolls + '/2' : ' - MINI PROYECTO') + '\n\n7 pasos de un solo caso, solo con tus niveles guardados: ' + nivelesHechos.join(', ') + '\nNecesitas 5/7 para pasar +50 XP.');
+  if(window._diariaIA){
+    alert('🤖 DIARIA IA - AUDITORÍA' + (diariaEsReRoll ? ' - RE-ROLL ' + diariaReRolls + '/2' : '') + '\n\nLa IA te entregó 7 consultas. Unas están bien, otras traen error.\n1) Di si está bien o mal\n2) Si está mal, di qué parte\n3) Tipea la corregida\n\nNecesitas 5/7 para pasar +50 XP. Contra reloj.');
+  } else {
+    alert('🎯 MISIÓN DIARIA' + (diariaEsReRoll ? ' - RE-ROLL ' + diariaReRolls + '/2' : ' - MINI PROYECTO') + '\n\n7 pasos de un solo caso, solo con tus niveles guardados: ' + nivelesHechos.join(', ') + '\nNecesitas 5/7 para pasar +50 XP.');
+  }
   siguienteDiaria();
 }
-// Avanza a siguiente diaria
+function escHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
 function siguienteDiaria(){
   if(diariaIdx >= diariaTotal){ terminarDiaria(); return; }
   respondido = false;
+  window._iaPaso = 0;
+  window._iaParcial = false;
   el('msg').textContent = '';
   el('ayudaBox').style.display = 'none';
   if(el('pythonBox')) el('pythonBox').style.display = 'none';
@@ -1436,39 +1533,103 @@ function siguienteDiaria(){
   el('esquemaBox').style.display = 'none';
   mostrarTablasNivel('groupby');
   resp = cur.r; respReal = cur.r; modo = 'type'; window._lastOpts = null;
-  el('pregunta').innerHTML = cur.q;
   el('ayuda').textContent = window._diariaIA ? (cur.h || '') : '';
+  if(window._diariaIA){
+    window._iaPaso = 1;
+    el('pregunta').innerHTML = '🤖 La IA te entregó esto. Pedido: ' + cur.q +
+      '<br><br><code style="display:block;background:#000;color:#00ff9d;padding:10px;white-space:pre-wrap;word-break:break-word">' + escHtml(cur.consulta) + '</code>' +
+      '<br>¿Está bien o está mal?';
+    el('opciones').innerHTML =
+      '<button class="btn" onclick="responderDiariaIA(true)" style="background:#00ff9d;color:#000">✅ ESTÁ BIEN</button>' +
+      '<button class="btn" onclick="responderDiariaIA(false)" style="background:#ff3355;color:#fff">❌ ESTÁ MAL</button>';
+    return;
+  }
+  el('pregunta').innerHTML = cur.q;
   renderOpciones(false);
   var inpD = el('inpResp');
   if(inpD) inpD.disabled = false;
 }
-// Revisa respuesta de diaria
+// Paso 1 y 2 de la auditoría IA
+function responderDiariaIA(dijoBien){
+  var cur = diariaPreguntas[diariaIdx];
+  if(window._iaPaso === 1){
+    if(dijoBien === cur.estaBien && cur.estaBien){
+      diariaScore++;
+      respondido = true;
+      el('msg').innerHTML = '<span class="good">✅ CORRECTO, la IA sí la hizo bien. Llevas ' + diariaScore + '/' + (diariaIdx+1) + '</span>';
+      sonidoGamer('bien');
+      el('msg').innerHTML += '<br><button class="btn" onclick="intentarSiguiente()" style="background:#00ff9d;color:#000;margin-top:8px">▶ SIGUIENTE</button>';
+      return;
+    }
+    if(dijoBien !== cur.estaBien){
+      respondido = true;
+      el('msg').innerHTML = '<span class="bad">❌ ' + (cur.estaBien ? 'Estaba BIEN y dijiste que mal. No todo lo de la IA está mal.' : 'Estaba MAL y la dejaste pasar. Error: ' + escHtml(cur.parte)) + '<br>Correcta era:<br><code>' + escHtml(cur.r) + '</code></span>';
+      sonidoGamer('mal');
+      el('msg').innerHTML += '<br><button class="btn" onclick="intentarSiguiente()" style="background:#00ff9d;color:#000;margin-top:8px">▶ SIGUIENTE</button>';
+      return;
+    }
+    // Dijo mal y sí está mal: paso 2
+    window._iaPaso = 2;
+    window._iaParcial = true;
+    el('pregunta').innerHTML = '🔍 Bien, cachaste que está mal. ¿Qué parte está mal?' +
+      '<br><br><code style="display:block;background:#000;color:#00ff9d;padding:10px;white-space:pre-wrap;word-break:break-word">' + escHtml(cur.consulta) + '</code>';
+    el('opciones').innerHTML = cur.opcionesParte.map(function(op,i){
+      return '<button class="btn" onclick="responderParteIA(' + i + ')">' + escHtml(op) + '</button>';
+    }).join('');
+    el('msg').textContent = '';
+    return;
+  }
+}
+function responderParteIA(i){
+  var cur = diariaPreguntas[diariaIdx];
+  if(window._iaPaso !== 2) return;
+  if(cur.opcionesParte[i] !== cur.parte){
+    respondido = true;
+    window._iaParcial = false;
+    el('msg').innerHTML = '<span class="bad">❌ No era eso. El error era: ' + escHtml(cur.parte) + '<br>Correcta era:<br><code>' + escHtml(cur.r) + '</code></span>';
+    sonidoGamer('mal');
+    el('msg').innerHTML += '<br><button class="btn" onclick="intentarSiguiente()" style="background:#00ff9d;color:#000;margin-top:8px">▶ SIGUIENTE</button>';
+    return;
+  }
+  // Paso 3: tipear la corregida
+  window._iaPaso = 3;
+  el('pregunta').innerHTML = '✍️ Exacto. Ahora tipea la consulta corregida:' +
+    '<br><br><code style="display:block;background:#000;color:#ffcc00;padding:10px;white-space:pre-wrap;word-break:break-word">' + escHtml(cur.consulta) + '</code>';
+  el('msg').textContent = '';
+  renderOpciones(false);
+  var inpD = el('inpResp');
+  if(inpD){ inpD.disabled = false; inpD.value = ''; inpD.focus(); }
+}
 function checarDiaria(val){
   if(respondido) return;
-  const ok = normJoin(val || '') === normJoin(respReal);
+  if(window._diariaIA && window._iaPaso !== 3) return;
+  const tipeoOk = normJoin(val || '') === normJoin(respReal);
+  const ok = window._diariaIA ? (tipeoOk && window._iaParcial) : tipeoOk;
   respondido = true;
   var inpD = el('inpResp');
   if(inpD) inpD.disabled = true;
   if(ok) diariaScore++;
   el('msg').innerHTML = ok
     ? `<span class="good">✅ CORRECTA - Llevas ${diariaScore}/${diariaIdx+1}</span>`
-    : `<span class="bad">❌ INCORRECTA - Correcta era:<br><code>${String(respReal).replace(/</g,'&lt;')}</code></span>`;
+    : `<span class="bad">❌ INCORRECTA - Correcta era:<br><code>${escHtml(respReal)}</code></span>`;
   actualizarPythonBox();
-  mostrarResultado(ok ? val : respReal);
+  mostrarResultado(tipeoOk ? val : respReal);
   if(ok) sonidoGamer('bien'); else sonidoGamer('mal');
   el('msg').innerHTML += '<br><button class="btn" onclick="intentarSiguiente()" style="background:#00ff9d;color:#000;margin-top:8px">▶ SIGUIENTE</button>';
 }
-// Termina y premia diaria
 function terminarDiaria(){
   diariaActiva = false;
+  window._iaPaso = 0;
   if(el('tablasBox')) el('tablasBox').style.display = 'none';
   window._diariaTerminada = true;
   el('btnDiaria').textContent = '↩️ VOLVER A NIVELES';
   var paso = diariaScore >= diariaNecesario;
+  var segundos = window._diariaIAInicio ? Math.round((Date.now() - window._diariaIAInicio) / 1000) : 0;
+  var tiempoTxt = window._diariaIA ? '<br>⏱️ Auditoría en ' + segundos + ' segundos' : '';
   registrarDiariaHoy(diariaScore);
   pintarCalendario();
-  el('tema').textContent = '🎯 MISIÓN DIARIA TERMINADA';
-  el('pregunta').innerHTML = paso ? '🎉 ¡MISIÓN DIARIA COMPLETADA! 🎉<br>Score: ' + diariaScore + '/7 - +50 XP' : '😢 NO PASASTE LA DIARIA<br>Score: ' + diariaScore + '/7 - Necesitabas 5/7';
+  el('tema').textContent = window._diariaIA ? '🤖 DIARIA IA TERMINADA' : '🎯 MISIÓN DIARIA TERMINADA';
+  el('pregunta').innerHTML = paso ? '🎉 ¡MISIÓN DIARIA COMPLETADA! 🎉<br>Score: ' + diariaScore + '/7 - +50 XP' + tiempoTxt : '😢 NO PASASTE LA DIARIA<br>Score: ' + diariaScore + '/7 - Necesitabas 5/7' + tiempoTxt;
   el('opciones').innerHTML = '<div style="text-align:center;padding:14px;color:#fff">' + (paso ? '¡Calentamiento listo! Ahora dale a tu nivel.' : 'Mañana tienes otra, no pierdes progreso.') + '</div>';
   if(el('resultadoBox')) el('resultadoBox').style.display = 'none';
   el('btnPista').disabled = false;
@@ -1479,7 +1640,7 @@ function terminarDiaria(){
   if(paso){
     xp += 50;
     if(!diariaEsReRoll){ stats.diariaHechas = (stats.diariaHechas || 0) + 1; }
-    alert('🎉 ¡MISIÓN DIARIA COMPLETADA! +50 XP' + (diariaEsReRoll ? ' (Re-roll, no cuenta en tu contador de diarias)' : ''));
+    alert('🎉 ¡MISIÓN DIARIA COMPLETADA! +50 XP' + (window._diariaIA ? '\nAuditoría en ' + segundos + ' segundos' : '') + (diariaEsReRoll ? ' (Re-roll, no cuenta en tu contador de diarias)' : ''));
   } else {
     alert('😢 No pasaste la diaria de hoy. Mañana tienes otra.');
   }
@@ -1493,7 +1654,6 @@ function terminarDiaria(){
   actualizarBurbujaRacha();
 }
 pintarCalendario();
-
 // Inicia examen o prestigio
 function iniciarExamen(){
   if(window._examenTerminado){
@@ -4019,12 +4179,16 @@ function gen(nn, id){
   var esTeoria = false;
 
   // id es tu progreso 0 a 49
-  if(typeof id === 'number' && id >= 0 && id < 1000){
-    if(id < 10){
-      idx = id;
+  if(typeof id === 'number' && id >= 0 && id < 10){
+    idx = id;
+    esTeoria = true;
+  } else {
+    var b = window._baraja[claveBaraja];
+    if(!b.lista.length){
+      // Banco sin practica: cae a teoria al azar
+      idx = Math.floor(Math.random() * Math.min(10, arr.length));
       esTeoria = true;
     } else {
-      var b = window._baraja[claveBaraja];
       if(b.pos >= b.lista.length){
         b.lista.sort(function(){ return Math.random() - 0.5; });
         b.pos = 0;
@@ -4032,21 +4196,13 @@ function gen(nn, id){
       idx = b.lista[b.pos];
       b.pos++;
     }
-  } else {
-    var b2 = window._baraja[claveBaraja];
-    if(b2.pos >= b2.lista.length){
-      b2.lista.sort(function(){ return Math.random() - 0.5; });
-      b2.pos = 0;
-    }
-    idx = b2.lista[b2.pos];
-    b2.pos++;
   }
 
   var p = arr[idx];
   var q = campoDialecto(p.q);
   var r = campoDialecto(p.r);
   var h = campoDialecto(p.h) || '';
-  var oPropias = campoDialecto(p.o);
+  var oPropias = campoDialecto(p.opts || p.o);
 
   // Teoria es opcion multiple
   if(esTeoria || idx < 10){
@@ -4055,7 +4211,7 @@ function gen(nn, id){
       opts = oPropias.slice(0, 4);
       // La correcta siempre entra
       if(opts.indexOf(r) === -1) opts[3] = r;
-       } else {
+    } else {
       opts = [r];
       // Opciones falsas SOLO de teoria (primeras 10) y del mismo tipo:
       // si la correcta no es consulta, ninguna falsa puede ser consulta.
@@ -4086,6 +4242,14 @@ function gen(nn, id){
   }
   // Practica es tipear
   return { q: q, h: h, resp: r, modo: 'type', opts: null };
+}
+// Elige pregunta de practica SIN tocar la baraja del nivel (para diaria IA)
+function genSinBaraja(nn){
+  var arr = PASOS_POR_NIVEL[nn] || PASOS_POR_NIVEL['intro'];
+  if(arr.length <= 10) return null;
+  var idx = 10 + Math.floor(Math.random() * (arr.length - 10));
+  var p = arr[idx];
+  return { q: campoDialecto(p.q), h: campoDialecto(p.h) || '', resp: campoDialecto(p.r), modo: 'type', opts: null };
 }
 // ===== Opciones de Respuesta ====
 // Busca opts del paso actual
@@ -4222,6 +4386,12 @@ function renderOpciones(esExamen){
       if(!vistas[clave]){ vistas[clave] = true; limpias.push(txt); }
     });
     if(!vistas[normJoin(respReal)]) limpias.push(respReal);
+    // Maximo 4 opciones y la correcta siempre entra
+    if(limpias.length > 4){
+      var correcta = limpias.filter(function(o){ return normJoin(o) === normJoin(respReal); })[0];
+      var falsas = limpias.filter(function(o){ return normJoin(o) !== normJoin(respReal); });
+      limpias = falsas.slice(0, 3).concat([correcta]);
+    }
     var llave = normJoin(respReal) + '|' + limpias.map(normJoin).join('|');
     if(window._optsLlave !== llave){
       window._optsLlave = llave;
@@ -4252,7 +4422,7 @@ function renderOpciones(esExamen){
   inp.className = 'inputResp';
   inp.id = 'inpResp';
   inp.placeholder = esExamen ? 'Examen - Sin pista - Escribe tu SQL...'
-    : diariaActiva ? 'Diaria - Sin pista - Escribe tu SQL...'
+    : diariaActiva ? (window._diariaIA ? 'Diaria IA - Corrige la consulta...' : 'Diaria - Sin pista - Escribe tu SQL...')
     : misionActiva ? 'Mision - Escribe tu SQL...'
     : 'Escribe tu SQL aqui - NO SE PUEDE PEGAR, TIPEA...';
   inp.autocomplete = 'off';
@@ -4275,7 +4445,7 @@ function renderOpciones(esExamen){
   btn.style.background = esExamen ? '#ff2e88' : diariaActiva ? '#ffe600' : '#00e5ff';
   btn.style.color = '#000';
   btn.textContent = esExamen ? '▶ RESPONDER EXAMEN'
-    : diariaActiva ? '▶ RESPONDER DIARIA'
+    : diariaActiva ? (window._diariaIA ? '▶ CORREGIR CONSULTA' : '▶ RESPONDER DIARIA')
     : misionActiva ? '▶ RESPONDER MISION'
     : '▶ EJECUTAR QUERY';
   btn.onclick = () => {
@@ -4474,6 +4644,8 @@ function checar(val){
 function intentarSiguiente(){
   if(redencion.activa) return;
   if(!respondido) return;
+  var activos = (examenActivo?1:0) + (diariaActiva?1:0) + (misionActiva?1:0);
+  if(activos > 1){ abandonarTodo(); return; }
   if(examenActivo){ siguienteExamen(); return; }
   if(diariaActiva){ diariaIdx++; siguienteDiaria(); return; }
   if(misionActiva){ siguientePasoMision(); return; }
@@ -4484,7 +4656,7 @@ document.addEventListener('keydown', e => {
   if(redencion?.activa) return;
   if(!respondido && modo === 'type'){
     const inp = document.getElementById('inpResp');
-    if(!inp) return;
+    if(!inp || inp.disabled) return;
     e.preventDefault();
     if(examenActivo) checarExamen(inp.value);
     else if(diariaActiva) checarDiaria(inp.value);
@@ -4587,6 +4759,7 @@ var DISCLAIMERS = {
 function mostrarDisclaimer(clave){
   var d0 = DISCLAIMERS[clave];
   if(!d0 || document.getElementById('modalDisclaimer')) return false;
+  if(examenActivo || diariaActiva || misionActiva) return false;
   var d = document.createElement('div');
   d.id = 'modalDisclaimer';
   d.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:10000;display:flex;align-items:center;justify-content:center;padding:16px';
@@ -4602,7 +4775,7 @@ function mostrarDisclaimer(clave){
 function cerrarDisclaimer(){
   var d = document.getElementById('modalDisclaimer');
   if(d) d.remove();
-  siguiente();
+  if(!examenActivo && !diariaActiva && !misionActiva) siguiente();
 }
 // Si este nivel tiene disclaimer, lo muestra y frena. Sale cada vez que entras.
 function revisarDisclaimer(){
