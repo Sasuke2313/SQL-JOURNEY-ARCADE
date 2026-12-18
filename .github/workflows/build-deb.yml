@@ -41,22 +41,29 @@ jobs:
           cp index.html app.js style.css sw.js manifest.json icon.png dist/
           convert icon.png PNG32:icon-rgba.png
           mv icon-rgba.png icon.png
-          curl -L -o dist/sql-wasm.js https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/sql-wasm.js
-          curl -L -o dist/sql-wasm.wasm https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/sql-wasm.wasm
-          npm pack @electric-sql/pglite
+          curl -fL -o dist/sql-wasm.js https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/sql-wasm.js
+          curl -fL -o dist/sql-wasm.wasm https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/sql-wasm.wasm
+          npm pack @electric-sql/pglite@0.2.17
           tar -xzf electric-sql-pglite-*.tgz
           cp -r package/dist dist/pglite
           python3 - <<'PY'
-          import pathlib
+          import pathlib, sys
           p = pathlib.Path('dist/app.js')
           s = p.read_text(encoding='utf-8')
-          s = s.replace('https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/sql-wasm.js', 'sql-wasm.js')
-          s = s.replace("return 'https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/' + f;", "return f;")
-          s = s.replace('https://cdn.jsdelivr.net/npm/@electric-sql/pglite/dist/index.js', './pglite/index.js')
+          cambios = [
+            ('https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/sql-wasm.js', 'sql-wasm.js'),
+            ("return 'https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/' + f;", "return f;"),
+            ('https://cdn.jsdelivr.net/npm/@electric-sql/pglite/dist/index.js', './pglite/index.js'),
+          ]
+          for viejo, nuevo in cambios:
+              if viejo not in s:
+                  sys.exit('NO ENCONTRE EN app.js: ' + viejo)
+              s = s.replace(viejo, nuevo)
           p.write_text(s, encoding='utf-8')
-          print('app.js apuntando a motores locales')
+          print('app.js apuntando a motores locales, 3 de 3')
           PY
-          ls -lh dist
+          ls -lh dist dist/pglite
+          du -sh dist
 
       - name: Generar iconos en todos los tamanos
         run: cargo tauri icon icon.png
