@@ -41,7 +41,10 @@ jobs:
           cp index.html app.js style.css sw.js manifest.json icon.png dist/
           convert icon.png PNG32:icon-rgba.png
           mv icon-rgba.png icon.png
-          curl -fL -o dist/sql-wasm-inline.js https://cdn.jsdelivr.net/npm/sql.js@1.8.0/dist/sql-wasm-inline.js
+          npm pack sql.js@1.13.0
+          tar -xzf sql.js-*.tgz
+          cp package/dist/sql-wasm-inline.js dist/
+          rm -rf package sql.js-*.tgz
           ls -lh dist/sql-wasm-inline.js
           npm pack @electric-sql/pglite@0.2.17
           tar -xzf electric-sql-pglite-*.tgz
