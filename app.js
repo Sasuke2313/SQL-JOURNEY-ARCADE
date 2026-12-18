@@ -298,10 +298,18 @@ const firebaseConfig={apiKey:"AIzaSyDLoXuNOGleHk6xwMpGMAkzBIL3H6qS6oc",authDomai
 let auth=null,db=null,usuarioActual=null,cargandoNube=false;
 let ejercicioActual=0;
 // Arranca Firebase y sesion
+// CORREGIDO: Firebase ahora carga en async, puede llegar despues que el juego.
+// Si todavia no existe, reintenta cada medio segundo en vez de rendirse.
+let intentosFirebase = 0;
 function iniciarFirebase(){
   try{
-    if(typeof firebase==='undefined') return;
-    firebase.initializeApp(firebaseConfig);
+    if(typeof firebase==='undefined' || !firebase.auth || !firebase.firestore){
+      if(intentosFirebase++ < 40) setTimeout(iniciarFirebase, 500);
+      return;
+    }
+    if(!firebase.apps || !firebase.apps.length){
+      firebase.initializeApp(firebaseConfig);
+    }
     auth=firebase.auth();
     db=firebase.firestore();
     auth.onAuthStateChanged(u=>{
@@ -315,11 +323,13 @@ function iniciarFirebase(){
         cargarDesdeLocal();
       }
     });
-  }catch(e){}
+  }catch(e){
+    if(intentosFirebase++ < 40) setTimeout(iniciarFirebase, 500);
+  }
 }
 // Entra o sale Google
 function loginGoogle(){
-  if(!auth) return alert('Espera 2 seg...');
+  if(!auth){ iniciarFirebase(); return alert('Espera 2 seg...'); }
   if(usuarioActual){ if(confirm('¿Cerrar sesión?')) auth.signOut(); return; }
   auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>alert(e.message));
 }
