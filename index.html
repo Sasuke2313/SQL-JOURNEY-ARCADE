@@ -246,9 +246,10 @@
   </div>
 </div>
 
-<script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<!-- CORREGIDO: Firebase en async, que no bloquee el arranque del juego -->
+<script async src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script async src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script async src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 // CORREGIDO: NO registrar SW viejo, matarlo para que no sirva app.js tronado en caché
 if ('serviceWorker' in navigator) {
@@ -261,14 +262,27 @@ if ('serviceWorker' in navigator) {
 }
 window.addEventListener('online', function(){ alert('✅ Ya tienes internet, tu progreso se va a sincronizar'); });
 window.addEventListener('offline', function(){ alert('📴 Sin internet, pero puedes seguir jugando, se guarda en tu teléfono'); });
+// CORREGIDO: chismoso, si algo truena lo dice en pantalla en vez de esconderlo
+window.addEventListener('error', function(e){
+  var caja = document.getElementById('arranqueSQLite');
+  var b = document.getElementById('arranqueBtn');
+  if(caja && b && b.disabled && e.message){
+    caja.textContent = '⚠️ ERROR: ' + e.message;
+  }
+});
+// CORREGIDO: watchdog honesto, solo culpa a app.js si de verdad no existe
 setTimeout(function(){
   var p = document.getElementById('pregunta');
   var b = document.getElementById('arranqueBtn');
   if(p && p.textContent.indexOf('CARGANDO') !== -1 && b && b.disabled){
-    document.getElementById('arranqueSQLite').textContent = '⚠️ NO CARGÓ app.js - Recarga con Ctrl+Shift+R';
+    if(typeof iniciarArranque === 'undefined'){
+      document.getElementById('arranqueSQLite').textContent = '⚠️ NO CARGÓ app.js - Recarga con Ctrl+Shift+R';
+    } else {
+      document.getElementById('arranqueSQLite').textContent = '⏳ app.js sí cargó, los motores van lentos, espera...';
+    }
   }
-}, 8000);
+}, 15000);
 </script>
-<script defer src="app.js?v=18" onerror="document.getElementById('arranqueSQLite').textContent='⚠️ ERROR: No se encontró app.js'"></script>
+<script defer src="app.js?v=19" onerror="document.getElementById('arranqueSQLite').textContent='⚠️ ERROR: No se encontró app.js'"></script>
 </body>
 </html>
