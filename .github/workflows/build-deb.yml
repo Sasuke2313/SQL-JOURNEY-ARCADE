@@ -43,6 +43,17 @@ jobs:
       - name: Instalar Electron
         run: npm install
 
+      - name: Achicar icono a 512
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 - <<'PY'
+          from PIL import Image
+          im = Image.open('icon.png').convert('RGBA')
+          print('icono original:', im.size)
+          im.resize((512, 512), Image.LANCZOS).save('icon.png')
+          print('icono achicado a 512x512')
+          PY
+
       - name: Compilar el .deb
         run: npx electron-builder --linux deb --publish never
 
