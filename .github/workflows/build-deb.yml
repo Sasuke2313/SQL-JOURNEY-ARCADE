@@ -44,7 +44,7 @@ jobs:
         run: npm install
 
       - name: Compilar el .deb
-        run: npx electron-builder --linux deb
+        run: npx electron-builder --linux deb --publish never
 
       - name: Subir el .deb
         uses: actions/upload-artifact@v4
