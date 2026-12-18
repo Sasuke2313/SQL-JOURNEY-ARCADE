@@ -1,251 +1,3 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SQL Journey - Aprende SQL jugando</title>
-<meta name="description" content="Aprende SQL jugando. Tipea, sube de nivel, pasa exámenes y prestigios.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=JetBrains+Mono:wght@400;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=5">
-<link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#00e5ff">
-<style>
-#arranqueBox{position:fixed;inset:0;background:#050510;display:flex;align-items:center;justify-content:center;z-index:30000;padding:16px}
-#arranqueCard{text-align:center;color:#fff;font-family:'JetBrains Mono',monospace;max-width:440px;width:100%}
-#arranqueTitulo{font-family:'Press Start 2P',monospace;font-size:22px;line-height:1.6;color:#00e5ff;text-shadow:3px 3px 0 #ff00ff}
-#arranqueSub{opacity:.8;margin:12px 0 24px;font-size:14px}
-#arranqueSQLite,#arranquePostgres{margin:10px 0;font-size:15px;text-align:left;background:#000;border:2px solid #00e5ff;padding:10px}
-#arranqueBtn{margin-top:24px;width:100%;padding:16px;font-size:18px;font-weight:900;font-family:'JetBrains Mono',monospace;background:#00e5ff;color:#000;border:3px solid #000;box-shadow:5px 5px 0 #ff00ff;cursor:pointer}
-#arranqueBtn:disabled{opacity:.4;cursor:wait;box-shadow:none}
-#arranqueReintentar{margin-top:12px;width:100%;padding:10px;font-family:'JetBrains Mono',monospace;font-weight:900;background:#ffcc00;color:#000;border:3px solid #000;cursor:pointer}
-</style>
-</head>
-<body data-tema="base">
-
-<!-- PANTALLA DE ARRANQUE: carga SQLite y luego Postgres, uno por uno -->
-<div id="arranqueBox">
-  <div id="arranqueCard">
-    <img src="./icon.png" alt="Búho SQL Journey" style="width:90px;height:90px;border-radius:16px;">
-    <div id="arranqueTitulo">SQL JOURNEY<br>ARCADE</div>
-    <div id="arranqueSub">> TIPEA O MUERES_</div>
-    <div id="arranqueSQLite">⏳ Cargando SQLite...</div>
-    <div id="arranquePostgres">⏳ Esperando turno...</div>
-    <button id="arranqueBtn" disabled onclick="entrarJuego()">CARGANDO...</button>
-    <button id="arranqueReintentar" style="display:none" onclick="iniciarArranque()">↻ REINTENTAR POSTGRES</button>
-  </div>
-</div>
-
-<!-- BOTONES ? + TUTORIAL - SOLO AQUI, NO EN app.js, PARA QUE NO SE DUPLIQUEN -->
-<button id="btnQueEsSQL" onclick="abrirQueEsSQL()" style="position:fixed;top:12px;right:12px;z-index:9999;width:44px;height:44px;border-radius:50%;background:#00e5ff;color:#000;font-weight:900;font-size:20px;border:3px solid #ff00ff;box-shadow:4px 4px 0 #ff00ff;cursor:pointer" aria-label="Qué es SQL">?</button>
-<button id="btnTutorial" onclick="mostrarTutorial(true)" style="position:fixed;top:64px;right:12px;z-index:9999;width:44px;height:44px;border-radius:50%;background:#ffcc00;color:#000;font-weight:900;font-size:20px;border:3px solid #000;box-shadow:4px 4px 0 #000;cursor:pointer" aria-label="Ver tutorial">📖</button>
-
-<div class="logo">SQL<br><span>JOURNEY</span><br><img src="./icon.png" alt="Búho SQL Journey" style="width:80px;height:80px;border-radius:14px;"><br>ARCADE</div>
-<p class="slogan">¿SQL TE HIZO LLORAR? AQUÍ LO DOMAS.<br>> TIPEA O GAME OVER_</p>
-
-<div class="top"><div>❤️ ∞</div><div>🔥 <span id="streak">0</span></div><div>⭐ <span id="xp">0</span> XP</div><div>⌨️ <span id="wpm">0</span> WPM</div></div>
-
-<div class="temasRow">
-<select id="selectorTema" onchange="cambiarTema(this.value)">
-  <option value="base">🎮 BASE - Arcade Neón - 0 XP</option>
-  <option value="matrix">🟢 Retro Code - 200 XP</option>
-  <option value="gameboy">👾 Pixel Pocket - 300 XP</option>
-  <option value="fontanero">🔴 Red Cap - 400 XP</option>
-  <option value="erizo">🔵 Quill Dash - 500 XP</option>
-  <option value="castillo">🦇 Crimson Night - 600 XP</option>
-  <option value="comepuntos">🟡 Maze Eater  - 700 XP</option>
-  <option value="invasor">👾 Pixel Invaders - 800 XP</option>
-  <option value="burbuja">🩷 Bubble Gum - 900 XP</option>
-  <option value="bloques">🧊 Block Stacks - 1000 XP</option>
-  <option value="leyenda">⚔️ Fores Blade - 1100 XP</option>
-  <option value="cazador">🔥 Demon Hunter - 1200 XP</option>
-</select>
-<button class="btnComprar" onclick="comprarTema()" aria-label="Comprar tema">🛒</button>
-</div>
-
-<div class="prestigioRow">
-  <div class="prestigio" id="prestigioBox">⭐ SIN PRESTIGIO</div>
-  <button id="btnLogin" class="btnRep" onclick="loginGoogle()">🔑 ENTRAR CON GOOGLE</button>
-</div>
-
-<!-- TOGGLE DE DIALECTO: mismo curso, cambia la sintaxis. El JS pinta cual esta activo -->
-<div id="dialectoRow" style="display:flex;gap:8px;align-items:center;margin:8px 0">
-  <span style="font-family:'Press Start 2P',monospace;font-size:8px;color:#00e5ff">DIALECTO:</span>
-  <button id="btnDialectoSqlite" onclick="cambiarDialecto('sqlite')" aria-pressed="true" style="flex:1;padding:10px;background:#00e5ff;color:#000;font-weight:900;border:3px solid #000;box-shadow:4px 4px 0 #ff00ff;cursor:pointer;font-family:'JetBrains Mono',monospace">🪶 SQLite</button>
-  <button id="btnDialectoPostgres" onclick="cambiarDialecto('postgres')" aria-pressed="false" style="flex:1;padding:10px;background:#000;color:#00e5ff;font-weight:900;border:3px solid #00e5ff;box-shadow:4px 4px 0 #ff00ff;cursor:pointer;font-family:'JetBrains Mono',monospace">🐘 Postgres</button>
-</div>
-
-<details style="margin:8px 0;border:3px solid #00e5ff;background:#000;box-shadow:4px 4px 0 #ff00ff">
-  <summary style="cursor:pointer;padding:10px;font-family:'Press Start 2P',monospace;font-size:9px;line-height:1.6;color:#00e5ff;text-shadow:2px 2px 0 #ff00ff">> ESTADO - EXAMEN / MISIONES / DIARIA_</summary>
-  <div style="padding:6px">
-    <div class="examenBox" id="examenBox" style="font-size:11px;padding:6px"></div>
-    <div class="misionBox" id="misionBox" style="font-size:11px;padding:6px"></div>
-    <div class="diariaBox" id="diariaBox" style="font-size:11px;padding:6px"></div>
-    <!-- CALENDARIO DE LA DIARIA: separado del diariaBox para que mostrarDiariaBox no lo borre -->
-    <div class="calendarioBox" id="calendarioBox"></div>
-  </div>
-</details>
-
-<div id="redencionBox" class="redencion-box" style="display:none">
-  <b>🔥 REDENCIÓN - 1 OPORTUNIDAD POR RACHA</b><br>
-  <span id="redencionPregunta"></span><br><br>
-  <input id="redencionInput" placeholder="Escribe el SQL de la redención..." autocomplete="off" autocapitalize="off" spellcheck="false">
-  <br><br>
-  <button onclick="responderRedencion()">⚔️ INTENTAR REDENCIÓN</button>
-  <button onclick="cerrarRedencion()">💀 RENDIRSE</button>
-  <br><small>Si la pasas te quedas con la mitad de tu racha. Si la fallas, a 0. Solo 1 vez por racha.</small>
-</div>
-
-<!-- ESQUEMA CORREGIDO: warriors y assassins ya traen guild -->
-<div class="esquema" id="esquemaBox">📂 <b>TU BASE DE DATOS</b><br>
-<span>players</span> (id, nickname, level, guild, guild_id, referido_id, created_at)<br>
-<span>warriors</span> (id, nickname, level, power, guild, guild_id)<br>
-<span>assassins</span> (id, nickname, level, mentor_id, guild, guild_id)<br>
-<span>guilds</span> (id, name)<br>
-<span>matches</span> (id, player_id, score, fecha)<br>
-<span>champions</span> (id, nickname, level)<br>
-<span>gods</span> (id, nickname, level)</div>
-
-<div class="card"><span class="tag" id="tema">NIVEL 1</span>
-<div id="tablasBox" style="background:#000;border:1px solid #00e5ff;color:#fff;font-family:monospace;font-size:12px;line-height:1.5;padding:8px;margin:8px 0;text-align:left;display:none">
-  <button id="btnTablas" style="background:#00e5ff;border:0;padding:4px 8px;font-family:monospace">📋 VER TABLAS</button>
-  <div id="tablasDetalle" style="display:none;margin-top:6px;overflow-x:auto;white-space:nowrap"></div>
-</div>
-<h2 class="nocopy" id="pregunta">CARGANDO JUEGO...</h2>
-<button class="btnPista" id="btnPista" onclick="mostrarPista()">💡 VER PISTA</button>
-<div id="ayudaBox" class="ayudaBox"><div class="formula nocopy" id="ayuda"></div></div>
-<div id="pythonBox" style="display:none"></div>
-<div id="opciones"></div><div id="msg"></div>
-<div class="resultadoBox" id="resultadoBox"></div>
-<div class="banco" id="contador">Ejercicio 1 / 50</div>
-<div class="bar"><div id="barra"></div></div>
-<button class="btnLibre" id="btnModoLibre" onclick="abrirModoLibre()">🧪 MODO LIBRE - Practica sin calificacion</button>
-<button class="statsBtn" onclick="abrirStats()">📊 VER ESTADÍSTICAS</button>
-<button class="btnExamen" id="btnExamen" onclick="iniciarExamen()">📝 INICIAR EXAMEN</button>
-<button class="btnMision" id="btnMisiones" onclick="abrirMisiones()">🎯 MISIONES</button>
-<button class="btnDiaria" id="btnDiaria" onclick="iniciarDiaria()">📅 MISIÓN DIARIA</button>
-<button class="btnReset" onclick="resetear()">🔄 RESETEAR MAZO</button></div>
-
-<select id="nivel" onchange="cambiarNivel()">
-<option value="intro">Nivel 1: Introducción (50)</option>
-<option value="distinct">Nivel 2: DISTINCT (50)</option>
-<option value="where">Nivel 3: WHERE (50)</option>
-<option value="combo">Nivel 4: AND OR NOT (50)</option>
-<option value="paren">Nivel 5: Paréntesis (50)</option>
-<option value="in">Nivel 6: IN / NOT IN (50)</option>
-<option value="between">Nivel 7: BETWEEN / NOT BETWEEN (50)</option>
-<option value="like">Nivel 8: LIKE / NOT LIKE (50)</option>
-<option value="alias">Nivel 9: AS - Alias (50)</option>
-<option value="math">Nivel 10: Operadores (50)</option>
-<option value="round">Nivel 11: ROUND (50)</option>
-<option value="fechas">Nivel 12: Fechas (50)</option>
-<option value="orderby">Nivel 13: ORDER BY + LIMIT (50)</option>
-<option value="agregados">Nivel 14: COUNT SUM AVG (50)</option>
-<option value="groupby">Nivel 15: GROUP BY (50)</option>
-<option value="having">Nivel 16: HAVING (50)</option>
-<option value="texto">Nivel 17: Texto (50)</option>
-<option value="case">Nivel 18: CASE (50)</option>
-<option value="cast">Nivel 19: NULL y CAST (50)</option>
-<option value="joins">Nivel 20: JOINs (50)</option>
-<option value="autojoin">Nivel 21: AUTOJOIN (50)</option>
-<option value="union">Nivel 22: UNION (50)</option>
-<option value="subquery">Nivel 23: Subqueries + EXISTS (50)</option>
-<option value="cte">Nivel 24: WITH CTE (50)</option>
-<option value="window">Nivel 25: Window ROW_NUMBER (50)</option>
-<option value="insert">Nivel 26: INSERT (50)</option>
-<option value="update">Nivel 27: UPDATE (50)</option>
-<option value="delete">Nivel 28: DELETE (50)</option>
-<option value="sucios">Nivel 29: Datos Sucios (50)</option>
-<option value="crear">Nivel 30: CREATE TABLE (50)</option>
-<option value="index">Nivel 31: INDEX + EXPLAIN (50)</option>
-<option value="transacciones">Nivel 32: Transacciones (50)</option>
-<option value="recursivo">Nivel 33: CTE Recursivo (50)</option>
-<option value="dialecto">Nivel 34: Dialectos (50)</option>
-<option value="proyecto">Nivel 35: PROYECTO FINAL (50)</option>
-<option value="maestro">🤖 MODO IA</option></select>
-
-<!-- GUIA RAPIDA CORREGIDA: unlock nuevos y misiones IA -->
-<div class="seo nocopy"><b>>> GUÍA RÁPIDA:</b><br><b>🧩 BLOQUES:</b> En celular no tienes que tipear: pícale a BLOQUES y arma la query tocando piezas. Jala en niveles, examen, diaria y misiones RECLUTA. Pero prestigio, gremio, legend y modo libre son a puro tipeo. Ahí se gana el título.<br><br><b>🤖 MODO IA:</b> Se desbloquea con 27 niveles hechos. Retos al azar solo de tus niveles guardados, pura práctica, con pista, bloques o tipeo. 100 retos IA = 1 prestigio.<br><br><b>EXAMEN:</b> Cada 3 niveles, 10 preguntas, 7/10 para pasar. <b>EXAMEN DE PRESTIGIO:</b> Cada 5 niveles, proyecto de 15 pasos solo con los 5 niveles que hiciste, 11/15. En PRESTIGIO se muestra tu base de datos. Son cuentas separadas: si debes los dos, primero el de prestigio y luego el normal.<br><br><b>MISIONES:</b> 5 RECLUTA (Nivel 16) + 5 GREMIO (Nivel 22) + 3 JEFE FINAL (Nivel 22) + 1 LEGEND (Nivel 22) + 1 DBA (Nivel 27) + 1 ROOT (Nivel 29) = 16 MISIONES, y otras 16 en IA con progreso aparte, sin pista ni bloques. Casos de vida real con skin de juego. Te preparan para entrevistas.<br><br><b>MISIÓN DIARIA:</b> Elige clásica o IA, una sola cuenta. Clásica: mini proyecto de 7 pasos sin pista. IA: 7 retos de tus niveles, con pista. 5/7 para pasar, +50 XP. Solo usa tus niveles guardados. 1 gratis al día. ¿Quieres otra el mismo día? Max 2 re-rolls, 100 XP cada uno, con preguntas nuevas. Los re-rolls SÍ dan +50 XP si pasas, pero NO cuentan en el contador de diarias.<br><br><b>ORDEN:</b> SELECT - FROM - JOIN - WHERE - GROUP BY - HAVING - ORDER BY - LIMIT<br><br><b>🏆 PRESTIGIOS - 13 LOGROS, 1 POR CADA UNO:</b> Pasa el examen de prestigio de los niveles 5, 10, 15, 20, 25, 30 y 35 (7) + examen normal perfecto 10/10 (1) + racha de 30 (1) + 7 misiones diarias (1) + 10 misiones (1) + las 6 misiones finales J1 J2 J3 L1 L2 L3 (1) + 100 retos en MODO IA (1) = 13.<br>1=HELLO WORLD | 2=PRIMER COMMIT | 3=SELECT SUPREMO | 4=WHERE LEGENDARIO | 5=INDEX INDESTRUCTIBLE | 6=PRIMARY KEY | 7=FOREIGN KEY MASTER | 8=INNER JOIN ELITE | 9=DBA | 10=ROOT ACCESS ETERNO | 11=KERNEL OVERLORD | 12=ORACULO DE LA BASE | 13=DIOS DEL SQL<br><br><b>🎨 TEMAS:</b> 12 temas, 200 XP a 1200 XP. Se compran una vez y quedan tuyos para siempre.</div>
-<div class="footer"><b>Hecho por Christian Lagunes</b><br>© 2026 Christian Lagunes - SQL Journey Arcade<br><small>Licencia CC BY-NC-ND 4.0 - Prohibido copiar, vender o modificar sin permiso.</small></div>
-
-<div id="statsModal" class="modalStats" onclick="if(event.target===this) cerrarStats()">
-  <div class="modalBox">
-    <b class="modalTitulo">📊 TUS ESTADÍSTICAS</b><br><br>
-    ⭐ Comandos completos: <span id="s-comandos">0</span><br>
-    📝 Exámenes: <span id="s-examenes">0</span><br>
-    🏆 Exámenes perfectos: <span id="s-perfectos">0</span><br>
-    👑 Exámenes prestigio: <span id="s-prestigioEx">0</span><br>
-    🎯 Misiones: <span id="s-misiones">0/16</span><br>
-    📅 Diaria hechas: <span id="s-diaria">0</span><br>
-    💎 Prestigio: <span id="s-prestigio">0</span><br>
-    🔥 Mejor racha: <span id="s-mejorRacha">0</span><br>
-    ⚡ Mejor WPM: <span id="s-wpm">0</span><br>
-    <hr class="modalHr">
-    <b>🔥 COMBOS DE RACHA</b><br>
-    Racha 5: <span id="s-c5">0</span><br>
-    Racha 10: <span id="s-c10">0</span><br>
-    Racha 15: <span id="s-c15">0</span><br>
-    Racha 20: <span id="s-c20">0</span><br>
-    Racha 25: <span id="s-c25">0</span><br>
-    Racha 30: <span id="s-c30">0</span><br><br>
-    <button class="btn" onclick="cerrarStats()">CERRAR</button>
-  </div>
-</div>
-
-<div id="burbujaRacha" class="tier-1" onclick="abrirStats()"><span id="numRacha">0</span><small>RACHA</small></div>
-
-<a href="https://ko-fi.com/sasukeloco2313" target="_blank" rel="noopener" style="position:fixed;bottom:16px;left:16px;background:#FF5E5B;color:#fff;padding:10px 14px;border-radius:999px;text-decoration:none;font-weight:bold;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,.25);z-index:9999">🧪 Invitame una Pocion de XP</a>
-
-<div id="modalQueEsSQL" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:10000;align-items:flex-start;justify-content:center;overflow-y:auto;padding:12px" onclick="if(event.target===this) cerrarQueEsSQL()">
-  <div style="background:#000;border:3px solid #00e5ff;box-shadow:6px 6px 0 #ff00ff;max-width:560px;width:100%;max-height:88vh;overflow-y:auto;padding:14px;color:#fff;font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.5">
-    <b style="font-family:'Press Start 2P',monospace;font-size:10px;color:#00e5ff">> ¿QUÉ ES SQL EN LA VIDA REAL?_</b><br><br>
-    <b>SQL es el idioma para hablarle a una base de datos.</b><br>
-    Sirve para 4 cosas:<br>
-    1. <b>Guardar</b> información<br>
-    2. <b>Buscar</b> información<br>
-    3. <b>Filtrar</b> lo que necesitas<br>
-    4. <b>Ordenar y resumir</b> millones de datos en segundos<br><br>
-    Todo lo que usas diario tiene una base de datos atrás y usa SQL: Netflix, bancos, tiendas, juegos, hospitales, gobierno.<br><br>
-    <b>1. 🌍 ECONOMÍA / COMERCIO</b><br>
-    ¿Cuánto vendimos a cada país este mes?<br>
-    <code style="color:#00e5ff">SELECT pais, SUM(ventas) FROM ventas GROUP BY pais;</code><br><br>
-    <b>2. 🧬 BIOLOGÍA</b><br>
-    ¿En qué zona hay más especies registradas?<br>
-    <code style="color:#00e5ff">SELECT zona, COUNT(*) AS especies FROM muestreos GROUP BY zona ORDER BY especies DESC;</code><br><br>
-    <b>3. 🩺 MEDICINA</b><br>
-    ¿Cuántos pacientes hay por especialidad?<br>
-    <code style="color:#00e5ff">SELECT especialidad, COUNT(*) AS pacientes FROM pacientes GROUP BY especialidad;</code><br><br>
-    <b>🏢 EJEMPLO GENERAL - UNA EMPRESA</b><br>
-    Una tienda en línea tiene miles de pedidos. El jefe quiere saber: ¿cuáles son los 5 productos más vendidos?<br>
-    <code style="color:#00e5ff">SELECT producto, COUNT(*) AS ventas FROM pedidos GROUP BY producto ORDER BY ventas DESC LIMIT 5;</code><br>
-    En 1 segundo ya sabe qué pedir más. Eso es SQL: hacerle una pregunta a la base y que te conteste.<br><br>
-    <button onclick="cerrarQueEsSQL()" style="width:100%;padding:12px;background:#00e5ff;font-weight:900;cursor:pointer">ENTENDIDO, A JUGAR 🎮</button>
-  </div>
-</div>
-
-<div id="tutorialBox" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:20000;align-items:center;justify-content:center;padding:16px">
-  <div style="background:#000;border:3px solid #00e5ff;box-shadow:6px 6px 0 #ff00ff;padding:18px;max-width:420px;width:100%;color:#fff;font-family:monospace;font-size:14px;line-height:1.6;text-align:center">
-    <div id="tutorialTexto"></div>
-    <br><br>
-    <button id="btnTutSig" style="width:100%;padding:12px;background:#00e5ff;font-weight:900;cursor:pointer">SIGUIENTE ➡️</button>
-    <br><br>
-    <span id="btnTutSaltar" style="font-size:11px;color:#aaa;cursor:pointer;text-decoration:underline">Saltar tutorial</span>
-  </div>
-</div>
-
-<div id="modoLibreBox" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:10000;align-items:center;justify-content:center;padding:12px">
-  <div style="background:#111;border:2px solid #00ff9d;padding:16px;width:100%;max-width:520px;border-radius:12px;color:#fff;text-align:left">
-    <b>🧪 MODO LIBRE - Motor real <span id="mlMotor">sql.js (SQLite)</span></b><br>
-    <span style="font-size:12px;color:#ccc">Escribe lo que quieras, sin calificacion. Prueba, rompe, aprende.</span><br><br>
-    <textarea id="mlInput" rows="3" style="width:100%;background:#000;color:#00ff9d;padding:10px;border:1px solid #333" placeholder="Ej: SELECT * FROM players WHERE guild IS NULL">SELECT * FROM players WHERE guild IS NULL</textarea><br><br>
-    <button class="btn" onclick="correrModoLibre()">▶ CORRER</button>
-    <button class="btn" onclick="cerrarModoLibre()">✖ CERRAR</button><br><br>
-    <div id="mlOut" style="background:#000;padding:10px;font-size:12px;white-space:pre-wrap;word-break:break-word;max-height:220px;overflow:auto;border:1px solid #333">Resultado aqui...</div><br>
-    <div id="mlPy" style="font-size:12px;color:#00ff9d;word-break:break-word"></div>
-  </div>
-</div>
-
 <!-- CORREGIDO: Firebase en async, que no bloquee el arranque del juego -->
 <script async src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script async src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -262,16 +14,18 @@ if ('serviceWorker' in navigator) {
 }
 window.addEventListener('online', function(){ alert('✅ Ya tienes internet, tu progreso se va a sincronizar'); });
 window.addEventListener('offline', function(){ alert('📴 Sin internet, pero puedes seguir jugando, se guarda en tu teléfono'); });
-// CORREGIDO: chismoso, si algo truena lo dice en pantalla en vez de esconderlo
+// CORREGIDO: chismoso, si algo truena lo dice en pantalla y marca que hubo error
 window.addEventListener('error', function(e){
+  window.__huboError = true;
   var caja = document.getElementById('arranqueSQLite');
   var b = document.getElementById('arranqueBtn');
   if(caja && b && b.disabled && e.message){
     caja.textContent = '⚠️ ERROR: ' + e.message;
   }
 });
-// CORREGIDO: watchdog honesto, solo culpa a app.js si de verdad no existe
+// CORREGIDO: watchdog honesto, no tapa errores y solo culpa a app.js si no existe
 setTimeout(function(){
+  if(window.__huboError) return;
   var p = document.getElementById('pregunta');
   var b = document.getElementById('arranqueBtn');
   if(p && p.textContent.indexOf('CARGANDO') !== -1 && b && b.disabled){
@@ -283,6 +37,6 @@ setTimeout(function(){
   }
 }, 15000);
 </script>
-<script defer src="app.js?v=19" onerror="document.getElementById('arranqueSQLite').textContent='⚠️ ERROR: No se encontró app.js'"></script>
+<script defer src="app.js?v=20" onerror="document.getElementById('arranqueSQLite').textContent='⚠️ ERROR: No se encontró app.js'"></script>
 </body>
 </html>
