@@ -4650,11 +4650,24 @@ var TABLAS_SQL = [
 ];
 // Carga sql.js si hace falta
 function cargarScriptSQLJS(cb){
-  if(typeof initSqlJs !== 'undefined') return cb();
+  if(typeof initSqlJs !== 'undefined') return cb(true);
   var s = document.createElement('script');
+  var listo = false;
+  function terminar(ok){
+    if(listo) return;
+    listo = true;
+    cb(ok);
+  }
   s.src = 'https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/sql-wasm.js';
-  s.onload = function(){ cb(); };
-  s.onerror = function(){ cb(); };
+  s.onload = function(){ terminar(true); };
+  s.onerror = function(){
+    console.error('No se pudo cargar el script de sql.js');
+    terminar(false);
+  };
+  setTimeout(function(){
+    console.error('Timeout cargando el script de sql.js');
+    terminar(false);
+  }, 15000);
   document.head.appendChild(s);
 }
 // Crear base SQLite real
@@ -4662,13 +4675,19 @@ function iniciarSQLReal(){
   if(sqlListo) return Promise.resolve(true);
   if(window.__sqlPromesa) return window.__sqlPromesa;
   window.__sqlPromesa = new Promise(function(resolver){
-    cargarScriptSQLJS(function(){
-      if(typeof initSqlJs === 'undefined'){
+    cargarScriptSQLJS(function(cargo){
+      if(!cargo || typeof initSqlJs === 'undefined'){
         console.error('sql.js no cargó: initSqlJs no existe');
         window.__sqlPromesa = null;
         return resolver(false);
       }
+      var timeout = setTimeout(function(){
+        console.error('initSqlJs se quedó colgado, timeout de 20s');
+        window.__sqlPromesa = null;
+        resolver(false);
+      }, 20000);
       initSqlJs({locateFile:function(f){ return 'https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/' + f; }}).then(function(SQL){
+        clearTimeout(timeout);
         try{
           dbReal = new SQL.Database();
           TABLAS_SQL.forEach(function(q){ dbReal.run(q); });
@@ -4682,6 +4701,7 @@ function iniciarSQLReal(){
           resolver(false);
         }
       }).catch(function(e){
+        clearTimeout(timeout);
         console.error('initSqlJs tronó', e);
         window.__sqlPromesa = null;
         resolver(false);
@@ -4689,10 +4709,6 @@ function iniciarSQLReal(){
     });
   });
   return window.__sqlPromesa;
-}
-// Escapa texto pa HTML
-function escHTML(v){
-  return String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 }
 // Dibuja tabla de resultado
 function pintarResultado(box, columnas, filas){
