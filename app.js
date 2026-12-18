@@ -1517,7 +1517,15 @@ function iniciarDiaria(esReRoll){
   }
   siguienteDiaria();
 }
-function escHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
+function escHtml(s){
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+var escHTML = escHtml;
 function siguienteDiaria(){
   if(diariaIdx >= diariaTotal){ terminarDiaria(); return; }
   respondido = false;
