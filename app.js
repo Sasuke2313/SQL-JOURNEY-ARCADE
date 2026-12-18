@@ -1,25 +1,26 @@
 // Normaliza SQL para comparar respuestas
+// En Postgres los literales distinguen mayúsculas, en SQLite no
 function norm(s){
   if(!s) return '';
-  return String(s)
+  var pg = (typeof DIALECTO !== 'undefined' && DIALECTO === 'postgres');
+  var literales = [];
+  var t = String(s).replace(/'[^']*'/g, function(m){
+    literales.push(pg ? m : m.toLowerCase());
+    return '\x01' + (literales.length - 1) + '\x01';
+  });
+  t = t
     .toLowerCase()
+    .replace(/"([a-z_][a-z0-9_]*)"/g, '$1')
     .replace(/"/g, "'")
     .replace(/!=/g, '<>')
     .replace(/==/g, '=')
     .replace(/;+\s*$/, '')
     .replace(/\s+/g, ' ')
+    .replace(/\bcount\(\s*1\s*\)/g, 'count(*)')
+    .replace(/\s+as\s+/g, ' ')
     .replace(/\s*([(),=<>!+\-*\/%\.]+)\s*/g, '$1')
     .trim();
-}
-// Escapa texto para meterlo seguro en HTML
-function escHTML(s){
-  if(s === null || s === undefined) return '';
-  return String(s)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
+  return t.replace(/\x01(\d+)\x01/g, function(_, i){ return literales[+i]; });
 }
 // Orden real de niveles, igual que los bancos
 var ORDEN_NIVELES=['intro','distinct','where','combo','paren','in','between','like','alias','math','round','fechas','orderby','agregados','groupby','having','texto','case','cast','joins','autojoin','union','subquery','cte','window','insert','update','delete','sucios','crear','index','transacciones','recursivo','dialecto','proyecto'];
@@ -1531,12 +1532,13 @@ function siguienteDiaria(){
   el('contador').textContent = 'DIARIA - Paso ' + (diariaIdx+1) + ' / 7';
   el('barra').style.width = (diariaIdx / diariaTotal * 100) + '%';
   el('esquemaBox').style.display = 'none';
-  mostrarTablasNivel('groupby');
   resp = cur.r; respReal = cur.r; modo = 'type'; window._lastOpts = null;
+  mostrarTablasNivel('groupby', window._diariaIA ? cur.consulta : cur.r);
   el('ayuda').textContent = window._diariaIA ? (cur.h || '') : '';
   if(window._diariaIA){
     window._iaPaso = 1;
-    el('pregunta').innerHTML = '🤖 La IA te entregó esto. Pedido: ' + cur.q +
+    var pedido = String(cur.q).replace(/\s*Tipea:?\s*$/i, '');
+    el('pregunta').innerHTML = '🤖 La IA te entregó esto. Pedido: ' + pedido +
       '<br><br><code style="display:block;background:#000;color:#00ff9d;padding:10px;white-space:pre-wrap;word-break:break-word">' + escHtml(cur.consulta) + '</code>' +
       '<br>¿Está bien o está mal?';
     el('opciones').innerHTML =
@@ -4129,20 +4131,24 @@ function tablasDeConsulta(sql){
   if(!sql) return encontradas;
   var texto = ' ' + String(sql).toLowerCase() + ' ';
   Object.keys(TABLAS_POR_NOMBRE).forEach(function(nombre){
-    var re = new RegExp('\\b(from|join|into|update)\\s+' + nombre + '\\b');
-    if(re.test(texto)) encontradas.push(nombre);
+    var re = new RegExp('\\b(from|join|into|update|,)\\s*(public\\.)?["\']?' + nombre + '\\b');
+    if(re.test(texto) && encontradas.indexOf(nombre) === -1) encontradas.push(nombre);
   });
   return encontradas;
 }
 // Muestra tablitas del nivel, siempre visible
-function mostrarTablasNivel(nn){
+// sql opcional: si viene, enseña las tablas de ESA consulta (diaria IA)
+function mostrarTablasNivel(nn, sql){
   var box = el('tablasBox');
   var detalle = el('tablasDetalle');
   if(!box || !detalle) return;
-  var usadas = tablasDeConsulta(typeof respReal !== 'undefined' ? respReal : '');
+  var usadas = tablasDeConsulta(sql || (typeof respReal !== 'undefined' ? respReal : ''));
+  usadas = usadas.filter(function(n){ return TABLAS_POR_NOMBRE[n]; });
   detalle.innerHTML = usadas.length
     ? usadas.map(function(n){ return TABLAS_POR_NOMBRE[n]; }).join('')
-    : (TABLAS_NIVEL[nn] || TABLAS_POR_NOMBRE.players);
+    : sql
+      ? Object.keys(TABLAS_POR_NOMBRE).map(function(n){ return TABLAS_POR_NOMBRE[n]; }).join('')
+      : (TABLAS_NIVEL[nn] || TABLAS_POR_NOMBRE.players);
   detalle.style.display = 'none';
   box.style.display = 'block';
 }
@@ -4153,7 +4159,6 @@ if(_btnTablas){
     if(d) d.style.display = d.style.display === 'none' ? 'block' : 'none';
   };
 }
-
 // ===== GEN - Elige pregunta =====
 // Saca version segun dialecto
 function campoDialecto(v){
@@ -4579,7 +4584,6 @@ function normJoin(s){
     .replace(/\bright\s+outer\s+join\b/g, 'right join')
     .replace(/\bfull\s+outer\s+join\b/g, 'full join');
 }
-
 // Revisa respuesta de nivel
 function checar(val){
   if(redencion.activa) return;
