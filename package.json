@@ -1,0 +1,36 @@
+{
+  "name": "sql-journey-arcade",
+  "version": "0.1.2",
+  "description": "SQL Journey Arcade",
+  "main": "main.js",
+  "author": "Chris LC",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --linux deb"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.0.0"
+  },
+  "build": {
+    "appId": "com.sasuke2313.sqljourney",
+    "productName": "SQL Journey Arcade",
+    "files": [
+      "main.js",
+      "index.html",
+      "app.js",
+      "style.css",
+      "sw.js",
+      "manifest.json",
+      "icon.png",
+      "sql-wasm.js",
+      "sql-wasm.wasm",
+      "pglite/**"
+    ],
+    "linux": {
+      "target": ["deb"],
+      "category": "Game",
+      "icon": "icon.png"
+    }
+  }
+}
