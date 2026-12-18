@@ -1,10 +1,10 @@
-name: Build DEB
+name: Build DEB y EXE
 
 on:
   workflow_dispatch:
 
 jobs:
-  build:
+  build-linux:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
@@ -62,3 +62,64 @@ jobs:
         with:
           name: sql-journey-deb
           path: dist/*.deb
+
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Meter motores locales
+        shell: bash
+        run: |
+          curl -fL -o sql-wasm.js https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/sql-wasm.js
+          curl -fL -o sql-wasm.wasm https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/sql-wasm.wasm
+          npm pack @electric-sql/pglite@0.2.17
+          tar -xzf electric-sql-pglite-*.tgz
+          cp -r package/dist pglite
+          rm -rf package electric-sql-pglite-*.tgz
+          python3 - <<'PY'
+          import pathlib, sys
+          p = pathlib.Path('app.js')
+          s = p.read_text(encoding='utf-8')
+          cambios = [
+            ('https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/sql-wasm.js', 'sql-wasm.js'),
+            ("return 'https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/' + f;", "return f;"),
+            ('https://cdn.jsdelivr.net/npm/@electric-sql/pglite/dist/index.js', './pglite/index.js'),
+          ]
+          for viejo, nuevo in cambios:
+              if viejo not in s:
+                  sys.exit('NO ENCONTRE EN app.js: ' + viejo)
+              s = s.replace(viejo, nuevo)
+          p.write_text(s, encoding='utf-8')
+          print('app.js apuntando a motores locales, 3 de 3')
+          PY
+          ls -lh sql-wasm.js sql-wasm.wasm pglite
+
+      - name: Instalar Electron
+        run: npm install
+
+      - name: Achicar icono a 512
+        shell: bash
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 - <<'PY'
+          from PIL import Image
+          im = Image.open('icon.png').convert('RGBA')
+          print('icono original:', im.size)
+          im.resize((512, 512), Image.LANCZOS).save('icon.png')
+          print('icono achicado a 512x512')
+          PY
+
+      - name: Compilar el .exe
+        run: npx electron-builder --win nsis --publish never
+
+      - name: Subir el .exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: sql-journey-exe
+          path: dist/*.exe
