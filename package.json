@@ -3,7 +3,7 @@
   "version": "0.1.2",
   "description": "SQL Journey Arcade",
   "main": "main.js",
-  "author": "Chris LC",
+  "author": "Chris LC <chrislc2313@example.com>",
   "scripts": {
     "start": "electron .",
     "dist": "electron-builder --linux deb"
@@ -30,7 +30,8 @@
     "linux": {
       "target": ["deb"],
       "category": "Game",
-      "icon": "icon.png"
+      "icon": "icon.png",
+      "maintainer": "Chris LC <chrislc2313@example.com>"
     }
   }
 }
