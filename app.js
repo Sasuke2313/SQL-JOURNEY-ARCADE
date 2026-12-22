@@ -106,13 +106,13 @@ const PRECIOS_TEMA = { base:0, matrix:200, gameboy:300, fontanero:400, erizo:500
 function aplicarTema(){document.body.setAttribute('data-tema', temaActual);let sel = document.getElementById('selectorTema');
   if(sel) sel.value = temaActual;}
 // Cambia tema si ya lo compró
-function cambiarTema(nuevo){if(!temasComprados.includes(nuevo)){temaPendiente = nuevo;alert('🔒 Ese tema cuesta ' + PRECIOS_TEMA[nuevo] + ' XP. Dale al botón 🛒 para comprarlo.');return;}temaPendiente = null;temaActual = nuevo;localStorage.setItem('tema_sqljourney', temaActual);aplicarTema();}
+function cambiarTema(nuevo){if(!temasComprados.includes(nuevo)){temaPendiente = nuevo;aviso('🔒 Ese tema cuesta ' + PRECIOS_TEMA[nuevo] + ' XP. Dale al botón 🛒 para comprarlo.');return;}temaPendiente = null;temaActual = nuevo;localStorage.setItem('tema_sqljourney', temaActual);aplicarTema();}
 // Compra tema con XP
 function comprarTema(){
   let sel = temaPendiente || document.getElementById('selectorTema').value;
-  if(temasComprados.includes(sel)) return alert('✅ Ya tienes ese tema, solo selecciónalo.');
+  if(temasComprados.includes(sel)) return aviso('✅ Ya tienes ese tema, solo selecciónalo.');
   let precio = PRECIOS_TEMA[sel];
-  if(xp < precio) return alert('😢 Te faltan XP. Tienes ' + xp + ' y cuesta ' + precio);
+  if(xp < precio) return aviso('😢 Te faltan XP. Tienes ' + xp + ' y cuesta ' + precio);
   xp -= precio;
   temasComprados.push(sel);
   localStorage.setItem('temas_sqljourney', JSON.stringify(temasComprados));
@@ -121,7 +121,7 @@ function comprarTema(){
   localStorage.setItem('tema_sqljourney', temaActual);
   aplicarTema();
   guardar();
-  alert('🎉 Tema ' + sel + ' desbloqueado y aplicado!');
+  aviso('🎉 Tema ' + sel + ' desbloqueado y aplicado!');
 }
 // ===== REDENCIÓN =====
 var redencion = {activa:false, usada:false, antes:0, pregunta:null};
@@ -166,11 +166,11 @@ function responderRedencion(){
     respondido = true;
     el('msg').innerHTML = '<span class="good">🔥 REDENCIÓN LOGRADA - Te quedas en ' + racha + ' de ' + redencion.antes + '</span>'
       + '<br><button class="btn" onclick="intentarSiguiente()" style="background:#00ff9d;color:#000;margin-top:8px">▶ SIGUIENTE</button>';
-    alert('🔥 REDENCIÓN LOGRADA! Te quedas en ' + racha + ' de ' + redencion.antes);
+    aviso('🔥 REDENCIÓN LOGRADA! Te quedas en ' + racha + ' de ' + redencion.antes);
   } else {
     racha = 0;
     redencion.usada = false;
-    alert('💀 REDENCIÓN FALLIDA. Racha a 0.');
+    aviso('💀 REDENCIÓN FALLIDA. Racha a 0.');
   }
   guardar();
   actualizarBurbujaRacha();
@@ -188,6 +188,44 @@ function cerrarRedencion(){
 
 // Busca elemento por id
 function el(i){ return document.getElementById(i); }
+// Aviso en pantalla. El alert nativo rompe el foco de teclado en Electron.
+var _colaAvisos = [];
+var _avisoMostrando = false;
+function aviso(mensaje){
+  _colaAvisos.push(String(mensaje));
+  if(_avisoMostrando) return;
+  _avisoMostrando = true;
+  var fondo = document.createElement('div');
+  fondo.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px';
+  var caja = document.createElement('div');
+  caja.style.cssText = 'background:#0a0a0a;border:2px solid #00e5ff;border-radius:12px;padding:24px;max-width:480px;width:100%;text-align:center;color:#fff;font-family:monospace';
+  var texto = document.createElement('div');
+  texto.style.cssText = 'white-space:pre-line;font-size:16px;line-height:1.5;margin-bottom:20px';
+  texto.textContent = _colaAvisos.shift();
+  var btn = document.createElement('button');
+  btn.className = 'btn';
+  btn.textContent = 'OK';
+  btn.style.cssText = 'background:#00ff9d;color:#000;padding:10px 36px;font-size:16px;cursor:pointer';
+  function cerrar(){
+    fondo.remove();
+    document.removeEventListener('keydown', tecla, true);
+    _avisoMostrando = false;
+    var inp = el('inpResp');
+    if(inp && inp.offsetParent !== null) setTimeout(function(){ try{ inp.focus(); }catch(e){} }, 50);
+    if(_colaAvisos.length) aviso(_colaAvisos.shift());
+  }
+  function tecla(e){
+    if(e.key === 'Enter' || e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); cerrar(); }
+  }
+  btn.onclick = cerrar;
+  fondo.onclick = function(e){ if(e.target === fondo) cerrar(); };
+  document.addEventListener('keydown', tecla, true);
+  caja.appendChild(texto);
+  caja.appendChild(btn);
+  fondo.appendChild(caja);
+  document.body.appendChild(fondo);
+  setTimeout(function(){ btn.focus(); }, 50);
+}
 // Lee localStorage con respaldo
 function lsGet(k,d){ try{ var v = localStorage.getItem(k); return v === null ? d : v; }catch(e){ return d; } }
 // Guarda en localStorage seguro
@@ -262,7 +300,7 @@ function revisarPrestigios(){
   if(['J1','J2','J3','L1','L2','L3'].every(function(id){ return misionesHechas.includes(id); })) h.misionesFinales = true;
   if((stats.maestroHechos || 0) >= 100) h.maestro = true;
   var ahora = prestigioActual();
-  if(ahora > antes) alert('🏆 ¡SUBISTE DE PRESTIGIO! ' + PRESTIGIOS[ahora] + ' (' + ahora + '/13)');
+  if(ahora > antes) aviso('🏆 ¡SUBISTE DE PRESTIGIO! ' + PRESTIGIOS[ahora] + ' (' + ahora + '/13)');
 }
 // Pinta estadísticas en modal
 function actualizarStatsUI(){
@@ -340,9 +378,9 @@ function iniciarFirebase(){
 }
 // Entra o sale Google
 function loginGoogle(){
-  if(!auth){ iniciarFirebase(); return alert('Espera 2 seg...'); }
+  if(!auth){ iniciarFirebase(); return aviso('Espera 2 seg...'); }
   if(usuarioActual){ if(confirm('¿Cerrar sesión?')) auth.signOut(); return; }
-  auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>alert(e.message));
+  auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>aviso(e.message));
 }
 // Guarda local y nube
 function guardarEnNube(){
@@ -975,7 +1013,7 @@ function mostrarMisionBox(){
 }
 // Pantalla de misiones: dos listas independientes, clasicas e IA
 function abrirMisiones(tab){
-  if(examenActivo || misionActiva || diariaActiva) return alert('Termina lo que estas haciendo primero.');
+  if(examenActivo || misionActiva || diariaActiva) return aviso('Termina lo que estas haciendo primero.');
   window._misionTab = tab === 'ia' ? 'ia' : 'clasica';
   var esIA = window._misionTab === 'ia';
   var hechas = esIA ? misionesHechasIA : misionesHechas;
@@ -1022,7 +1060,7 @@ function mostrarPasoMision(){
 function iniciarMision(i, esIA){
   var m = MISIONES[i];
   if(nivelesCompletados < m.unlock)
-    return alert('🔒 Necesitas Nivel ' + m.unlock + '. Llevas ' + nivelesCompletados + '.');
+    return aviso('🔒 Necesitas Nivel ' + m.unlock + '. Llevas ' + nivelesCompletados + '.');
   window._misionEsIA = !!esIA;
   if(window._misionEsIA){
     // IA mas dura: retos solo de niveles del unlock para arriba, pura practica
@@ -1036,7 +1074,7 @@ function iniciarMision(i, esIA){
       var g = gen(nn, 10 + Math.floor(Math.random() * 40));
       if(g && g.modo === 'type' && g.resp) pasos.push({q:g.q, r:g.resp});
     }
-    if(pasos.length < 20) return alert('🤖 No se pudieron generar los retos IA. Prueba la clásica.');
+    if(pasos.length < 20) return aviso('🤖 No se pudieron generar los retos IA. Prueba la clásica.');
     window._misionPasosIA = pasos;
   }
   misionActiva = true;
@@ -1463,15 +1501,15 @@ function resetReRollsSiEsNuevoDia(){
 }
 function hacerReRollDiaria(){
   resetReRollsSiEsNuevoDia();
-  if(examenActivo || misionActiva || diariaActiva) return alert('Termina lo que estas haciendo primero.');
-  if(diariaReRolls >= 2) return alert('❌ Ya usaste tus 2 re-rolls de hoy. Vuelve mañana.');
-  if(xp < 100) return alert('😢 Te faltan XP. Tienes ' + xp + ' y el re-roll cuesta 100 XP.');
+  if(examenActivo || misionActiva || diariaActiva) return aviso('Termina lo que estas haciendo primero.');
+  if(diariaReRolls >= 2) return aviso('❌ Ya usaste tus 2 re-rolls de hoy. Vuelve mañana.');
+  if(xp < 100) return aviso('😢 Te faltan XP. Tienes ' + xp + ' y el re-roll cuesta 100 XP.');
   xp -= 100;
   diariaReRolls++;
   localStorage.setItem('diaria_rerolls', String(diariaReRolls));
   localStorage.setItem('diaria_rerolls_fecha', hoyStr());
   guardar();
-  alert('🔄 Re-roll ' + diariaReRolls + '/2 usado. -100 XP.');
+  aviso('🔄 Re-roll ' + diariaReRolls + '/2 usado. -100 XP.');
   iniciarDiaria(true);
 }
 function iniciarDiaria(esReRoll){
@@ -1484,7 +1522,7 @@ function iniciarDiaria(esReRoll){
   resetReRollsSiEsNuevoDia();
   if(examenActivo || misionActiva || diariaActiva){
     window._diariaElegida = false;
-    return alert('Termina lo que estas haciendo primero.');
+    return aviso('Termina lo que estas haciendo primero.');
   }
   if(!esReRoll && !window._diariaElegida && !diariaHechaHoy()){
     el('tema').textContent = '📅 MISIÓN DIARIA';
@@ -1511,9 +1549,9 @@ function iniciarDiaria(esReRoll){
   el('btnPista').disabled = !window._diariaIA;
   el('btnPista').textContent = window._diariaIA ? '💡 VER PISTA' : '🚫 SIN PISTA EN DIARIA';
   if(window._diariaIA){
-    alert('🤖 DIARIA IA - AUDITORÍA' + (diariaEsReRoll ? ' - RE-ROLL ' + diariaReRolls + '/2' : '') + '\n\nLa IA te entregó 7 consultas. Unas están bien, otras traen error.\n1) Di si está bien o mal\n2) Si está mal, di qué parte\n3) Tipea la corregida\n\nNecesitas 5/7 para pasar +50 XP. Contra reloj.');
+    aviso('🤖 DIARIA IA - AUDITORÍA' + (diariaEsReRoll ? ' - RE-ROLL ' + diariaReRolls + '/2' : '') + '\n\nLa IA te entregó 7 consultas. Unas están bien, otras traen error.\n1) Di si está bien o mal\n2) Si está mal, di qué parte\n3) Tipea la corregida\n\nNecesitas 5/7 para pasar +50 XP. Contra reloj.');
   } else {
-    alert('🎯 MISIÓN DIARIA' + (diariaEsReRoll ? ' - RE-ROLL ' + diariaReRolls + '/2' : ' - MINI PROYECTO') + '\n\n7 pasos de un solo caso, solo con tus niveles guardados: ' + nivelesHechos.join(', ') + '\nNecesitas 5/7 para pasar +50 XP.');
+    aviso('🎯 MISIÓN DIARIA' + (diariaEsReRoll ? ' - RE-ROLL ' + diariaReRolls + '/2' : ' - MINI PROYECTO') + '\n\n7 pasos de un solo caso, solo con tus niveles guardados: ' + nivelesHechos.join(', ') + '\nNecesitas 5/7 para pasar +50 XP.');
   }
   siguienteDiaria();
 }
@@ -1650,9 +1688,9 @@ function terminarDiaria(){
   if(paso){
     xp += 50;
     if(!diariaEsReRoll){ stats.diariaHechas = (stats.diariaHechas || 0) + 1; }
-    alert('🎉 ¡MISIÓN DIARIA COMPLETADA! +50 XP' + (window._diariaIA ? '\nAuditoría en ' + segundos + ' segundos' : '') + (diariaEsReRoll ? ' (Re-roll, no cuenta en tu contador de diarias)' : ''));
+    aviso('🎉 ¡MISIÓN DIARIA COMPLETADA! +50 XP' + (window._diariaIA ? '\nAuditoría en ' + segundos + ' segundos' : '') + (diariaEsReRoll ? ' (Re-roll, no cuenta en tu contador de diarias)' : ''));
   } else {
-    alert('😢 No pasaste la diaria de hoy. Mañana tienes otra.');
+    aviso('😢 No pasaste la diaria de hoy. Mañana tienes otra.');
   }
   if(!diariaEsReRoll){
     el('diariaBox').style.display = 'block';
@@ -1673,15 +1711,15 @@ function iniciarExamen(){
     return;
   }
   if(examenActivo){ siguienteExamen(); return; }
-  if(diariaActiva) return alert('Termina tu misión diaria primero.');
+  if(diariaActiva) return aviso('Termina tu misión diaria primero.');
   var normales = examenesPasados - (stats.examenesPrestigio || 0);
   var deberNormal = Math.floor(nivelesCompletados / 3);
   var deberPrest = Math.floor(nivelesCompletados / 5);
   var faltaPrest = nivelesCompletados >= 5 && (stats.examenesPrestigio || 0) < deberPrest;
   var faltaNormal = nivelesCompletados >= 3 && normales < deberNormal;
   if(!faltaPrest && !faltaNormal){
-    if(nivelesCompletados < 3) alert('📝 Necesitas 3 niveles. Llevas ' + nivelesCompletados + '/3.');
-    else alert('🔒 Ya hiciste tu examen y tu prestigio de este bloque.\n📝 Siguiente examen: nivel ' + ((normales + 1) * 3) + '\n🔥 Siguiente prestigio: nivel ' + (((stats.examenesPrestigio || 0) + 1) * 5));
+    if(nivelesCompletados < 3) aviso('📝 Necesitas 3 niveles. Llevas ' + nivelesCompletados + '/3.');
+    else aviso('🔒 Ya hiciste tu examen y tu prestigio de este bloque.\n📝 Siguiente examen: nivel ' + ((normales + 1) * 3) + '\n🔥 Siguiente prestigio: nivel ' + (((stats.examenesPrestigio || 0) + 1) * 5));
     return;
   }
   examenEsPrestigio = faltaPrest;
@@ -1705,7 +1743,7 @@ function iniciarExamen(){
   el('btnExamen').textContent = '📝 EXAMEN EN CURSO';
   el('btnPista').disabled = true;
   el('btnPista').textContent = '🚫 SIN PISTA EN EXAMEN';
-  alert((examenEsPrestigio ? '🔥 EXAMEN DE PRESTIGIO DINAMICO 🔥\n\nTu proyecto se armo solo con tus ultimos 5 niveles: ' + nivelesHechos.slice(-5).map(function(n){ return NIV_TIT[n]; }).join(', ') + '\n\n' : '📝 EXAMEN 📝\n\n') + examenTotal + ' preguntas - Necesitas ' + examenNecesario + '/' + examenTotal + ' para pasar.');
+  aviso((examenEsPrestigio ? '🔥 EXAMEN DE PRESTIGIO DINAMICO 🔥\n\nTu proyecto se armo solo con tus ultimos 5 niveles: ' + nivelesHechos.slice(-5).map(function(n){ return NIV_TIT[n]; }).join(', ') + '\n\n' : '📝 EXAMEN 📝\n\n') + examenTotal + ' preguntas - Necesitas ' + examenNecesario + '/' + examenTotal + ' para pasar.');
   siguienteExamen();
 }
 // Muestra siguiente pregunta examen
@@ -1816,9 +1854,9 @@ function terminarExamen(){
     if(examenEsPrestigio) stats.examenesPrestigio = (stats.examenesPrestigio || 0) + 1;
     if(!examenEsPrestigio && examenScore === examenTotal) stats.examenesPerfectos = (stats.examenesPerfectos || 0) + 1;
     xp += examenEsPrestigio ? 200 : 100;
-    alert(examenEsPrestigio ? '🏆 ¡EXAMEN DE PRESTIGIO PASADO! +200 XP' : '🎉 ¡EXAMEN PASADO! +100 XP');
+    aviso(examenEsPrestigio ? '🏆 ¡EXAMEN DE PRESTIGIO PASADO! +200 XP' : '🎉 ¡EXAMEN PASADO! +100 XP');
   } else {
-    alert('😢 REPROBASTE. Necesitabas ' + examenNecesario + '/' + examenTotal + ' para pasar.');
+    aviso('😢 REPROBASTE. Necesitabas ' + examenNecesario + '/' + examenTotal + ' para pasar.');
   }
   guardar(); actualizarBurbujaRacha();
 }
@@ -4534,7 +4572,7 @@ function siguiente(){
   if(misionActiva) return siguientePasoMision();
   // MODO IA: candado, se abre con 27 niveles hechos
   if(nivelActual === 'maestro' && nivelesCompletados < 27){
-    alert('🔒 MODO IA\n\nEs lo real: se desbloquea con 27 niveles hechos.\nLlevas ' + nivelesCompletados + '/27.');
+    aviso('🔒 MODO IA\n\nEs lo real: se desbloquea con 27 niveles hechos.\nLlevas ' + nivelesCompletados + '/27.');
     nivelActual = (nivelesHechos && nivelesHechos.length) ? nivelesHechos[nivelesHechos.length-1] : 'intro';
     var s = el('nivel'); if(s) s.value = nivelActual;
   }
@@ -4619,7 +4657,7 @@ function checar(val){
       nivelesCompletados = nivelesUnion().length;
       var enDialecto = NIVELES_QUE_CAMBIAN.indexOf(curN) !== -1
         ? ' en ' + (DIALECTO === 'postgres' ? 'Postgres' : 'SQLite') : '';
-      alert('🎉 NIVEL COMPLETADO' + enDialecto + '! ' + (NIV_TIT[curN] || curN) + ' - Ya llevas ' + nivelesCompletados + ' niveles. ¡Sigue!');
+      aviso('🎉 NIVEL COMPLETADO' + enDialecto + '! ' + (NIV_TIT[curN] || curN) + ' - Ya llevas ' + nivelesCompletados + ' niveles. ¡Sigue!');
     }
     wpmActual = modo == 'type' ? calcularWPM(val || '') : 0;
     if(wpmActual > (stats.mejorWPM || 0)) stats.mejorWPM = wpmActual;
@@ -4687,7 +4725,7 @@ document.addEventListener('keydown', e => {
 // Repite ejercicio actual
 function repetirEjercicio(){
   if(examenActivo || misionActiva || diariaActiva)
-    return alert('🚫 En examen / misión / diaria no puedes repetir.');
+    return aviso('🚫 En examen / misión / diaria no puedes repetir.');
   forzado = idActual;
   siguiente();
 }
@@ -4801,7 +4839,7 @@ function revisarDisclaimer(){
 }
 function cambiarNivel(){
   if(examenActivo || misionActiva || diariaActiva)
-    return alert('🚫 Termina lo que estás haciendo primero.');
+    return aviso('🚫 Termina lo que estás haciendo primero.');
   nivelActual = nivel = el('nivel').value;
   lsSet('nivel_sqljourney', nivelActual);
   guardar();
@@ -4810,7 +4848,7 @@ function cambiarNivel(){
 }
 // Rebaraja la practica del nivel actual, sin tocar progreso
 function resetear(){
-  if(examenActivo || diariaActiva || misionActiva) return alert('Termina lo que estas haciendo primero.');
+  if(examenActivo || diariaActiva || misionActiva) return aviso('Termina lo que estas haciendo primero.');
   if(!confirm('🔀 ¿Rebarajar la práctica de este nivel?\n\nNo pierdes progreso ni XP, nomás se revuelve el mazo de preguntas.')) return;
   if(window._baraja){
     delete window._baraja[nivelActual];
@@ -5060,7 +5098,7 @@ var pgCargando = false;
 function cambiarDialecto(d){
   if(d === DIALECTO) return;
   if(examenActivo || misionActiva || diariaActiva)
-    return alert('🚫 Termina lo que estás haciendo primero.');
+    return aviso('🚫 Termina lo que estás haciendo primero.');
   activarDialecto(d, true);
   guardar();
   if(d === 'sqlite') iniciarSQLReal();
