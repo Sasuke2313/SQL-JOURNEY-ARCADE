@@ -373,6 +373,7 @@ function iniciarFirebase(){
     if(intentosFirebase++ < 40) setTimeout(iniciarFirebase, 500);
   }
 }
+iniciarFirebase();
 // Confirmacion en pantalla. El confirm nativo rompe el foco de teclado en Electron.
 function confirmar(mensaje, alAceptar){
   var fondo = document.createElement('div');
