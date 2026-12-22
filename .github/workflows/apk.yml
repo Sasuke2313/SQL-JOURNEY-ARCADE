@@ -1,0 +1,86 @@
+name: APK SQL Journey
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Armar carpeta www con la web
+        run: |
+          mkdir -p www
+          cp index.html app.js style.css icon.png manifest.json sw.js www/
+
+      - name: Instalar Capacitor y el plugin de login nativo
+        run: npm install @capacitor/core@^7 @capacitor/android@^7 @capacitor/cli@^7 @capacitor-firebase/authentication@^7
+
+      - name: Crear proyecto Android
+        run: npx cap add android
+
+      - name: Meter google-services.json si ya existe
+        run: |
+          if [ -f google-services.json ]; then
+            cp google-services.json android/app/google-services.json
+            sed -i "s|dependencies {|dependencies {\n        classpath 'com.google.gms:google-services:4.4.2'|" android/build.gradle
+            echo "apply plugin: 'com.google.gms.google-services'" >> android/app/build.gradle
+            echo "google-services.json aplicado"
+          else
+            echo "Todavia no hay google-services.json, la APK sale sin login nativo"
+          fi
+
+      - name: Generar iconos desde icon.png
+        run: |
+          python3 - << 'PY'
+          from PIL import Image
+          import os, glob
+          icon = Image.open('icon.png').convert('RGBA')
+          tamanos = {'mdpi':48,'hdpi':72,'xhdpi':96,'xxhdpi':144,'xxxhdpi':192}
+          for densidad, tam in tamanos.items():
+              carpeta = f'android/app/src/main/res/mipmap-{densidad}'
+              os.makedirs(carpeta, exist_ok=True)
+              for nombre in ['ic_launcher.png','ic_launcher_round.png','ic_launcher_foreground.png']:
+                  icon.resize((tam,tam)).save(os.path.join(carpeta,nombre))
+          print('Iconos generados')
+          PY
+
+      - name: Sincronizar Capacitor
+        run: npx cap sync android
+
+      - name: Generar llave de firma (solo esta primera vez)
+        run: |
+          keytool -genkeypair -v -keystore sqljourney.jks -alias sqljourney -keyalg RSA -keysize 2048 -validity 10000 -storepass sqljourney123 -keypass sqljourney123 -dname "CN=SQL Journey, O=Sasuke2313, C=MX"
+          keytool -list -v -keystore sqljourney.jks -alias sqljourney -storepass sqljourney123 | grep SHA1
+
+      - name: Compilar APK
+        run: |
+          cd android
+          ./gradlew assembleRelease
+
+      - name: Firmar APK
+        run: |
+          BUILD_TOOLS=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          $BUILD_TOOLS/zipalign -v -p 4 android/app/build/outputs/apk/release/app-release-unsigned.apk sql-journey-aligned.apk
+          $BUILD_TOOLS/apksigner sign --ks sqljourney.jks --ks-key-alias sqljourney --ks-pass pass:sqljourney123 --key-pass pass:sqljourney123 --out sql-journey.apk sql-journey-aligned.apk
+          $BUILD_TOOLS/apksigner verify --print-certs sql-journey.apk | grep SHA-1
+
+      - name: Subir APK y llave (la llave solo esta vez)
+        uses: actions/upload-artifact@v4
+        with:
+          name: sql-journey-apk
+          path: |
+            sql-journey.apk
+            sqljourney.jks
