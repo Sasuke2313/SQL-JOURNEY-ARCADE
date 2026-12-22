@@ -346,9 +346,6 @@ function cerrarStats(){  m = el('statsModal'); if(m) m.style.display = 'none'; }
 const firebaseConfig={apiKey:"AIzaSyDLoXuNOGleHk6xwMpGMAkzBIL3H6qS6oc",authDomain:"sql-journey-7b207.firebaseapp.com",projectId:"sql-journey-7b207",storageBucket:"sql-journey-7b207.firebasestorage.app",messagingSenderId:"871790996919",appId:"1:871790996919:web:97392da49ca11b9e60cc32"};
 let auth=null,db=null,usuarioActual=null,cargandoNube=false;
 let ejercicioActual=0;
-// Arranca Firebase y sesion
-// CORREGIDO: Firebase ahora carga en async, puede llegar despues que el juego.
-// Si todavia no existe, reintenta cada medio segundo en vez de rendirse.
 let intentosFirebase = 0;
 function iniciarFirebase(){
   try{
@@ -418,18 +415,18 @@ function confirmar(mensaje, alAceptar){
 // Entra o sale Google
 async function loginGoogle(){
   if(!auth){ iniciarFirebase(); return aviso('Espera 2 seg...'); }
+  const esNativo = window.Capacitor?.isNativePlatform();
+  const FirebaseAuthentication = esNativo ? window.Capacitor.registerPlugin('FirebaseAuthentication') : null;
   if(usuarioActual){
     confirmar('¿Cerrar sesión?', async function(){
-      if(window.Capacitor?.isNativePlatform()){
-        await window.Capacitor.Plugins.FirebaseAuthentication.signOut();
-      }
+      if(esNativo) await FirebaseAuthentication.signOut();
       auth.signOut();
     });
     return;
   }
-  if(window.Capacitor?.isNativePlatform()){
+  if(esNativo){
     try{
-      const resultado = await window.Capacitor.Plugins.FirebaseAuthentication.signInWithGoogle();
+      const resultado = await FirebaseAuthentication.signInWithGoogle();
       const credencial = firebase.auth.GoogleAuthProvider.credential(resultado.credential.idToken);
       await auth.signInWithCredential(credencial);
     }catch(e){
