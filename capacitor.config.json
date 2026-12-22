@@ -1,0 +1,11 @@
+{
+  "appId": "com.sasuke2313.sqljourney",
+  "appName": "SQL Journey",
+  "webDir": "www",
+  "plugins": {
+    "FirebaseAuthentication": {
+      "skipNativeAuth": false,
+      "providers": ["google.com"]
+    }
+  }
+}
