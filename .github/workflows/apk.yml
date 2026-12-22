@@ -29,6 +29,11 @@ jobs:
       - name: Crear proyecto Android
         run: npx cap add android
 
+      - name: Activar Google en el plugin de Firebase
+        run: |
+          sed -i "s/ext {/ext {\n    rgcfaIncludeGoogle = true/" android/variables.gradle
+          grep rgcfa android/variables.gradle
+
       - name: Meter google-services.json si ya existe
         run: |
           if [ -f google-services.json ]; then
