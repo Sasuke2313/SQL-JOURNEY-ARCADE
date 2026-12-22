@@ -42,6 +42,7 @@ jobs:
 
       - name: Generar iconos desde icon.png
         run: |
+          pip install Pillow
           python3 - << 'PY'
           from PIL import Image
           import os, glob
