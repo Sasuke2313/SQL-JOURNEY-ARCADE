@@ -59,9 +59,9 @@ jobs:
       - name: Sincronizar Capacitor
         run: npx cap sync android
 
-      - name: Generar llave de firma (solo esta primera vez)
+      - name: Sacar llave fija del secreto
         run: |
-          keytool -genkeypair -v -keystore sqljourney.jks -alias sqljourney -keyalg RSA -keysize 2048 -validity 10000 -storepass sqljourney123 -keypass sqljourney123 -dname "CN=SQL Journey, O=Sasuke2313, C=MX"
+          echo "${{ secrets.SQLJOURNEY_KEYSTORE_BASE64 }}" | base64 -d > sqljourney.jks
           keytool -list -v -keystore sqljourney.jks -alias sqljourney -storepass sqljourney123 | grep SHA1
 
       - name: Compilar APK
@@ -76,10 +76,8 @@ jobs:
           $BUILD_TOOLS/apksigner sign --ks sqljourney.jks --ks-key-alias sqljourney --ks-pass pass:sqljourney123 --key-pass pass:sqljourney123 --out sql-journey.apk sql-journey-aligned.apk
           $BUILD_TOOLS/apksigner verify --print-certs sql-journey.apk | grep SHA-1
 
-      - name: Subir APK y llave (la llave solo esta vez)
+      - name: Subir APK
         uses: actions/upload-artifact@v4
         with:
           name: sql-journey-apk
-          path: |
-            sql-journey.apk
-            sqljourney.jks
+          path: sql-journey.apk
