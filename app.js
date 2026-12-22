@@ -376,10 +376,67 @@ function iniciarFirebase(){
     if(intentosFirebase++ < 40) setTimeout(iniciarFirebase, 500);
   }
 }
+// Confirmacion en pantalla. El confirm nativo rompe el foco de teclado en Electron.
+function confirmar(mensaje, alAceptar){
+  var fondo = document.createElement('div');
+  fondo.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px';
+  var caja = document.createElement('div');
+  caja.style.cssText = 'background:#0a0a0a;border:2px solid #00e5ff;border-radius:12px;padding:24px;max-width:480px;width:100%;text-align:center;color:#fff;font-family:monospace';
+  var texto = document.createElement('div');
+  texto.style.cssText = 'white-space:pre-line;font-size:16px;line-height:1.5;margin-bottom:20px';
+  texto.textContent = mensaje;
+  var btnSi = document.createElement('button');
+  btnSi.className = 'btn';
+  btnSi.textContent = 'SÍ';
+  btnSi.style.cssText = 'background:#00ff9d;color:#000;padding:10px 36px;font-size:16px;cursor:pointer;margin-right:12px';
+  var btnNo = document.createElement('button');
+  btnNo.className = 'btn';
+  btnNo.textContent = 'NO';
+  btnNo.style.cssText = 'background:#ff3860;color:#fff;padding:10px 36px;font-size:16px;cursor:pointer';
+  function cerrar(acepto){
+    fondo.remove();
+    document.removeEventListener('keydown', tecla, true);
+    var inp = el('inpResp');
+    if(inp && inp.offsetParent !== null) setTimeout(function(){ try{ inp.focus(); }catch(e){} }, 50);
+    if(acepto && alAceptar) alAceptar();
+  }
+  function tecla(e){
+    if(e.key === 'Enter'){ e.preventDefault(); e.stopPropagation(); cerrar(true); }
+    if(e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); cerrar(false); }
+  }
+  btnSi.onclick = function(){ cerrar(true); };
+  btnNo.onclick = function(){ cerrar(false); };
+  fondo.onclick = function(e){ if(e.target === fondo) cerrar(false); };
+  document.addEventListener('keydown', tecla, true);
+  caja.appendChild(texto);
+  caja.appendChild(btnSi);
+  caja.appendChild(btnNo);
+  fondo.appendChild(caja);
+  document.body.appendChild(fondo);
+  setTimeout(function(){ btnSi.focus(); }, 50);
+}
 // Entra o sale Google
-function loginGoogle(){
+async function loginGoogle(){
   if(!auth){ iniciarFirebase(); return aviso('Espera 2 seg...'); }
-  if(usuarioActual){ if(confirm('¿Cerrar sesión?')) auth.signOut(); return; }
+  if(usuarioActual){
+    confirmar('¿Cerrar sesión?', async function(){
+      if(window.Capacitor?.isNativePlatform()){
+        await window.Capacitor.Plugins.FirebaseAuthentication.signOut();
+      }
+      auth.signOut();
+    });
+    return;
+  }
+  if(window.Capacitor?.isNativePlatform()){
+    try{
+      const resultado = await window.Capacitor.Plugins.FirebaseAuthentication.signInWithGoogle();
+      const credencial = firebase.auth.GoogleAuthProvider.credential(resultado.credential.idToken);
+      await auth.signInWithCredential(credencial);
+    }catch(e){
+      aviso(e.message || e);
+    }
+    return;
+  }
   auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>aviso(e.message));
 }
 // Guarda local y nube
