@@ -413,16 +413,18 @@ function confirmar(mensaje, alAceptar){
   document.body.appendChild(fondo);
   setTimeout(function(){ btnSi.focus(); }, 50);
 }
+// Entra o sale Google
 async function loginGoogle(){
   try{
     aviso('1. Click OK. auth=' + !!auth + ' usuario=' + !!usuarioActual);
     if(!auth){ iniciarFirebase(); return aviso('2. No habia auth, reintentando Firebase'); }
     const esNativo = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
     aviso('2. Nativo=' + esNativo + ' Capacitor=' + !!window.Capacitor);
+    const FirebaseAuthentication = esNativo && window.Capacitor.Plugins ? window.Capacitor.Plugins.FirebaseAuthentication : null;
     if(usuarioActual){
       confirmar('¿Cerrar sesión?', async function(){
         try{
-          if(esNativo) await window.Capacitor.registerPlugin('FirebaseAuthentication').signOut();
+          if(FirebaseAuthentication) await FirebaseAuthentication.signOut();
           await auth.signOut();
           aviso('Sesion cerrada');
         }catch(e){ aviso('Error al salir: ' + (e.code||'') + ' ' + (e.message||e)); }
@@ -430,8 +432,8 @@ async function loginGoogle(){
       return;
     }
     if(esNativo){
-      const FirebaseAuthentication = window.Capacitor.registerPlugin('FirebaseAuthentication');
       aviso('3. Plugin=' + !!FirebaseAuthentication + ' signIn=' + !!(FirebaseAuthentication && FirebaseAuthentication.signInWithGoogle));
+      if(!FirebaseAuthentication) return aviso('3. No hay plugin. Plugins: ' + Object.keys(window.Capacitor.Plugins || {}).join(', '));
       const resultado = await FirebaseAuthentication.signInWithGoogle();
       aviso('4. Google respondio: ' + JSON.stringify(resultado).slice(0,200));
       const idToken = resultado && resultado.credential && resultado.credential.idToken;
