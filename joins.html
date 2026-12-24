@@ -12,6 +12,7 @@ body{background:#050510;color:#fff;font-family:monospace;max-width:680px;margin:
 h1,h2{color:#00e5ff}
 code{background:#000;border:1px solid #00e5ff;color:#00ff9d;display:block;padding:12px;overflow-x:auto;white-space:pre}
 a.btn{display:block;text-align:center;background:#00e5ff;color:#000;font-weight:900;padding:16px;margin:24px 0;text-decoration:none;box-shadow:5px 5px 0 #ff00ff}
+.footer{text-align:center;opacity:.8;margin-top:32px;font-size:13px}
 </style>
 </head>
 <body>
@@ -33,7 +34,47 @@ LEFT JOIN guilds ON players.guild_id = guilds.id;</code>
 <h2>¿Cuál uso?</h2>
 <p>INNER cuando solo te importan los que coinciden. LEFT cuando no quieres perder a nadie de tu tabla principal. Ese es el 90% de los JOINs en la vida real.</p>
 
+<h2>🎮 Mini reto: 5 ejercicios</h2>
+<p id="retoPregunta"></p>
+<input id="retoInput" placeholder="Escribe tu SQL..." autocomplete="off" autocapitalize="off" spellcheck="false" style="width:100%;padding:12px;background:#000;color:#00ff9d;border:2px solid #00e5ff;font-family:monospace;box-sizing:border-box">
+<br><br>
+<button onclick="revisarReto()" style="width:100%;padding:14px;background:#ffcc00;font-weight:900;cursor:pointer">REVISAR</button>
+<p id="retoMsg"></p>
+
 <a class="btn" href="./">🎮 PRACTICAR JOINs JUGANDO GRATIS</a>
 <p>En SQL Journey Arcade los JOINs son el nivel 20, con SQLite y PostgreSQL reales, XP y rachas.</p>
+
+<div class="footer"><b>Hecho por Christian Lagunes</b><br>© 2026 Christian Lagunes - SQL Journey Arcade</div>
+
+<script>
+var retos=[
+ {q:"1/5 Trae nickname de players y name de guilds, solo jugadores con gremio (INNER JOIN)",
+  a:"select players.nickname, guilds.name from players inner join guilds on players.guild_id = guilds.id"},
+ {q:"2/5 Lo mismo pero sin perder a nadie, aunque no tenga gremio (LEFT JOIN)",
+  a:"select players.nickname, guilds.name from players left join guilds on players.guild_id = guilds.id"},
+ {q:"3/5 INNER JOIN pero solo jugadores de nivel mayor a 10 (agrega WHERE players.level > 10)",
+  a:"select players.nickname, guilds.name from players inner join guilds on players.guild_id = guilds.id where players.level > 10"},
+ {q:"4/5 LEFT JOIN y ordena por nickname (agrega ORDER BY players.nickname)",
+  a:"select players.nickname, guilds.name from players left join guilds on players.guild_id = guilds.id order by players.nickname"},
+ {q:"5/5 INNER JOIN contando cuántos jugadores hay por gremio: SELECT guilds.name, COUNT(*) ... GROUP BY guilds.name",
+  a:"select guilds.name, count(*) from players inner join guilds on players.guild_id = guilds.id group by guilds.name"}
+];
+var retoActual=0;
+function normalizar(s){return s.toLowerCase().replace(/;/g,"").replace(/\s+/g," ").replace(/\s*([=,()])\s*/g,"$1").trim();}
+function mostrarReto(){document.getElementById("retoPregunta").textContent=retos[retoActual].q;}
+function revisarReto(){
+  var r=document.getElementById("retoInput").value;
+  var msg=document.getElementById("retoMsg");
+  if(normalizar(r)===normalizar(retos[retoActual].a)){
+    retoActual++;
+    document.getElementById("retoInput").value="";
+    if(retoActual>=retos.length){
+      document.getElementById("retoPregunta").textContent="🏆 ¡Los 5! Ya traes los JOINs. En el juego completo son 50 ejercicios de este nivel.";
+      msg.textContent="";
+    }else{msg.textContent="✅ Correcto, sigue.";mostrarReto();}
+  }else{msg.textContent="❌ Casi. Revisa el ejemplo de arriba y compáralo pieza por pieza.";}
+}
+mostrarReto();
+</script>
 </body>
 </html>
