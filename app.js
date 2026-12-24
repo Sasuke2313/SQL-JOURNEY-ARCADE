@@ -448,6 +448,32 @@ async function loginGoogle(){
     aviso('ERROR: ' + (e && e.code ? e.code + ' ' : '') + (e && e.message ? e.message : JSON.stringify(e)));
   }
 }
+// Guarda local y nube
+function guardarEnNube(){
+  nivelesCompletados = nivelesUnion().length;
+  guardarDialectos();
+  lsSet('xp_sqljourney',xp);
+  lsSet('racha_sqljourney',racha);
+  lsSet('nivelesCompletados_sqljourney',nivelesCompletados);
+  lsSet('examenesPasados_sqljourney',examenesPasados);
+  lsSet('levelsDone_sqljourney',JSON.stringify(nivelesHechosPorDialecto.sqlite));
+  lsSet('misionesDone_sqljourney',JSON.stringify(misionesHechas));
+  lsSet('nivel_sqljourney',nivelActual);
+  lsSet('tema_sqljourney',temaActual);
+  lsSet('temas_sqljourney',JSON.stringify(temasComprados));
+  lsSet('ejercicio_sqljourney',ejercicioActual);
+  lsSet('progresoNivel_sqljourney',JSON.stringify(progresoPorDialecto.sqlite));
+  if(!usuarioActual||!db||cargandoNube) return;
+  db.collection('progreso').doc(usuarioActual.uid).set({
+    xp, racha, nivelesCompletados, examenesPasados,
+    nivelesHechos: nivelesHechosPorDialecto.sqlite,
+    nivelesHechosPorDialecto, progresoPorDialecto,
+    dialecto: DIALECTO,
+    misionesHechas, stats, nivelActual, temaActual, temasComprados,
+    ejercicioActual, progresoNivel: progresoPorDialecto.sqlite,
+    actualizado: new Date()
+  },{merge:true}).catch(()=>{});
+}
 // Recarga cajones desde local
 function cargarDesdeLocal(){
   var e=lsGet('ejercicio_sqljourney');
