@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Diferencia entre WHERE y HAVING en SQL | SQL Journey Arcade</title>
+<meta name="description" content="WHERE filtra filas y HAVING filtra grupos. Aprende la diferencia con ejemplos claros en SQL y practícala jugando gratis.">
+<link rel="canonical" href="https://sasuke2313.github.io/SQL-JOURNEY-ARCADE/having.html">
+<link rel="icon" type="image/png" href="./icon.png">
+<style>
+body{background:#050510;color:#fff;font-family:monospace;max-width:680px;margin:0 auto;padding:20px;line-height:1.7}
+h1,h2{color:#00e5ff}
+code{background:#000;border:1px solid #00e5ff;color:#00ff9d;display:block;padding:12px;overflow-x:auto;white-space:pre}
+a.btn{display:block;text-align:center;background:#00e5ff;color:#000;font-weight:900;padding:16px;margin:24px 0;text-decoration:none;box-shadow:5px 5px 0 #ff00ff}
+.footer{text-align:center;opacity:.8;margin-top:32px;font-size:13px}
+a{color:#00e5ff}
+</style>
+</head>
+<body>
+<h1>WHERE vs HAVING en SQL: la diferencia</h1>
+<p>Esta cae en todos los exámenes y entrevistas. En corto: <b>WHERE filtra filas antes de agrupar</b> y <b>HAVING filtra grupos ya agrupados</b>. Ejemplo con <b>players</b> (id, nickname, level, guild).</p>
+
+<h2>WHERE: antes del grupo</h2>
+<p>Primero descarta jugadores de nivel bajo, y ya con los que quedan, agrupa:</p>
+<code>SELECT guild, COUNT(*) AS jugadores
+FROM players
+WHERE level > 10
+GROUP BY guild;</code>
+
+<h2>HAVING: después del grupo</h2>
+<p>Agrupa todos, y al final se queda solo con gremios que tengan más de 5 jugadores. Esto con WHERE no se puede, porque COUNT(*) todavía no existe cuando WHERE corre:</p>
+<code>SELECT guild, COUNT(*) AS jugadores
+FROM players
+GROUP BY guild
+HAVING COUNT(*) > 5;</code>
+
+<h2>Los dos juntos</h2>
+<p>Jugadores fuertes (WHERE), agrupados por gremio, y solo gremios grandes (HAVING):</p>
+<code>SELECT guild, COUNT(*) AS jugadores
+FROM players
+WHERE level > 10
+GROUP BY guild
+HAVING COUNT(*) > 5;</code>
+
+<h2>Cómo acordarte</h2>
+<p>Si la condición usa una cuenta como COUNT, SUM o AVG, va en HAVING. Si es sobre una columna normal, va en WHERE. El orden siempre es: WHERE, GROUP BY, HAVING.</p>
+
+<h2>🎮 Mini reto: 5 ejercicios</h2>
+<p id="retoPregunta"></p>
+<input id="retoInput" placeholder="Escribe tu SQL..." autocomplete="off" autocapitalize="off" spellcheck="false" style="width:100%;padding:12px;background:#000;color:#00ff9d;border:2px solid #00e5ff;font-family:monospace;box-sizing:border-box">
+<br><br>
+<button onclick="revisarReto()" style="width:100%;padding:14px;background:#ffcc00;font-weight:900;cursor:pointer">REVISAR</button>
+<p id="retoMsg"></p>
+
+<a class="btn" href="./">🎮 PRACTICAR HAVING JUGANDO GRATIS</a>
+<p>En SQL Journey Arcade el HAVING es el nivel 16, con SQLite y PostgreSQL reales, XP y rachas.</p>
+<p>Sigue con: <a href="./group-by.html">GROUP BY en SQL</a> · <a href="./where.html">WHERE en SQL</a> · <a href="./joins.html">JOIN en SQL</a></p>
+
+<div class="footer"><b>Hecho por Christian Lagunes</b><br>© 2026 Christian Lagunes - SQL Journey Arcade</div>
+
+<script>
+var retos=[
+ {q:"1/5 Cuenta jugadores por guild, solo gremios con más de 5 (HAVING COUNT(*) > 5)",
+  a:"select guild, count(*) from players group by guild having count(*) > 5"},
+ {q:"2/5 Promedio de nivel por guild, solo gremios con promedio mayor a 20",
+  a:"select guild, avg(level) from players group by guild having avg(level) > 20"},
+ {q:"3/5 Cuenta por guild contando solo nivel mayor a 10 (eso va en WHERE)",
+  a:"select guild, count(*) from players where level > 10 group by guild"},
+ {q:"4/5 Los dos: WHERE level > 10 y HAVING COUNT(*) > 5",
+  a:"select guild, count(*) from players where level > 10 group by guild having count(*) > 5"},
+ {q:"5/5 Suma de niveles por guild, solo gremios con suma mayor a 100",
+  a:"select guild, sum(level) from players group by guild having sum(level) > 100"}
+];
+var retoActual=0;
+function normalizar(s){return s.toLowerCase().replace(/;/g,"").replace(/\s+/g," ").replace(/\s*([=,()<>])\s*/g,"$1").trim();}
+function mostrarReto(){document.getElementById("retoPregunta").textContent=retos[retoActual].q;}
+function revisarReto(){
+  var r=document.getElementById("retoInput").value;
+  var msg=document.getElementById("retoMsg");
+  if(normalizar(r)===normalizar(retos[retoActual].a)){
+    retoActual++;
+    document.getElementById("retoInput").value="";
+    if(retoActual>=retos.length){
+      document.getElementById("retoPregunta").textContent="🏆 ¡Los 5! Ya traes el HAVING. En el juego completo son 50 ejercicios de este nivel.";
+      msg.textContent="";
+    }else{msg.textContent="✅ Correcto, sigue.";mostrarReto();}
+  }else{msg.textContent="❌ Casi. Revisa el ejemplo de arriba y compáralo pieza por pieza.";}
+}
+mostrarReto();
+</script>
+</body>
+</html>
