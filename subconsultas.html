@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Qué es una subconsulta en SQL con ejemplos | SQL Journey Arcade</title>
+<meta name="description" content="Aprende subconsultas en SQL con IN y EXISTS, ejemplos claros con jugadores y gremios, y practícalas jugando gratis.">
+<link rel="canonical" href="https://sasuke2313.github.io/SQL-JOURNEY-ARCADE/subconsultas.html">
+<link rel="icon" type="image/png" href="./icon.png">
+<style>
+body{background:#050510;color:#fff;font-family:monospace;max-width:680px;margin:0 auto;padding:20px;line-height:1.7}
+h1,h2{color:#00e5ff}
+code{background:#000;border:1px solid #00e5ff;color:#00ff9d;display:block;padding:12px;overflow-x:auto;white-space:pre}
+a.btn{display:block;text-align:center;background:#00e5ff;color:#000;font-weight:900;padding:16px;margin:24px 0;text-decoration:none;box-shadow:5px 5px 0 #ff00ff}
+.footer{text-align:center;opacity:.8;margin-top:32px;font-size:13px}
+a{color:#00e5ff}
+</style>
+</head>
+<body>
+<h1>Subconsultas en SQL: una consulta dentro de otra</h1>
+<p>Una subconsulta es un SELECT metido entre paréntesis dentro de otro SELECT. La de adentro corre primero y su resultado alimenta a la de afuera. Ejemplo con <b>players</b> (id, nickname, level, guild) y <b>guilds</b> (id, name).</p>
+
+<h2>Comparar contra un cálculo</h2>
+<p>Jugadores arriba del nivel promedio. No sabes el promedio, la subconsulta lo calcula:</p>
+<code>SELECT nickname, level
+FROM players
+WHERE level > (SELECT AVG(level) FROM players);</code>
+
+<h2>IN con subconsulta: estar en la lista</h2>
+<p>Jugadores cuyo gremio existe en la tabla guilds:</p>
+<code>SELECT nickname
+FROM players
+WHERE guild IN (SELECT name FROM guilds);</code>
+
+<h2>EXISTS: ¿existe al menos uno?</h2>
+<p>Gremios que sí tienen jugadores. EXISTS no trae datos, nomás pregunta sí o no:</p>
+<code>SELECT name
+FROM guilds
+WHERE EXISTS (SELECT 1 FROM players WHERE players.guild = guilds.name);</code>
+
+<h2>Cómo leerlas</h2>
+<p>Lee primero lo de adentro del paréntesis, imagina que se convierte en un número o una lista, y luego lee la de afuera. Así de simple.</p>
+
+<h2>🎮 Mini reto: 5 ejercicios</h2>
+<p id="retoPregunta"></p>
+<input id="retoInput" placeholder="Escribe tu SQL..." autocomplete="off" autocapitalize="off" spellcheck="false" style="width:100%;padding:12px;background:#000;color:#00ff9d;border:2px solid #00e5ff;font-family:monospace;box-sizing:border-box">
+<br><br>
+<button onclick="revisarReto()" style="width:100%;padding:14px;background:#ffcc00;font-weight:900;cursor:pointer">REVISAR</button>
+<p id="retoMsg"></p>
+
+<a class="btn" href="./">🎮 PRACTICAR SUBCONSULTAS JUGANDO GRATIS</a>
+<p>En SQL Journey Arcade las subconsultas son el nivel 23, con SQLite y PostgreSQL reales, XP y rachas.</p>
+<p>Sigue con: <a href="./order-by.html">ORDER BY y LIMIT</a> · <a href="./having.html">WHERE vs HAVING</a> · <a href="./group-by.html">GROUP BY en SQL</a> · <a href="./where.html">WHERE en SQL</a> · <a href="./joins.html">JOIN en SQL</a></p>
+
+<div class="footer"><b>Hecho por Christian Lagunes</b><br>© 2026 Christian Lagunes - SQL Journey Arcade</div>
+
+<script>
+var retos=[
+ {q:"1/5 nickname y level de players arriba del promedio: WHERE level > (SELECT AVG(level) FROM players)",
+  a:"select nickname, level from players where level > (select avg(level) from players)"},
+ {q:"2/5 nickname de players cuyo guild está en guilds: WHERE guild IN (SELECT name FROM guilds)",
+  a:"select nickname from players where guild in (select name from guilds)"},
+ {q:"3/5 nickname y level del jugador más fuerte: WHERE level = (SELECT MAX(level) FROM players)",
+  a:"select nickname, level from players where level = (select max(level) from players)"},
+ {q:"4/5 name de guilds que sí tienen jugadores, con EXISTS",
+  a:"select name from guilds where exists (select 1 from players where players.guild = guilds.name)"},
+ {q:"5/5 nickname de players abajo del promedio: WHERE level < (SELECT AVG(level) FROM players)",
+  a:"select nickname from players where level < (select avg(level) from players)"}
+];
+var retoActual=0;
+function normalizar(s){return s.toLowerCase().replace(/;/g,"").replace(/\s+/g," ").replace(/\s*([=,()<>])\s*/g,"$1").trim();}
+function mostrarReto(){document.getElementById("retoPregunta").textContent=retos[retoActual].q;}
+function revisarReto(){
+  var r=document.getElementById("retoInput").value;
+  var msg=document.getElementById("retoMsg");
+  if(normalizar(r)===normalizar(retos[retoActual].a)){
+    retoActual++;
+    document.getElementById("retoInput").value="";
+    if(retoActual>=retos.length){
+      document.getElementById("retoPregunta").textContent="🏆 ¡Los 5! Ya traes las subconsultas. En el juego completo son 50 ejercicios de este nivel.";
+      msg.textContent="";
+    }else{msg.textContent="✅ Correcto, sigue.";mostrarReto();}
+  }else{msg.textContent="❌ Casi. Revisa el ejemplo de arriba y compáralo pieza por pieza.";}
+}
+mostrarReto();
+</script>
+</body>
+</html>
