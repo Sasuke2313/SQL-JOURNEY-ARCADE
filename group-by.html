@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Qué es GROUP BY en SQL con ejemplos | SQL Journey Arcade</title>
+<meta name="description" content="Aprende GROUP BY en SQL con COUNT, SUM y AVG, ejemplos claros con jugadores y gremios, y practícalo jugando gratis.">
+<link rel="canonical" href="https://sasuke2313.github.io/SQL-JOURNEY-ARCADE/group-by.html">
+<link rel="icon" type="image/png" href="./icon.png">
+<style>
+body{background:#050510;color:#fff;font-family:monospace;max-width:680px;margin:0 auto;padding:20px;line-height:1.7}
+h1,h2{color:#00e5ff}
+code{background:#000;border:1px solid #00e5ff;color:#00ff9d;display:block;padding:12px;overflow-x:auto;white-space:pre}
+a.btn{display:block;text-align:center;background:#00e5ff;color:#000;font-weight:900;padding:16px;margin:24px 0;text-decoration:none;box-shadow:5px 5px 0 #ff00ff}
+.footer{text-align:center;opacity:.8;margin-top:32px;font-size:13px}
+a{color:#00e5ff}
+</style>
+</head>
+<body>
+<h1>GROUP BY en SQL: agrupar y resumir</h1>
+<p>GROUP BY junta las filas que comparten un valor y te deja sacar cuentas por grupo. Ejemplo con <b>players</b> (id, nickname, level, guild): en vez de ver jugador por jugador, ves gremio por gremio.</p>
+
+<h2>COUNT: cuántos hay por grupo</h2>
+<p>¿Cuántos jugadores tiene cada gremio?</p>
+<code>SELECT guild, COUNT(*) AS jugadores
+FROM players
+GROUP BY guild;</code>
+
+<h2>AVG: promedio por grupo</h2>
+<p>¿Cuál es el nivel promedio de cada gremio?</p>
+<code>SELECT guild, AVG(level) AS nivel_promedio
+FROM players
+GROUP BY guild;</code>
+
+<h2>MAX y SUM también jalan</h2>
+<p>El jugador más fuerte de cada gremio, y la suma de niveles:</p>
+<code>SELECT guild, MAX(level) AS el_mas_fuerte, SUM(level) AS total
+FROM players
+GROUP BY guild;</code>
+
+<h2>La regla de oro</h2>
+<p>Todo lo que pongas en el SELECT y no sea una cuenta (COUNT, AVG, SUM, MAX) tiene que estar en el GROUP BY. Si agrupas por guild, no puedes pedir nickname suelto, porque ¿cuál de todos?</p>
+
+<h2>🎮 Mini reto: 5 ejercicios</h2>
+<p id="retoPregunta"></p>
+<input id="retoInput" placeholder="Escribe tu SQL..." autocomplete="off" autocapitalize="off" spellcheck="false" style="width:100%;padding:12px;background:#000;color:#00ff9d;border:2px solid #00e5ff;font-family:monospace;box-sizing:border-box">
+<br><br>
+<button onclick="revisarReto()" style="width:100%;padding:14px;background:#ffcc00;font-weight:900;cursor:pointer">REVISAR</button>
+<p id="retoMsg"></p>
+
+<a class="btn" href="./">🎮 PRACTICAR GROUP BY JUGANDO GRATIS</a>
+<p>En SQL Journey Arcade el GROUP BY es el nivel 15, con SQLite y PostgreSQL reales, XP y rachas.</p>
+<p>Sigue con: <a href="./where.html">WHERE en SQL: filtrar filas</a> · <a href="./joins.html">JOIN en SQL: unir dos tablas</a></p>
+
+<div class="footer"><b>Hecho por Christian Lagunes</b><br>© 2026 Christian Lagunes - SQL Journey Arcade</div>
+
+<script>
+var retos=[
+ {q:"1/5 Cuenta cuántos jugadores hay por guild: SELECT guild, COUNT(*) ...",
+  a:"select guild, count(*) from players group by guild"},
+ {q:"2/5 Nivel promedio por guild con AVG(level)",
+  a:"select guild, avg(level) from players group by guild"},
+ {q:"3/5 El nivel más alto por guild con MAX(level)",
+  a:"select guild, max(level) from players group by guild"},
+ {q:"4/5 Suma de niveles por guild con SUM(level)",
+  a:"select guild, sum(level) from players group by guild"},
+ {q:"5/5 Cuenta por guild pero solo jugadores de nivel mayor a 10 (WHERE antes del GROUP BY)",
+  a:"select guild, count(*) from players where level > 10 group by guild"}
+];
+var retoActual=0;
+function normalizar(s){return s.toLowerCase().replace(/;/g,"").replace(/\s+/g," ").replace(/\s*([=,()<>])\s*/g,"$1").trim();}
+function mostrarReto(){document.getElementById("retoPregunta").textContent=retos[retoActual].q;}
+function revisarReto(){
+  var r=document.getElementById("retoInput").value;
+  var msg=document.getElementById("retoMsg");
+  if(normalizar(r)===normalizar(retos[retoActual].a)){
+    retoActual++;
+    document.getElementById("retoInput").value="";
+    if(retoActual>=retos.length){
+      document.getElementById("retoPregunta").textContent="🏆 ¡Los 5! Ya traes el GROUP BY. En el juego completo son 50 ejercicios de este nivel.";
+      msg.textContent="";
+    }else{msg.textContent="✅ Correcto, sigue.";mostrarReto();}
+  }else{msg.textContent="❌ Casi. Revisa el ejemplo de arriba y compáralo pieza por pieza.";}
+}
+mostrarReto();
+</script>
+</body>
+</html>
