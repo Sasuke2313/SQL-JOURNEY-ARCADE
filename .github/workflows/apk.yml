@@ -11,7 +11,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
       - uses: actions/setup-java@v4
         with:
@@ -34,16 +34,36 @@ jobs:
           sed -i "s/ext {/ext {\n    rgcfaIncludeGoogle = true/" android/variables.gradle
           grep rgcfa android/variables.gradle
 
-      - name: Meter google-services.json si ya existe
+      - name: Meter google-services.json
         run: |
-          if [ -f google-services.json ]; then
-            cp google-services.json android/app/google-services.json
-            sed -i "s|dependencies {|dependencies {\n        classpath 'com.google.gms:google-services:4.4.2'|" android/build.gradle
-            echo "apply plugin: 'com.google.gms.google-services'" >> android/app/build.gradle
-            echo "google-services.json aplicado"
-          else
-            echo "Todavia no hay google-services.json, la APK sale sin login nativo"
+          if [ ! -f google-services.json ]; then
+            echo "ERROR: no hay google-services.json en la raiz del repo"
+            exit 1
           fi
+          cp google-services.json android/app/google-services.json
+          sed -i "s|classpath 'com.android.tools.build:gradle|classpath 'com.google.gms:google-services:4.4.2'\n        classpath 'com.android.tools.build:gradle|" android/build.gradle
+          echo "apply plugin: 'com.google.gms.google-services'" >> android/app/build.gradle
+          echo "google-services.json aplicado"
+
+      - name: Config del plugin en capacitor.config.json
+        run: |
+          if [ ! -f capacitor.config.json ]; then
+            echo "ERROR: no hay capacitor.config.json en la raiz del repo"
+            exit 1
+          fi
+          python3 - <<'PYEOF'
+          import json
+          with open('capacitor.config.json') as f:
+              config = json.load(f)
+          config.setdefault('plugins', {})['FirebaseAuthentication'] = {
+              'skipNativeAuth': True,
+              'providers': ['google.com']
+          }
+          with open('capacitor.config.json', 'w') as f:
+              json.dump(config, f, indent=2)
+          print('Config de FirebaseAuthentication agregada')
+          PYEOF
+          cat capacitor.config.json
 
       - name: Generar iconos desde icon.png
         run: |
