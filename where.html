@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Qué es WHERE en SQL con ejemplos | SQL Journey Arcade</title>
+<meta name="description" content="Aprende a filtrar con WHERE, AND y OR en SQL con ejemplos claros usando jugadores, y practícalo jugando gratis.">
+<link rel="canonical" href="https://sasuke2313.github.io/SQL-JOURNEY-ARCADE/where.html">
+<link rel="icon" type="image/png" href="./icon.png">
+<style>
+body{background:#050510;color:#fff;font-family:monospace;max-width:680px;margin:0 auto;padding:20px;line-height:1.7}
+h1,h2{color:#00e5ff}
+code{background:#000;border:1px solid #00e5ff;color:#00ff9d;display:block;padding:12px;overflow-x:auto;white-space:pre}
+a.btn{display:block;text-align:center;background:#00e5ff;color:#000;font-weight:900;padding:16px;margin:24px 0;text-decoration:none;box-shadow:5px 5px 0 #ff00ff}
+.footer{text-align:center;opacity:.8;margin-top:32px;font-size:13px}
+a{color:#00e5ff}
+</style>
+</head>
+<body>
+<h1>WHERE en SQL: filtrar filas</h1>
+<p>Sin WHERE, un SELECT trae <b>toda</b> la tabla. Con WHERE le dices a la base: "nomás los que cumplan esto". Ejemplo con la tabla <b>players</b> (id, nickname, level, guild):</p>
+
+<h2>WHERE básico: una condición</h2>
+<p>Solo jugadores de nivel mayor a 10:</p>
+<code>SELECT nickname, level
+FROM players
+WHERE level > 10;</code>
+
+<h2>AND: las dos condiciones</h2>
+<p>Nivel mayor a 10 <b>y</b> que sean del gremio 'Dragones'. Si falla una, la fila no sale:</p>
+<code>SELECT nickname, level
+FROM players
+WHERE level > 10 AND guild = 'Dragones';</code>
+
+<h2>OR: con que cumpla una</h2>
+<p>Que sean de 'Dragones' <b>o</b> de 'Lobos'. Con una que cumpla, sale:</p>
+<code>SELECT nickname, guild
+FROM players
+WHERE guild = 'Dragones' OR guild = 'Lobos';</code>
+
+<h2>Ojo con esto</h2>
+<p>El texto va entre comillas simples: <b>'Dragones'</b>. Los números no: <b>level > 10</b>. Y para comparar igualdad es un solo <b>=</b>, no doble como en otros lenguajes.</p>
+
+<h2>🎮 Mini reto: 5 ejercicios</h2>
+<p id="retoPregunta"></p>
+<input id="retoInput" placeholder="Escribe tu SQL..." autocomplete="off" autocapitalize="off" spellcheck="false" style="width:100%;padding:12px;background:#000;color:#00ff9d;border:2px solid #00e5ff;font-family:monospace;box-sizing:border-box">
+<br><br>
+<button onclick="revisarReto()" style="width:100%;padding:14px;background:#ffcc00;font-weight:900;cursor:pointer">REVISAR</button>
+<p id="retoMsg"></p>
+
+<a class="btn" href="./">🎮 PRACTICAR WHERE JUGANDO GRATIS</a>
+<p>En SQL Journey Arcade el WHERE es el nivel 3, con SQLite y PostgreSQL reales, XP y rachas.</p>
+<p>Sigue con: <a href="./joins.html">JOIN en SQL: unir dos tablas</a></p>
+
+<div class="footer"><b>Hecho por Christian Lagunes</b><br>© 2026 Christian Lagunes - SQL Journey Arcade</div>
+
+<script>
+var retos=[
+ {q:"1/5 Trae nickname y level de players, solo nivel mayor a 10",
+  a:"select nickname, level from players where level > 10"},
+ {q:"2/5 Trae nickname de players, solo los del gremio 'Dragones'",
+  a:"select nickname from players where guild = 'Dragones'"},
+ {q:"3/5 nickname y level, nivel mayor a 10 Y gremio 'Dragones' (AND)",
+  a:"select nickname, level from players where level > 10 and guild = 'Dragones'"},
+ {q:"4/5 nickname y guild, gremio 'Dragones' O 'Lobos' (OR)",
+  a:"select nickname, guild from players where guild = 'Dragones' or guild = 'Lobos'"},
+ {q:"5/5 Todo de players (*) con nivel menor o igual a 5",
+  a:"select * from players where level <= 5"}
+];
+var retoActual=0;
+function normalizar(s){return s.toLowerCase().replace(/;/g,"").replace(/\s+/g," ").replace(/\s*([=,()<>])\s*/g,"$1").trim();}
+function mostrarReto(){document.getElementById("retoPregunta").textContent=retos[retoActual].q;}
+function revisarReto(){
+  var r=document.getElementById("retoInput").value;
+  var msg=document.getElementById("retoMsg");
+  if(normalizar(r)===normalizar(retos[retoActual].a)){
+    retoActual++;
+    document.getElementById("retoInput").value="";
+    if(retoActual>=retos.length){
+      document.getElementById("retoPregunta").textContent="🏆 ¡Los 5! Ya traes el WHERE. En el juego completo son 50 ejercicios de este nivel.";
+      msg.textContent="";
+    }else{msg.textContent="✅ Correcto, sigue.";mostrarReto();}
+  }else{msg.textContent="❌ Casi. Revisa el ejemplo de arriba y compáralo pieza por pieza.";}
+}
+mostrarReto();
+</script>
+</body>
+</html>
