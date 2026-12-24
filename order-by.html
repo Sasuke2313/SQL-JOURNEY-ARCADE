@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ORDER BY y LIMIT en SQL con ejemplos | SQL Journey Arcade</title>
+<meta name="description" content="Aprende a ordenar con ORDER BY y sacar el top 5 con LIMIT en SQL, ejemplos claros y práctica jugando gratis.">
+<link rel="canonical" href="https://sasuke2313.github.io/SQL-JOURNEY-ARCADE/order-by.html">
+<link rel="icon" type="image/png" href="./icon.png">
+<style>
+body{background:#050510;color:#fff;font-family:monospace;max-width:680px;margin:0 auto;padding:20px;line-height:1.7}
+h1,h2{color:#00e5ff}
+code{background:#000;border:1px solid #00e5ff;color:#00ff9d;display:block;padding:12px;overflow-x:auto;white-space:pre}
+a.btn{display:block;text-align:center;background:#00e5ff;color:#000;font-weight:900;padding:16px;margin:24px 0;text-decoration:none;box-shadow:5px 5px 0 #ff00ff}
+.footer{text-align:center;opacity:.8;margin-top:32px;font-size:13px}
+a{color:#00e5ff}
+</style>
+</head>
+<body>
+<h1>ORDER BY y LIMIT en SQL: ordenar y el top 5</h1>
+<p>ORDER BY ordena el resultado y LIMIT corta cuántas filas te llevas. Juntos hacen el clásico "top 5". Ejemplo con <b>players</b> (id, nickname, level, guild).</p>
+
+<h2>ORDER BY: de menor a mayor</h2>
+<p>Por defecto ordena ascendente, del nivel más bajo al más alto:</p>
+<code>SELECT nickname, level
+FROM players
+ORDER BY level;</code>
+
+<h2>DESC: de mayor a menor</h2>
+<p>Con DESC se voltea. Así salen primero los más fuertes:</p>
+<code>SELECT nickname, level
+FROM players
+ORDER BY level DESC;</code>
+
+<h2>LIMIT: el top 5</h2>
+<p>Ordenas de mayor a menor y cortas en 5. Los 5 jugadores más fuertes:</p>
+<code>SELECT nickname, level
+FROM players
+ORDER BY level DESC
+LIMIT 5;</code>
+
+<h2>Ojo con esto</h2>
+<p>LIMIT sin ORDER BY no significa "los mejores", significa "los primeros que la base encuentre", que puede ser cualquiera. El orden siempre va antes del corte.</p>
+
+<h2>🎮 Mini reto: 5 ejercicios</h2>
+<p id="retoPregunta"></p>
+<input id="retoInput" placeholder="Escribe tu SQL..." autocomplete="off" autocapitalize="off" spellcheck="false" style="width:100%;padding:12px;background:#000;color:#00ff9d;border:2px solid #00e5ff;font-family:monospace;box-sizing:border-box">
+<br><br>
+<button onclick="revisarReto()" style="width:100%;padding:14px;background:#ffcc00;font-weight:900;cursor:pointer">REVISAR</button>
+<p id="retoMsg"></p>
+
+<a class="btn" href="./">🎮 PRACTICAR ORDER BY JUGANDO GRATIS</a>
+<p>En SQL Journey Arcade el ORDER BY + LIMIT es el nivel 13, con SQLite y PostgreSQL reales, XP y rachas.</p>
+<p>Sigue con: <a href="./having.html">WHERE vs HAVING</a> · <a href="./group-by.html">GROUP BY en SQL</a> · <a href="./where.html">WHERE en SQL</a> · <a href="./joins.html">JOIN en SQL</a></p>
+
+<div class="footer"><b>Hecho por Christian Lagunes</b><br>© 2026 Christian Lagunes - SQL Journey Arcade</div>
+
+<script>
+var retos=[
+ {q:"1/5 nickname y level de players ordenados por level de menor a mayor",
+  a:"select nickname, level from players order by level"},
+ {q:"2/5 Lo mismo pero de mayor a menor (DESC)",
+  a:"select nickname, level from players order by level desc"},
+ {q:"3/5 El top 5 más fuertes: ordena DESC y LIMIT 5",
+  a:"select nickname, level from players order by level desc limit 5"},
+ {q:"4/5 Solo el jugador más fuerte de todos (LIMIT 1)",
+  a:"select nickname, level from players order by level desc limit 1"},
+ {q:"5/5 nickname ordenado alfabéticamente, solo los primeros 10",
+  a:"select nickname from players order by nickname limit 10"}
+];
+var retoActual=0;
+function normalizar(s){return s.toLowerCase().replace(/;/g,"").replace(/\s+/g," ").replace(/\s*([=,()<>])\s*/g,"$1").trim();}
+function mostrarReto(){document.getElementById("retoPregunta").textContent=retos[retoActual].q;}
+function revisarReto(){
+  var r=document.getElementById("retoInput").value;
+  var msg=document.getElementById("retoMsg");
+  if(normalizar(r)===normalizar(retos[retoActual].a)){
+    retoActual++;
+    document.getElementById("retoInput").value="";
+    if(retoActual>=retos.length){
+      document.getElementById("retoPregunta").textContent="🏆 ¡Los 5! Ya traes el ORDER BY. En el juego completo son 50 ejercicios de este nivel.";
+      msg.textContent="";
+    }else{msg.textContent="✅ Correcto, sigue.";mostrarReto();}
+  }else{msg.textContent="❌ Casi. Revisa el ejemplo de arriba y compáralo pieza por pieza.";}
+}
+mostrarReto();
+</script>
+</body>
+</html>
