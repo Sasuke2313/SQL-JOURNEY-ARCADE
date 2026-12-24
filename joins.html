@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Qué es INNER JOIN en SQL con ejemplos | SQL Journey Arcade</title>
+<meta name="description" content="Aprende INNER JOIN, LEFT JOIN y RIGHT JOIN en SQL con ejemplos claros usando jugadores y gremios, y practícalos jugando gratis.">
+<link rel="canonical" href="https://sasuke2313.github.io/SQL-JOURNEY-ARCADE/joins.html">
+<link rel="icon" type="image/png" href="./icon.png">
+<style>
+body{background:#050510;color:#fff;font-family:monospace;max-width:680px;margin:0 auto;padding:20px;line-height:1.7}
+h1,h2{color:#00e5ff}
+code{background:#000;border:1px solid #00e5ff;color:#00ff9d;display:block;padding:12px;overflow-x:auto;white-space:pre}
+a.btn{display:block;text-align:center;background:#00e5ff;color:#000;font-weight:900;padding:16px;margin:24px 0;text-decoration:none;box-shadow:5px 5px 0 #ff00ff}
+</style>
+</head>
+<body>
+<h1>JOIN en SQL: unir dos tablas</h1>
+<p>Un JOIN sirve para juntar información que vive en tablas separadas. Ejemplo: los jugadores están en <b>players</b> y el nombre de su gremio está en <b>guilds</b>. El puente entre las dos es <b>guild_id</b>.</p>
+
+<h2>INNER JOIN: solo los que tienen gremio</h2>
+<p>Trae únicamente jugadores cuyo guild_id sí existe en guilds. Si un jugador no tiene gremio, desaparece del resultado.</p>
+<code>SELECT players.nickname, guilds.name
+FROM players
+INNER JOIN guilds ON players.guild_id = guilds.id;</code>
+
+<h2>LEFT JOIN: todos los jugadores, tengan gremio o no</h2>
+<p>Trae todos los de la tabla izquierda. Si no tienen gremio, el nombre sale en NULL, pero el jugador no se pierde.</p>
+<code>SELECT players.nickname, guilds.name
+FROM players
+LEFT JOIN guilds ON players.guild_id = guilds.id;</code>
+
+<h2>¿Cuál uso?</h2>
+<p>INNER cuando solo te importan los que coinciden. LEFT cuando no quieres perder a nadie de tu tabla principal. Ese es el 90% de los JOINs en la vida real.</p>
+
+<a class="btn" href="./">🎮 PRACTICAR JOINs JUGANDO GRATIS</a>
+<p>En SQL Journey Arcade los JOINs son el nivel 20, con SQLite y PostgreSQL reales, XP y rachas.</p>
+</body>
+</html>
