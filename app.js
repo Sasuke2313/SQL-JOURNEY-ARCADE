@@ -413,55 +413,40 @@ function confirmar(mensaje, alAceptar){
   document.body.appendChild(fondo);
   setTimeout(function(){ btnSi.focus(); }, 50);
 }
-// Entra o sale Google
 async function loginGoogle(){
-  if(!auth){ iniciarFirebase(); return aviso('Espera 2 seg...'); }
-  const esNativo = window.Capacitor?.isNativePlatform();
-  const FirebaseAuthentication = esNativo ? window.Capacitor.registerPlugin('FirebaseAuthentication') : null;
-  if(usuarioActual){
-    confirmar('¿Cerrar sesión?', async function(){
-      if(esNativo) await FirebaseAuthentication.signOut();
-      auth.signOut();
-    });
-    return;
-  }
-  if(esNativo){
-    try{
-      const resultado = await FirebaseAuthentication.signInWithGoogle();
-      const credencial = firebase.auth.GoogleAuthProvider.credential(resultado.credential.idToken);
-      await auth.signInWithCredential(credencial);
-    }catch(e){
-      aviso(e.message || e);
+  try{
+    aviso('1. Click OK. auth=' + !!auth + ' usuario=' + !!usuarioActual);
+    if(!auth){ iniciarFirebase(); return aviso('2. No habia auth, reintentando Firebase'); }
+    const esNativo = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+    aviso('2. Nativo=' + esNativo + ' Capacitor=' + !!window.Capacitor);
+    if(usuarioActual){
+      confirmar('¿Cerrar sesión?', async function(){
+        try{
+          if(esNativo) await window.Capacitor.registerPlugin('FirebaseAuthentication').signOut();
+          await auth.signOut();
+          aviso('Sesion cerrada');
+        }catch(e){ aviso('Error al salir: ' + (e.code||'') + ' ' + (e.message||e)); }
+      });
+      return;
     }
-    return;
+    if(esNativo){
+      const FirebaseAuthentication = window.Capacitor.registerPlugin('FirebaseAuthentication');
+      aviso('3. Plugin=' + !!FirebaseAuthentication + ' signIn=' + !!(FirebaseAuthentication && FirebaseAuthentication.signInWithGoogle));
+      const resultado = await FirebaseAuthentication.signInWithGoogle();
+      aviso('4. Google respondio: ' + JSON.stringify(resultado).slice(0,200));
+      const idToken = resultado && resultado.credential && resultado.credential.idToken;
+      if(!idToken) return aviso('4. SIN idToken. Esto llego: ' + JSON.stringify(resultado).slice(0,300));
+      const credencial = firebase.auth.GoogleAuthProvider.credential(idToken);
+      await auth.signInWithCredential(credencial);
+      aviso('5. Ya entraste');
+      return;
+    }
+    aviso('3. No es nativo, va por popup web');
+    await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());
+    aviso('5. Ya entraste por web');
+  }catch(e){
+    aviso('ERROR: ' + (e && e.code ? e.code + ' ' : '') + (e && e.message ? e.message : JSON.stringify(e)));
   }
-  auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>aviso(e.message));
-}
-// Guarda local y nube
-function guardarEnNube(){
-  nivelesCompletados = nivelesUnion().length;
-  guardarDialectos();
-  lsSet('xp_sqljourney',xp);
-  lsSet('racha_sqljourney',racha);
-  lsSet('nivelesCompletados_sqljourney',nivelesCompletados);
-  lsSet('examenesPasados_sqljourney',examenesPasados);
-  lsSet('levelsDone_sqljourney',JSON.stringify(nivelesHechosPorDialecto.sqlite));
-  lsSet('misionesDone_sqljourney',JSON.stringify(misionesHechas));
-  lsSet('nivel_sqljourney',nivelActual);
-  lsSet('tema_sqljourney',temaActual);
-  lsSet('temas_sqljourney',JSON.stringify(temasComprados));
-  lsSet('ejercicio_sqljourney',ejercicioActual);
-  lsSet('progresoNivel_sqljourney',JSON.stringify(progresoPorDialecto.sqlite));
-  if(!usuarioActual||!db||cargandoNube) return;
-  db.collection('progreso').doc(usuarioActual.uid).set({
-    xp, racha, nivelesCompletados, examenesPasados,
-    nivelesHechos: nivelesHechosPorDialecto.sqlite,
-    nivelesHechosPorDialecto, progresoPorDialecto,
-    dialecto: DIALECTO,
-    misionesHechas, stats, nivelActual, temaActual, temasComprados,
-    ejercicioActual, progresoNivel: progresoPorDialecto.sqlite,
-    actualizado: new Date()
-  },{merge:true}).catch(()=>{});
 }
 // Recarga cajones desde local
 function cargarDesdeLocal(){
