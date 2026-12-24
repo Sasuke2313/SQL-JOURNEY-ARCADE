@@ -8,6 +8,14 @@ Aprende SQL jugando, en **SQLite y PostgreSQL**, con 35 niveles, exámenes, misi
 
 > TIPEA O GAME OVER_
 
+### ⬇️ Descargar
+
+| Plataforma | Descarga |
+| --- | --- |
+| 🤖 Android | [APK](https://github.com/sasuke2313/SQL-JOURNEY-ARCADE/releases/latest) |
+| 🐧 Linux | [.deb](https://github.com/sasuke2313/SQL-JOURNEY-ARCADE/releases/latest) |
+| 🪟 Windows | [.exe](https://github.com/sasuke2313/SQL-JOURNEY-ARCADE/releases/latest) |
+
 ## Qué trae
 
 - **35 niveles** de 50 ejercicios: SELECT, WHERE, JOINs, subconsultas, funciones ventana, transacciones y más
