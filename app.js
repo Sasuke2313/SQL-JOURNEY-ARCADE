@@ -416,38 +416,30 @@ function confirmar(mensaje, alAceptar){
 // Entra o sale Google
 async function loginGoogle(){
   try{
-    aviso('1. Click OK. auth=' + !!auth + ' usuario=' + !!usuarioActual);
-    if(!auth){ iniciarFirebase(); return aviso('2. No habia auth, reintentando Firebase'); }
+    if(!auth){ iniciarFirebase(); return aviso('Espera 2 seg...'); }
     const esNativo = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-    aviso('2. Nativo=' + esNativo + ' Capacitor=' + !!window.Capacitor);
     const FirebaseAuthentication = esNativo && window.Capacitor.Plugins ? window.Capacitor.Plugins.FirebaseAuthentication : null;
     if(usuarioActual){
       confirmar('¿Cerrar sesión?', async function(){
         try{
           if(FirebaseAuthentication) await FirebaseAuthentication.signOut();
           await auth.signOut();
-          aviso('Sesion cerrada');
-        }catch(e){ aviso('Error al salir: ' + (e.code||'') + ' ' + (e.message||e)); }
+        }catch(e){ aviso(e.message || e); }
       });
       return;
     }
     if(esNativo){
-      aviso('3. Plugin=' + !!FirebaseAuthentication + ' signIn=' + !!(FirebaseAuthentication && FirebaseAuthentication.signInWithGoogle));
-      if(!FirebaseAuthentication) return aviso('3. No hay plugin. Plugins: ' + Object.keys(window.Capacitor.Plugins || {}).join(', '));
+      if(!FirebaseAuthentication) return aviso('Login no disponible');
       const resultado = await FirebaseAuthentication.signInWithGoogle();
-      aviso('4. Google respondio: ' + JSON.stringify(resultado).slice(0,200));
       const idToken = resultado && resultado.credential && resultado.credential.idToken;
-      if(!idToken) return aviso('4. SIN idToken. Esto llego: ' + JSON.stringify(resultado).slice(0,300));
+      if(!idToken) return aviso('Google no devolvio sesion');
       const credencial = firebase.auth.GoogleAuthProvider.credential(idToken);
       await auth.signInWithCredential(credencial);
-      aviso('5. Ya entraste');
       return;
     }
-    aviso('3. No es nativo, va por popup web');
     await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());
-    aviso('5. Ya entraste por web');
   }catch(e){
-    aviso('ERROR: ' + (e && e.code ? e.code + ' ' : '') + (e && e.message ? e.message : JSON.stringify(e)));
+    aviso(e.message || e);
   }
 }
 // Guarda local y nube
